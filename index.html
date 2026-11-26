@@ -105,7 +105,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 14px;
       position: sticky;
       top: 10px;
       z-index: 40;
@@ -344,8 +345,9 @@
     /* Tabs */
     .dash-tabs {
       display: flex;
-      gap: 8px;
-      padding: 6px;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px;
       background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -353,15 +355,15 @@
       margin-bottom: 22px;
       border: 1.5px solid #e2e8f0;
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
-      overflow-x: auto;
+      overflow-x: visible;
     }
     .dash-tab-btn {
-      flex: 1;
-      min-width: 130px;
-      padding: 12px 18px;
+      flex: 1 1 210px;
+      min-width: 0;
+      padding: 12px 16px;
       font-family: var(--font-heading);
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       border: none;
       background: transparent;
       color: #64748b;
@@ -372,7 +374,9 @@
       justify-content: center;
       gap: 8px;
       transition: all 0.2s ease;
-      white-space: nowrap;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.3;
     }
     .dash-tab-btn:hover {
       color: #1e1b4b;
@@ -882,12 +886,12 @@
     }
 
     /* ==========================================================================
-       PROFESSIONAL VERTICAL STACKED NAVIGATION (ONE-BELOW-ANOTHER / NO CRAMPING)
+       SYSTEMATIC RESPONSIVE PORTAL NAVIGATION (NO OVERLAP / ZERO CRAMPING)
        ========================================================================== */
     .stack-nav-menu {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       margin-bottom: 26px;
       background: #f8fafc;
       border: 1.5px solid #e2e8f0;
@@ -895,12 +899,18 @@
       padding: 18px;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
     }
+    .stack-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
     .stack-nav-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding-bottom: 12px;
-      margin-bottom: 6px;
+      margin-bottom: 2px;
       border-bottom: 1px solid #e2e8f0;
       flex-wrap: wrap;
       gap: 8px;
@@ -917,10 +927,13 @@
     }
     .stack-nav-btn {
       width: 100%;
+      min-width: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px;
+      gap: 12px;
+      padding: 14px 16px;
+      min-height: 78px;
       background: #ffffff;
       border: 1.5px solid #e2e8f0;
       border-radius: 14px;
@@ -929,6 +942,7 @@
       transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.02);
       position: relative;
+      overflow: hidden;
     }
     .stack-nav-btn:hover {
       border-color: #cbd5e1;
@@ -945,17 +959,18 @@
     .stack-nav-left {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       flex: 1;
+      min-width: 0;
     }
     .stack-nav-icon {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       background: #f1f5f9;
       color: #1e1b4b;
       flex-shrink: 0;
@@ -969,22 +984,26 @@
     .stack-nav-text {
       display: flex;
       flex-direction: column;
+      min-width: 0;
+      flex: 1;
     }
     .stack-nav-name {
       font-family: var(--font-heading);
       font-weight: 800;
-      font-size: 1.02rem;
+      font-size: 0.96rem;
       color: #0f172a;
-      line-height: 1.25;
+      line-height: 1.3;
+      word-break: break-word;
     }
     .stack-nav-btn.active .stack-nav-name {
       color: #ffffff;
     }
     .stack-nav-desc {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: #64748b;
       margin-top: 3px;
-      line-height: 1.3;
+      line-height: 1.35;
+      word-break: break-word;
     }
     .stack-nav-btn.active .stack-nav-desc {
       color: #e0e7ff;
@@ -992,12 +1011,13 @@
     .stack-nav-indicator {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
+      gap: 5px;
+      font-size: 0.76rem;
       font-weight: 700;
       color: #64748b;
       flex-shrink: 0;
-      padding: 5px 12px;
+      white-space: nowrap;
+      padding: 5px 11px;
       border-radius: 9999px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -1008,6 +1028,12 @@
       color: #ffffff;
       border-color: #10b981;
       box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+    }
+    .book-idx-add-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr auto;
+      gap: 10px;
+      align-items: flex-end;
     }
 
     /* ==========================================================================
@@ -1109,11 +1135,10 @@
     /* SYLLABUS STYLING & OVERDUE MANAGEMENT */
     .syllabus-month-pills {
       display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 4px 2px 10px 2px;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 4px 2px 6px 2px;
       margin-bottom: 16px;
-      scrollbar-width: thin;
     }
     .syllabus-month-btn {
       padding: 8px 18px;
@@ -1227,14 +1252,35 @@
         height: 48px;
       }
       .dash-tabs {
-        padding: 4px;
-        gap: 6px;
+        padding: 6px;
+        gap: 8px;
         margin-bottom: 16px;
       }
       .dash-tab-btn {
-        min-width: 115px;
-        padding: 10px 12px;
-        font-size: 0.82rem;
+        flex: 1 1 100%;
+        padding: 11px 14px;
+        font-size: 0.85rem;
+      }
+      .stack-nav-menu {
+        padding: 14px;
+        gap: 12px;
+      }
+      .stack-nav-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .stack-nav-btn {
+        padding: 12px 14px;
+        min-height: 68px;
+      }
+      .stack-nav-name {
+        font-size: 0.92rem;
+      }
+      .stack-nav-desc {
+        font-size: 0.76rem;
+      }
+      .book-idx-add-grid {
+        grid-template-columns: 1fr;
       }
       .portal-action-bar {
         flex-direction: column;
@@ -1243,7 +1289,7 @@
         padding: 14px;
       }
       .form-grid-spaced {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr !important;
         gap: 14px;
       }
       .mobile-spaced-form {
@@ -1317,6 +1363,43 @@
       background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
       color: #ffffff;
       box-shadow: 0 6px 18px rgba(29, 78, 216, 0.28);
+    }
+    #screen-main .stack-nav-menu {
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.06);
+    }
+    #screen-main .stack-nav-header {
+      border-bottom-color: #bfdbfe;
+    }
+    #screen-main .stack-nav-title {
+      color: #1e3a8a;
+    }
+    #screen-main .stack-nav-btn {
+      background: #ffffff;
+      border-color: #dbeafe;
+    }
+    #screen-main .stack-nav-btn:hover {
+      background: #f8fbff;
+      border-color: #93c5fd;
+    }
+    #screen-main .stack-nav-btn.active {
+      background: linear-gradient(135deg, #1e3a8a 0%, #0284c7 100%) !important;
+      border-color: #1d4ed8 !important;
+      color: #ffffff !important;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.28) !important;
+    }
+    #screen-main .stack-nav-btn.active .stack-nav-icon {
+      background: rgba(255, 255, 255, 0.2) !important;
+      color: #ffffff !important;
+    }
+    #screen-main .stack-nav-btn.active .stack-nav-desc {
+      color: #e0f2fe !important;
+    }
+    #screen-main .stack-nav-btn.active .stack-nav-indicator {
+      background: #0ea5e9 !important;
+      color: #ffffff !important;
+      border-color: #38bdf8 !important;
     }
     #screen-main .portal-action-bar {
       background: #f8fbff;
@@ -1642,7 +1725,7 @@
         <span class="brand-motto">Excellence • Character • Leadership</span>
       </div>
     </div>
-    <div style="display: flex; align-items: center; gap: 8px;">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
       <span id="headerUserBadge" style="display:none;" class="badge badge-primary">Student</span>
       <button id="headerLogoutBtn" style="display:none;" class="btn btn-secondary btn-sm" onclick="handleLogout()">
         🚪 Log Out
@@ -1757,23 +1840,73 @@
           </div>
         </div>
 
-        <!-- 5 Tabs: 1. Homework, 2. Lesson Planner, 3. Syllabus Tracker, 4. Book Index, 5. My Attendance -->
-        <div class="dash-tabs">
-          <button class="dash-tab-btn active" id="tabBtnStudHw" onclick="switchStudentTab('hw')">
-            📚 1. Homework (गृहकार्य)
-          </button>
-          <button class="dash-tab-btn" id="tabBtnStudPlanner" onclick="switchStudentTab('planner')">
-            📅 2. Lesson Planner (पाठ योजना)
-          </button>
-          <button class="dash-tab-btn" id="tabBtnStudSyllabus" onclick="switchStudentTab('syllabus')">
-            📖 3. Syllabus Tracker (चालू पाठ्यक्रम)
-          </button>
-          <button class="dash-tab-btn" id="tabBtnStudBookIndex" onclick="switchStudentTab('book-index')">
-            📕 4. Book Index (पुस्तक सूची)
-          </button>
-          <button class="dash-tab-btn" id="tabBtnStudAttendance" onclick="switchStudentTab('attendance')">
-            📋 5. My Attendance (मेरी उपस्थिति)
-          </button>
+        <!-- 5 Systematic Navigation Cards: 1. Homework, 2. Lesson Planner, 3. Syllabus Tracker, 4. Book Index, 5. My Attendance -->
+        <div class="stack-nav-menu">
+          <div class="stack-nav-header">
+            <span class="stack-nav-title">
+              <span>🎓</span> Student Navigation Menu (व्यवस्थित छात्र मेनू)
+            </span>
+            <span style="font-size: 0.78rem; color: #1e40af; font-weight: 600;">
+              Select any option below
+            </span>
+          </div>
+
+          <div class="stack-nav-grid">
+            <button class="stack-nav-btn active" id="tabBtnStudHw" onclick="switchStudentTab('hw')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📚</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">1. Homework (गृहकार्य)</span>
+                  <span class="stack-nav-desc">Daily classwork & homework tasks</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">● Active</div>
+            </button>
+
+            <button class="stack-nav-btn" id="tabBtnStudPlanner" onclick="switchStudentTab('planner')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📅</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">2. Lesson Planner (पाठ योजना)</span>
+                  <span class="stack-nav-desc">Upcoming class teaching topics</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+
+            <button class="stack-nav-btn" id="tabBtnStudSyllabus" onclick="switchStudentTab('syllabus')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📖</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">3. Syllabus Tracker (पाठ्यक्रम)</span>
+                  <span class="stack-nav-desc">Monthly syllabus & completion %</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+
+            <button class="stack-nav-btn" id="tabBtnStudBookIndex" onclick="switchStudentTab('book-index')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📕</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">4. Book Index (पुस्तक सूची)</span>
+                  <span class="stack-nav-desc">Subject-wise complete chapter list</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+
+            <button class="stack-nav-btn" id="tabBtnStudAttendance" onclick="switchStudentTab('attendance')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📋</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">5. My Attendance (मेरी उपस्थिति)</span>
+                  <span class="stack-nav-desc">Today & monthly Present/Absent sheet</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+          </div>
         </div>
 
         <!-- 1. SIMPLE & NEAT STUDENT HOMEWORK PANE -->
@@ -1907,7 +2040,7 @@
           </div>
 
           <!-- Monthly Summary Stats -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin-bottom: 18px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 18px;">
             <div class="mgmt-kpi-card kpi-green">
               <div style="font-size:0.74rem; color:#047857; font-weight:800;">TOTAL PRESENT (P)</div>
               <div style="font-size:1.6rem; font-weight:800; color:#065f46; margin-top:4px;" id="studAttCountP">0</div>
@@ -2029,112 +2162,114 @@
           </div>
         </div>
 
-        <!-- Teacher Navigation Menu (7 Tabs, Systematic One-Below-Another / No Cramping) -->
+        <!-- Teacher Navigation Menu (8 Systematic Cards: Clean Grid on Desktop, Stacked on Mobile) -->
         <div class="stack-nav-menu">
           <div class="stack-nav-header">
             <span class="stack-nav-title">
-              <span>📂</span> Faculty Navigation Menu (एक के नीचे एक व्यवस्थित टैब्स)
+              <span>📂</span> Faculty Navigation Menu (व्यवस्थित शिक्षक मेनू)
             </span>
-            <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">
-              Tap any tab below to open
+            <span style="font-size: 0.78rem; color: #065f46; font-weight: 600;">
+              Tap any option below to open
             </span>
           </div>
 
-          <!-- Tab 1 -->
-          <button class="stack-nav-btn active" onclick="switchTeacherSubTab('post-hw')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">📝</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">1. Upload Homework (गृहकार्य अपलोड करें)</span>
-                <span class="stack-nav-desc">Post daily homework tasks, instructions, photos and PDF worksheets</span>
+          <div class="stack-nav-grid">
+            <!-- Tab 1 -->
+            <button class="stack-nav-btn active" onclick="switchTeacherSubTab('post-hw')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📝</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">1. Upload Homework (गृहकार्य)</span>
+                  <span class="stack-nav-desc">Post daily tasks, photos & PDF worksheets</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">● Active</div>
-          </button>
+              <div class="stack-nav-indicator">● Active</div>
+            </button>
 
-          <!-- Tab 2 -->
-          <button class="stack-nav-btn" onclick="switchTeacherSubTab('lesson-planner')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">📅</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">2. Lesson Planner (पाठ योजना)</span>
-                <span class="stack-nav-desc">Plan upcoming classroom teaching, discussion topics and student prep</span>
+            <!-- Tab 2 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('lesson-planner')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📅</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">2. Lesson Planner (पाठ योजना)</span>
+                  <span class="stack-nav-desc">Plan classroom teaching & prep topics</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
 
-          <!-- Tab 3 -->
-          <button class="stack-nav-btn" onclick="switchTeacherSubTab('syllabus')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">📖</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">3. Syllabus Tracker (चालू पाठ्यक्रम)</span>
-                <span class="stack-nav-desc">Set monthly chapter targets (Nov, Dec, Jan, Feb, Mar) & track duration</span>
+            <!-- Tab 3 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('syllabus')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📖</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">3. Syllabus Tracker (पाठ्यक्रम)</span>
+                  <span class="stack-nav-desc">Set monthly chapter targets & status</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
 
-          <!-- Tab 4 -->
-          <button class="stack-nav-btn" onclick="switchTeacherSubTab('subjects')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">📚</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">4. Add Subjects (विषय प्रबंधन)</span>
-                <span class="stack-nav-desc">Create and manage curriculum subjects for school-wide access</span>
+            <!-- Tab 4 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('subjects')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📚</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">4. Add Subjects (विषय प्रबंधन)</span>
+                  <span class="stack-nav-desc">Manage curriculum subjects list</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
 
-          <!-- Tab 5 -->
-          <button class="stack-nav-btn" onclick="switchTeacherSubTab('student-id')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">👥</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">5. Student IDs (छात्र आईडी & पासवर्ड)</span>
-                <span class="stack-nav-desc">Register students, assign roll numbers and record guardian phone numbers</span>
+            <!-- Tab 5 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('student-id')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">👥</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">5. Student IDs (छात्र आईडी)</span>
+                  <span class="stack-nav-desc">Register students & guardian contacts</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
 
-          <!-- Tab 6 -->
-          <button class="stack-nav-btn" onclick="switchTeacherSubTab('parent-calling')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">📞</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">6. Parent Calling Hub (कॉलिंग व रिमार्क)</span>
-                <span class="stack-nav-desc">Dial parent phone numbers, time calls and sync discussion summaries</span>
+            <!-- Tab 6 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('parent-calling')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📞</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">6. Parent Calling (कॉलिंग हब)</span>
+                  <span class="stack-nav-desc">Dial parents, log calls & remarks</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
 
-          <!-- Tab 7 -->
-          <button class="stack-nav-btn" onclick="switchTeacherSubTab('book-index')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">📕</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">7. Book Index Manager (पुस्तक अध्याय सूची)</span>
-                <span class="stack-nav-desc">Add single or multiple chapters (number & name) for your allotted classes & subjects</span>
+            <!-- Tab 7 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('book-index')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">📕</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">7. Book Index (अध्याय सूची)</span>
+                  <span class="stack-nav-desc">Add single or bulk book chapters</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
 
-          <!-- Tab 8 -->
-          <button class="stack-nav-btn" onclick="switchTeacherSubTab('attendance')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">✅</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">8. Daily & Monthly Attendance (उपस्थिति रजिस्टर)</span>
-                <span class="stack-nav-desc">Mark daily Present/Absent/Leave and view monthly Excel-style register</span>
+            <!-- Tab 8 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('attendance')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">✅</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">8. Attendance (उपस्थिति रजिस्टर)</span>
+                  <span class="stack-nav-desc">Daily P/A/L & monthly Excel sheet</span>
+                </div>
               </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+          </div>
         </div>
 
         <!-- TEACHER TAB 1: UPLOAD HOMEWORK (Text, Photo, PDF) -->
@@ -2632,7 +2767,7 @@
               <!-- Single Chapter Add -->
               <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
                 <div style="font-size: 0.86rem; font-weight: 800; color: #1e1b4b; margin-bottom: 10px;">➕ Add Single Chapter</div>
-                <div style="display: grid; grid-template-columns: 140px 1fr auto; gap: 10px; align-items: flex-end;">
+                <div class="book-idx-add-grid">
                   <div class="form-group" style="margin-bottom: 0;">
                     <label class="form-label">Chapter No. *</label>
                     <input type="text" id="bookIdxChapNo" class="form-input" placeholder="e.g. 1" required>
@@ -3008,8 +3143,8 @@
         </div>
       </div>
 
-      <!-- Quick Stats (6 Comprehensive Institutional Metrics - Executive Color Accent Cards) -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 24px;">
+      <!-- Quick Stats (8 Comprehensive Institutional Metrics - Clean Responsive 4x2 Grid) -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 24px;">
         <div class="mgmt-kpi-card kpi-purple" style="cursor: pointer; transition: transform 0.15s ease;" onclick="switchMgmtTab('manage-teachers')" title="Click to view & manage faculty teachers">
           <div style="font-size: 0.76rem; color: #6b21a8; font-weight: 800; letter-spacing: 0.05em;">FACULTY TEACHERS</div>
           <div style="font-size: 1.7rem; font-weight: 800; color: #581c87; margin-top: 4px;" id="mgmtCountTeachers">0</div>
@@ -3047,148 +3182,150 @@
       <!-- OVERDUE SYLLABUS DYNAMIC WARNING BANNER FOR MANAGEMENT -->
       <div id="mgmtSyllabusAlertBanner" style="display: none; margin-bottom: 20px;"></div>
 
-      <!-- Management Navigation Menu (Systematic One-Below-Another / No Cramping) -->
+      <!-- Management Navigation Menu (11 Systematic Cards: Clean Grid on Desktop, Stacked on Mobile) -->
       <div class="stack-nav-menu">
         <div class="stack-nav-header">
           <span class="stack-nav-title">
-            <span>🏛️</span> Management Audit Menu (एक के नीचे एक व्यवस्थित टैब्स)
+            <span>🏛️</span> Management Audit Menu (व्यवस्थित प्रबंधन मेनू)
           </span>
-          <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">
+          <span style="font-size: 0.78rem; color: #6b21a8; font-weight: 600;">
             Tap any section below to audit
           </span>
         </div>
 
-        <!-- Tab 1 -->
-        <button class="stack-nav-btn active" onclick="switchMgmtTab('faculty-matrix')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">📊</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">1. Faculty Accountability Tracker (अकाउंटेबिलिटी ट्रैकर)</span>
-              <span class="stack-nav-desc">Daily homework submission, lesson plan status, and parent calling metrics</span>
+        <div class="stack-nav-grid">
+          <!-- Tab 1 -->
+          <button class="stack-nav-btn active" onclick="switchMgmtTab('faculty-matrix')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">📊</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">1. Faculty Tracker (अकाउंटेबिलिटी)</span>
+                <span class="stack-nav-desc">Homework, lesson plans & calling matrix</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">● Active</div>
-        </button>
+            <div class="stack-nav-indicator">● Active</div>
+          </button>
 
-        <!-- Tab 2 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('calling-audit')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">📞</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">2. Calling Reports & Weekly Chart (कॉलिंग ऑडिट)</span>
-              <span class="stack-nav-desc">Faculty parent calling logs, discussion remarks, and Recharts minutes chart</span>
+          <!-- Tab 2 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('calling-audit')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">📞</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">2. Calling Audit (कॉलिंग रिपोर्ट्स)</span>
+                <span class="stack-nav-desc">Parent call logs & weekly minutes chart</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 3 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('live-audit')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">🕒</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">3. Live Homework Feed (रियल-टाइम अपडेट्स)</span>
-              <span class="stack-nav-desc">Permanent timestamped homework records across classes with management controls</span>
+          <!-- Tab 3 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('live-audit')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">🕒</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">3. Live Homework (गृहकार्य ऑडिट)</span>
+                <span class="stack-nav-desc">All class homework logs & delete control</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 4 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('plans-audit')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">📅</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">4. Lesson Plans Audit (पाठ्यक्रम योजना आर्काइव)</span>
-              <span class="stack-nav-desc">School-wide teaching curriculum blueprints and classroom preparation</span>
+          <!-- Tab 4 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('plans-audit')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">📅</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">4. Lesson Plans (पाठ योजना ऑडिट)</span>
+                <span class="stack-nav-desc">School-wide teaching blueprints & review</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 5 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('syllabus-audit')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">📖</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">5. Syllabus Audit & Incomplete Alerts (सिलेबस ऑडिट)</span>
-              <span class="stack-nav-desc">Monthly curriculum completion rates and instant WhatsApp directives to teachers</span>
+          <!-- Tab 5 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('syllabus-audit')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">📖</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">5. Syllabus Audit (सिलेबस ऑडिट)</span>
+                <span class="stack-nav-desc">Completion % & WhatsApp directives</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 6 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('manage-teachers')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">👨‍🏫</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">6. Manage Faculty (टीचर्स व पासवर्ड प्रबंधन)</span>
-              <span class="stack-nav-desc">Issue Teacher IDs, set passwords and oversee faculty login credentials</span>
+          <!-- Tab 6 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('manage-teachers')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">👨‍🏫</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">6. Manage Faculty (टीचर व क्लास)</span>
+                <span class="stack-nav-desc">Teacher IDs, passwords & section access</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 7 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('manage-students')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">👥</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">7. Manage Students & Admissions (छात्र प्रबंधन व एक्सेल शीट)</span>
-              <span class="stack-nav-desc">Comprehensive student database, parent contacts, delete control & CSV export</span>
+          <!-- Tab 7 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('manage-students')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">👥</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">7. Manage Students (छात्र प्रबंधन)</span>
+                <span class="stack-nav-desc">Admissions, parent contacts & CSV export</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 8 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('wa-groups')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">💬</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">8. WhatsApp Class Groups (व्हाट्सएप ग्रुप लिंक)</span>
-              <span class="stack-nav-desc">Official WhatsApp invite links per class (Exclusive Management Control)</span>
+          <!-- Tab 8 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('wa-groups')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">💬</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">8. WhatsApp Groups (ग्रुप लिंक)</span>
+                <span class="stack-nav-desc">Official WhatsApp links per Class-Section</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 9 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('school-logo')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">🖼️</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">9. Upload School Logo (स्कूल लोगो अपलोड)</span>
-              <span class="stack-nav-desc">Upload official school logo to display across Student, Teacher & Management portals</span>
+          <!-- Tab 9 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('school-logo')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">🖼️</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">9. School Logo (स्कूल लोगो अपलोड)</span>
+                <span class="stack-nav-desc">Upload official logo across all portals</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 10 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('book-index-audit')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">📕</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">10. Book Index Overview (पुस्तक अध्याय ऑडिट)</span>
-              <span class="stack-nav-desc">Check Book Index update status per Class-Section & Subject, manage & delete chapters</span>
+          <!-- Tab 10 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('book-index-audit')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">📕</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">10. Book Index (पुस्तक अध्याय ऑडिट)</span>
+                <span class="stack-nav-desc">Subject chapter matrix & delete controls</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
 
-        <!-- Tab 11 -->
-        <button class="stack-nav-btn" onclick="switchMgmtTab('attendance-audit')">
-          <div class="stack-nav-left">
-            <div class="stack-nav-icon">✅</div>
-            <div class="stack-nav-text">
-              <span class="stack-nav-name">11. Attendance Audit & Register (उपस्थिति ऑडिट)</span>
-              <span class="stack-nav-desc">Teacher daily attendance Tick/Cross tracker & Class-Section monthly Excel export</span>
+          <!-- Tab 11 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('attendance-audit')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">✅</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">11. Attendance Audit (उपस्थिति ऑडिट)</span>
+                <span class="stack-nav-desc">Teacher ✔️/❌ tracker & monthly Excel</span>
+              </div>
             </div>
-          </div>
-          <div class="stack-nav-indicator">Open →</div>
-        </button>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
+        </div>
       </div>
 
       <!-- MGMT TAB 1: FACULTY ACCOUNTABILITY MATRIX (कौन भेजा / कौन नहीं भेजा) -->
@@ -3583,7 +3720,7 @@
 
           <!-- Edit / Update Link Form -->
           <form onsubmit="handleMgmtSaveWaGroup(event)" style="background: #f0fdf4; padding: 18px; border-radius: var(--radius-md); border: 1.5px solid #bbf7d0; margin-bottom: 20px;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: flex-end;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: flex-end;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Select Class *</label>
                 <select id="mgmtWaGroupClass" class="form-select" required></select>
@@ -3592,12 +3729,12 @@
                 <label class="form-label">Section *</label>
                 <select id="mgmtWaGroupSection" class="form-select" required></select>
               </div>
-              <div class="form-group" style="margin-bottom: 0; grid-column: span 2;">
-                <label class="form-label">WhatsApp Group Invite Link (https://chat.whatsapp.com/...) *</label>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">WhatsApp Invite Link *</label>
                 <input type="url" id="mgmtWaGroupUrl" class="form-input" placeholder="https://chat.whatsapp.com/invite/..." required>
               </div>
               <div>
-                <button type="submit" class="btn btn-whatsapp btn-sm" style="white-space: nowrap; width: 100%; padding: 10px;">
+                <button type="submit" class="btn btn-whatsapp btn-sm" style="white-space: nowrap; width: 100%; padding: 11px;">
                   💾 Save Group Link
                 </button>
               </div>
@@ -3833,17 +3970,8 @@
        ========================================================================== -->
   <script>
     // ==========================================================================
-    // FIREBASE REALTIME CLOUD INTEGRATION BLOCK (PLACEHOLDER & READY HOOKS)
-    // To connect directly to your live Firestore database, replace the config below:
+    // FIREBASE REALTIME CLOUD SYNC ENGINE (PROVISIONED VIA src/firebase-sync.ts)
     // ==========================================================================
-    const firebaseConfig = {
-      apiKey: "AIzaSyYOUR_FIREBASE_API_KEY",
-      authDomain: "sanskar-valley-school.firebaseapp.com",
-      projectId: "sanskar-valley-school",
-      storageBucket: "sanskar-valley-school.appspot.com",
-      messagingSenderId: "123456789012",
-      appId: "1:123456789012:web:abcdef1234567890"
-    };
 
     // Permanent Database Keys (Stored safely across browser sessions & months)
     const DB_KEYS = {
@@ -4662,6 +4790,9 @@
 
     function setStoredData(key, val) {
       localStorage.setItem(key, JSON.stringify(val));
+      if (typeof window.__svisSyncToCloud === 'function') {
+        window.__svisSyncToCloud(key, val);
+      }
     }
 
     function showToast(msg, type = 'info') {
@@ -4839,8 +4970,15 @@
       tabs.forEach(t => {
         const b = document.getElementById(t.btn);
         const p = document.getElementById(t.pane);
-        if (b) b.classList.toggle('active', tab === t.key);
-        if (p) p.style.display = tab === t.key ? 'block' : 'none';
+        const isMatch = tab === t.key;
+        if (b) {
+          b.classList.toggle('active', isMatch);
+          const indicator = b.querySelector('.stack-nav-indicator');
+          if (indicator) {
+            indicator.textContent = isMatch ? '● Active' : 'Open →';
+          }
+        }
+        if (p) p.style.display = isMatch ? 'block' : 'none';
       });
 
       if (tab === 'syllabus') renderStudentSyllabus();
@@ -5707,9 +5845,40 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (event) => {
-        tempUploadedPhotoBase64 = event.target.result;
-        document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
-        document.getElementById('photoPreviewArea').style.display = 'block';
+        const rawDataUrl = event.target.result;
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w || 600;
+            canvas.height = h || 600;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            tempUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+          } catch (err) {
+            tempUploadedPhotoBase64 = rawDataUrl;
+          }
+          document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
+          document.getElementById('photoPreviewArea').style.display = 'block';
+        };
+        img.onerror = () => {
+          tempUploadedPhotoBase64 = rawDataUrl;
+          document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
+          document.getElementById('photoPreviewArea').style.display = 'block';
+        };
+        img.src = rawDataUrl;
       };
       reader.readAsDataURL(file);
     }
@@ -5717,6 +5886,11 @@
     function handlePdfUploadPreview(e) {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > 460 * 1024) {
+        showToast('PDF size should be under 450 KB for cloud saving. Please choose a smaller PDF.', 'error');
+        e.target.value = '';
+        return;
+      }
       tempUploadedPdfFileName = file.name;
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -7695,6 +7869,9 @@
 
       try {
         localStorage.setItem(DB_KEYS.SCHOOL_LOGO, finalLogo);
+        if (typeof window.__svisSyncToCloud === 'function') {
+          window.__svisSyncToCloud(DB_KEYS.SCHOOL_LOGO, finalLogo);
+        }
       } catch (err) {
         showToast('Image is too large for browser storage. Please choose a smaller logo file.', 'error');
         return;
@@ -7707,12 +7884,15 @@
       if (previewImg) previewImg.src = '';
 
       renderSchoolLogoEverywhere();
-      showToast('School logo saved & applied across all portals! 🖼️✨', 'success');
+      showToast('School logo saved & synced across all portals! 🖼️✨', 'success');
     }
 
     function removeMgmtSchoolLogo() {
       if (!confirm('Remove the uploaded school logo from all portals?')) return;
       localStorage.removeItem(DB_KEYS.SCHOOL_LOGO);
+      if (typeof window.__svisSyncToCloud === 'function') {
+        window.__svisSyncToCloud(DB_KEYS.SCHOOL_LOGO, '');
+      }
       tempPendingLogoDataUrl = '';
 
       const fileInput = document.getElementById('mgmtLogoFileInput');
@@ -9243,6 +9423,58 @@
         .replace(/'/g, '&#039;');
     }
 
+    let __svisCloudRefreshTimer = null;
+    window.__SVIS_BRIDGE = {
+      DB_KEYS,
+      defaults: {
+        STUDENTS: DEFAULT_STUDENTS,
+        TEACHERS: DEFAULT_TEACHERS,
+        HOMEWORK: DEFAULT_HOMEWORK,
+        LESSON_PLANS: DEFAULT_LESSON_PLANS,
+        SYLLABUS: DEFAULT_SYLLABUS,
+        BOOK_INDEX: DEFAULT_BOOK_INDEX,
+        CALL_LOGS: DEFAULT_CALL_LOGS,
+        ATTENDANCE: DEFAULT_ATTENDANCE,
+        SUBJECTS: DEFAULT_SUBJECTS,
+        WA_GROUPS: DEFAULT_WA_GROUPS
+      },
+      onCloudUpdate(updatedKeys) {
+        if (updatedKeys.includes(DB_KEYS.SCHOOL_LOGO)) {
+          renderSchoolLogoEverywhere();
+        }
+        if (updatedKeys.includes(DB_KEYS.SUBJECTS)) {
+          populateSubjectDropdowns();
+          populateStudentSubjectFilter();
+        }
+        clearTimeout(__svisCloudRefreshTimer);
+        __svisCloudRefreshTimer = setTimeout(() => {
+          const mainScreen = document.getElementById('screen-main');
+          const teacherScreen = document.getElementById('screen-teacher');
+          const mgmtScreen = document.getElementById('screen-management');
+
+          if (mainScreen && mainScreen.classList.contains('active')) {
+            const studDash = document.getElementById('studentDashboardContainer');
+            if (studDash && studDash.style.display !== 'none') {
+              renderStudentHomework();
+              renderStudentLessonPlans();
+              renderStudentSyllabus();
+              renderStudentBookIndex();
+              renderStudentAttendance();
+            }
+          }
+          if (teacherScreen && teacherScreen.classList.contains('active')) {
+            const tDash = document.getElementById('teacherDashboardBox');
+            if (tDash && tDash.style.display !== 'none') {
+              refreshTeacherData();
+            }
+          }
+          if (mgmtScreen && mgmtScreen.classList.contains('active')) {
+            refreshManagementData();
+          }
+        }, 120);
+      }
+    };
+
     window.addEventListener('DOMContentLoaded', () => {
       document.body.dataset.activePortal = 'main';
       if (document.getElementById('mgmtAttAuditDate')) document.getElementById('mgmtAttAuditDate').value = getFormattedDate(0);
@@ -9259,7 +9491,8 @@
       renderSchoolLogoEverywhere();
     });
   </script>
-  <!-- Mount Recharts Bar Chart in Management Calling Reports Tab -->
+  <!-- Mount Firebase Firestore Realtime Sync & Recharts Calling Chart -->
+  <script type="module" src="/src/firebase-sync.ts"></script>
   <script type="module" src="/src/calling-chart.tsx"></script>
 </body>
 </html>

@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student record with Class, Section, DOB login credential, and guardian contact.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roll": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "dob": { "type": "string", "minLength": 8, "maxLength": 8, "pattern": "^\\d{8}$" },
+        "parentName": { "type": "string", "maxLength": 120 },
+        "parentPhone": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["id", "roll", "name", "studentClass", "section", "dob", "parentName", "parentPhone"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Faculty member credentials and allotted Class-Section permissions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "password": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "assignedClasses": { "type": "array" },
+        "assignedClassSections": { "type": "array" }
+      },
+      "required": ["id", "name", "subject", "password", "assignedClasses", "assignedClassSections"]
+    },
+    "Homework": {
+      "title": "Homework",
+      "description": "Daily homework task scoped to a target class, section, and subject.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "hwClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "textInstructions": { "type": "string", "maxLength": 10000 },
+        "photoUrl": { "type": "string", "maxLength": 650000 },
+        "pdfUrl": { "type": "string", "maxLength": 650000 },
+        "pdfName": { "type": "string", "maxLength": 200 },
+        "assignedDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "teacherId", "teacherName", "hwClass", "section", "subject", "title", "assignedDate"]
+    },
+    "LessonPlan": {
+      "title": "LessonPlan",
+      "description": "Scheduled classroom lesson blueprint scoped to class and section.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "planClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "planDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "desc": { "type": "string", "maxLength": 5000 },
+        "studentPrep": { "type": "string", "maxLength": 1000 },
+        "createdTimestamp": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "teacherId", "teacherName", "planClass", "section", "subject", "planDate", "topic"]
+    },
+    "SyllabusChapter": {
+      "title": "SyllabusChapter",
+      "description": "Monthly syllabus tracking chapter with completion status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "session": { "type": "string", "maxLength": 80 },
+        "targetClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "month": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "chapterNo": { "type": "string", "maxLength": 40 },
+        "chapterTitle": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "durationDays": { "type": "string", "maxLength": 40 },
+        "targetDate": { "type": "string", "maxLength": 20 },
+        "scope": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["Pending", "In Progress", "Completed"] },
+        "completedDate": { "type": "string", "maxLength": 40 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "teacherName": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["id", "targetClass", "section", "month", "subject", "chapterTitle", "status"]
+    },
+    "BookIndexChapter": {
+      "title": "BookIndexChapter",
+      "description": "Book chapter index entry scoped by class, section, and subject.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "chapterNo": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "chapterName": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 30 }
+      },
+      "required": ["id", "targetClass", "section", "subject", "chapterNo", "chapterName"]
+    },
+    "AttendanceDay": {
+      "title": "AttendanceDay",
+      "description": "Daily attendance sheet for a specific date, class, and section.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "targetClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "records": { "type": "object" }
+      },
+      "required": ["key", "date", "targetClass", "section", "records"]
+    },
+    "CallLog": {
+      "title": "CallLog",
+      "description": "Faculty parent calling log entry with duration and discussion remarks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "parentName": { "type": "string", "maxLength": 120 },
+        "parentPhone": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 80 },
+        "date": { "type": "string", "maxLength": 20 },
+        "durationSec": { "type": "number" },
+        "durationFormatted": { "type": "string", "maxLength": 60 },
+        "outcome": { "type": "string", "maxLength": 80 },
+        "remarks": { "type": "string", "maxLength": 3000 }
+      },
+      "required": ["id", "teacherId", "teacherName", "studentId", "studentName", "studentClass", "date", "durationSec", "outcome"]
+    },
+    "SchoolConfig": {
+      "title": "SchoolConfig",
+      "description": "Institutional configuration documents (subjects list, WhatsApp class-section links, uploaded school logo, bootstrap meta).",
+      "type": "object",
+      "properties": {
+        "configKey": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "subjects": { "type": "array" },
+        "waGroups": { "type": "object" },
+        "logoUrl": { "type": "string", "maxLength": 700000 },
+        "initialized": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["configKey"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Enrolled student directory documents"
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Faculty directory and allotted class-sections"
+    },
+    "/homework/{homeworkId}": {
+      "schema": { "$ref": "#/entities/Homework" },
+      "description": "Daily homework postings across classes and sections"
+    },
+    "/lesson_plans/{planId}": {
+      "schema": { "$ref": "#/entities/LessonPlan" },
+      "description": "Classroom lesson planner entries"
+    },
+    "/syllabus/{syllabusId}": {
+      "schema": { "$ref": "#/entities/SyllabusChapter" },
+      "description": "Monthly syllabus tracking chapters"
+    },
+    "/book_index/{chapterId}": {
+      "schema": { "$ref": "#/entities/BookIndexChapter" },
+      "description": "Subject-wise book chapter index entries"
+    },
+    "/attendance_days/{attKey}": {
+      "schema": { "$ref": "#/entities/AttendanceDay" },
+      "description": "Daily attendance records keyed by date_class_section"
+    },
+    "/call_logs/{callId}": {
+      "schema": { "$ref": "#/entities/CallLog" },
+      "description": "Parent calling logs recorded by teachers"
+    },
+    "/school_config/{configId}": {
+      "schema": { "$ref": "#/entities/SchoolConfig" },
+      "description": "School-wide subjects, WhatsApp group invite map, and uploaded school logo"
+    }
+  }
+}
