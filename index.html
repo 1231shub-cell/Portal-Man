@@ -2320,7 +2320,7 @@
 
               <!-- PHOTO ATTACHMENT -->
               <div style="background: white; padding: 14px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 14px;">
-                <label class="form-label">📸 Attach Homework Photo (Optional)</label>
+                <label class="form-label">📸 Attach Homework Photo (Optional — Saved Directly to Cloud, up to 5 MB)</label>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                   <input type="file" id="hwPhotoFile" accept="image/*" class="form-input" style="width: auto; padding: 6px 12px;" onchange="handlePhotoUploadPreview(event)">
                   <span style="font-size: 0.8rem; color: #64748b;">OR Photo URL:</span>
@@ -2333,14 +2333,14 @@
 
               <!-- PDF ATTACHMENT -->
               <div style="background: white; padding: 14px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 16px;">
-                <label class="form-label">📄 Attach PDF Document / Worksheet (Optional)</label>
+                <label class="form-label">📄 Attach PDF Document / Worksheet (Optional — Saved Directly to Cloud, up to 5 MB)</label>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                   <input type="file" id="hwPdfFile" accept="application/pdf" class="form-input" style="width: auto; padding: 6px 12px;" onchange="handlePdfUploadPreview(event)">
                   <span style="font-size: 0.8rem; color: #64748b;">OR PDF URL:</span>
                   <input type="url" id="hwPdfUrl" class="form-input" style="flex: 1; min-width: 180px;" placeholder="https://example.com/worksheet.pdf">
                 </div>
                 <div id="pdfPreviewBadge" style="margin-top: 8px; display: none; font-size: 0.82rem; color: #3730a3; font-weight: 700;">
-                  📎 Selected PDF: <span id="pdfFileName"></span>
+                  📎 Selected PDF (Cloud Upload): <span id="pdfFileName"></span>
                 </div>
               </div>
 
@@ -4775,23 +4775,131 @@
     ];
 
     let tempUploadedPhotoBase64 = '';
+    let tempUploadedPhotoFileName = '';
+    let tempUploadedPhotoMime = 'image/jpeg';
     let tempUploadedPdfBase64 = '';
     let tempUploadedPdfFileName = '';
+    let tempUploadedPdfMime = 'application/pdf';
 
-    // Permanent Data Persistence Engine
-    function getStoredData(key, fallback) {
-      const d = localStorage.getItem(key);
-      if (!d) {
-        localStorage.setItem(key, JSON.stringify(fallback));
-        return fallback;
+    // 100% Cloud-First In-Memory Store (Zero local device storage for school records or files)
+    const CLOUD_MEMORY_STORE = {};
+    const SESSION_ONLY_KEYS = new Set([DB_KEYS.STUDENT_SESSION, DB_KEYS.TEACHER_SESSION]);
+
+    function cloneFallback(val) {
+      if (val === null || val === undefined || typeof val !== 'object') return val;
+      try {
+        return JSON.parse(JSON.stringify(val));
+      } catch (e) {
+        return val;
       }
-      try { return JSON.parse(d); } catch (e) { return fallback; }
+    }
+
+    function getStoredData(key, fallback) {
+      // Only lightweight login session stays in localStorage so user remains signed in
+      if (SESSION_ONLY_KEYS.has(key)) {
+        try {
+          const s = localStorage.getItem(key);
+          return s ? JSON.parse(s) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, key)) {
+        return CLOUD_MEMORY_STORE[key];
+      }
+      return cloneFallback(fallback);
     }
 
     function setStoredData(key, val) {
-      localStorage.setItem(key, JSON.stringify(val));
+      if (SESSION_ONLY_KEYS.has(key)) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {
+          console.warn('Session storage error:', e);
+        }
+        return;
+      }
+      // Keep school data strictly in RAM and push immediately to Firebase Cloud
+      CLOUD_MEMORY_STORE[key] = val;
       if (typeof window.__svisSyncToCloud === 'function') {
         window.__svisSyncToCloud(key, val);
+      }
+    }
+
+    window.__SVIS_GET_CLOUD_DATA = getStoredData;
+
+    // On-Demand Cloud Image & File Hydration Helpers (Loaded into RAM only; downloaded to phone ONLY when clicked)
+    function hydrateCloudImages(rootEl) {
+      if (!rootEl || typeof window.__svisLoadCloudFile !== 'function') return;
+      const imgs = rootEl.querySelectorAll('img[data-cloud-file-id]');
+      imgs.forEach((img) => {
+        const fileId = img.getAttribute('data-cloud-file-id');
+        if (!fileId || img.dataset.cloudLoaded === '1') return;
+        img.dataset.cloudLoaded = '1';
+        window.__svisLoadCloudFile(fileId).then((file) => {
+          if (file && file.dataUrl) {
+            img.src = file.dataUrl;
+            img.style.opacity = '1';
+          }
+        }).catch((err) => {
+          console.warn('Failed to load cloud photo preview:', fileId, err);
+        });
+      });
+    }
+
+    async function openCloudImageModal(fileId, fallbackUrl) {
+      if (fileId && typeof window.__svisLoadCloudFile === 'function') {
+        try {
+          const file = await window.__svisLoadCloudFile(fileId);
+          if (file && file.dataUrl) {
+            openImgModal(file.dataUrl);
+            return;
+          }
+        } catch (err) {
+          showToast('Unable to load photo from cloud right now.', 'error');
+          return;
+        }
+      }
+      if (fallbackUrl) {
+        openImgModal(fallbackUrl);
+      }
+    }
+
+    async function downloadCloudAttachment(fileId, fileName, fallbackUrl, btnEl) {
+      const safeName = fileName || 'School_Attachment';
+      const origText = btnEl ? btnEl.innerHTML : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<span>⏳</span> <span>Downloading...</span>';
+      }
+      try {
+        if (fileId && typeof window.__svisDownloadCloudFile === 'function') {
+          const ok = await window.__svisDownloadCloudFile(fileId, safeName);
+          if (ok) {
+            showToast(`Downloaded "${safeName}" from Cloud!`, 'success');
+          } else {
+            showToast('File not found in cloud storage.', 'error');
+          }
+        } else if (fallbackUrl) {
+          const a = document.createElement('a');
+          a.href = fallbackUrl;
+          a.download = safeName;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        } else {
+          showToast('No file attachment available.', 'error');
+        }
+      } catch (err) {
+        console.error('Cloud download failed:', err);
+        showToast('Failed to download file from cloud. Please try again.', 'error');
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = origText;
+        }
       }
     }
 
@@ -5145,28 +5253,53 @@
         const colorClass = (subInfo.css || '').replace('sub-', '');
         card.className = `hw-card-premium ${colorClass}`;
 
-        // Photo Preview HTML
+        // Photo Preview HTML (100% Cloud-Hosted, Loaded On-Demand in RAM)
         let photoHtml = '';
-        if (hw.photoUrl) {
+        if (hw.photoFileId || hw.photoUrl) {
+          const pFileId = hw.photoFileId || '';
+          const pFallbackUrl = hw.photoUrl || '';
+          const pName = hw.photoName || `${hw.subject || 'Homework'}_Photo.jpg`;
           photoHtml = `
             <div class="hw-img-preview-box">
-              <img src="${escapeHtml(hw.photoUrl)}" class="hw-img-thumb" onclick="openImgModal('${escapeHtml(hw.photoUrl)}')" title="Click to enlarge photo">
-              <div>
-                <strong style="font-size:0.82rem; color:#1e1b4b; display:block;">📸 Attached Photo</strong>
-                <span style="font-size:0.75rem; color:#64748b; cursor:pointer;" onclick="openImgModal('${escapeHtml(hw.photoUrl)}')">Click to enlarge 🔍</span>
+              <img ${pFileId ? `data-cloud-file-id="${escapeHtml(pFileId)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f9'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='22'%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E"` : `src="${escapeHtml(pFallbackUrl)}"`}
+                   class="hw-img-thumb"
+                   data-file-id="${escapeHtml(pFileId)}"
+                   data-fallback-url="${escapeHtml(pFallbackUrl)}"
+                   onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)"
+                   title="Click to enlarge photo">
+              <div style="display:flex; flex-direction:column; gap:4px;">
+                <strong style="font-size:0.82rem; color:#1e1b4b; display:block;">📸 Cloud Photo</strong>
+                <span style="font-size:0.75rem; color:#2563eb; cursor:pointer; font-weight:600;"
+                      data-file-id="${escapeHtml(pFileId)}"
+                      data-fallback-url="${escapeHtml(pFallbackUrl)}"
+                      onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)">View Full Photo 🔍</span>
+                <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.72rem;"
+                        data-file-id="${escapeHtml(pFileId)}"
+                        data-file-name="${escapeHtml(pName)}"
+                        data-fallback-url="${escapeHtml(pFallbackUrl)}"
+                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
+                  <span>⬇️</span> <span>Download</span>
+                </button>
               </div>
             </div>
           `;
         }
 
-        // PDF Worksheet HTML
+        // PDF Worksheet HTML (Stored in Cloud — Downloads to Phone ONLY when clicked)
         let pdfHtml = '';
-        if (hw.pdfUrl) {
+        if (hw.pdfFileId || hw.pdfUrl) {
+          const pdfFileId = hw.pdfFileId || '';
+          const pdfFallbackUrl = hw.pdfUrl || '';
+          const pdfDisplayName = hw.pdfName || 'Worksheet.pdf';
           pdfHtml = `
-            <a href="${escapeHtml(hw.pdfUrl)}" target="_blank" download="${escapeHtml(hw.pdfName || 'Worksheet.pdf')}" class="hw-pdf-button">
+            <button type="button" class="hw-pdf-button" style="border:none; cursor:pointer;"
+                    data-file-id="${escapeHtml(pdfFileId)}"
+                    data-file-name="${escapeHtml(pdfDisplayName)}"
+                    data-fallback-url="${escapeHtml(pdfFallbackUrl)}"
+                    onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
               <span>📄</span>
-              <span>Open PDF (${escapeHtml(hw.pdfName || 'Worksheet')})</span>
-            </a>
+              <span>Download PDF (${escapeHtml(pdfDisplayName)})</span>
+            </button>
           `;
         }
 
@@ -5218,7 +5351,7 @@
 
             ${(photoHtml || pdfHtml) ? `
               <div class="hw-attachments-bar" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
-                <span style="font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Study Materials:</span>
+                <span style="font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Study Materials (Cloud):</span>
                 ${photoHtml}
                 ${pdfHtml}
               </div>
@@ -5227,6 +5360,7 @@
         `;
         container.appendChild(card);
       });
+      hydrateCloudImages(container);
     }
 
     function toggleStudentHwDone(hwId, nextState) {
@@ -5843,13 +5977,20 @@
     function handlePhotoUploadPreview(e) {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Photo size should be under 5 MB for cloud upload.', 'error');
+        e.target.value = '';
+        return;
+      }
+      tempUploadedPhotoFileName = file.name || 'homework_photo.jpg';
+      tempUploadedPhotoMime = 'image/jpeg';
       const reader = new FileReader();
       reader.onload = (event) => {
         const rawDataUrl = event.target.result;
         const img = new Image();
         img.onload = () => {
           try {
-            const maxDim = 900;
+            const maxDim = 1280;
             let w = img.width;
             let h = img.height;
             if (w > maxDim || h > maxDim) {
@@ -5862,11 +6003,11 @@
               }
             }
             const canvas = document.createElement('canvas');
-            canvas.width = w || 600;
-            canvas.height = h || 600;
+            canvas.width = w || 800;
+            canvas.height = h || 800;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            tempUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+            tempUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.82);
           } catch (err) {
             tempUploadedPhotoBase64 = rawDataUrl;
           }
@@ -5875,6 +6016,7 @@
         };
         img.onerror = () => {
           tempUploadedPhotoBase64 = rawDataUrl;
+          tempUploadedPhotoMime = file.type || 'image/jpeg';
           document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
           document.getElementById('photoPreviewArea').style.display = 'block';
         };
@@ -5886,22 +6028,26 @@
     function handlePdfUploadPreview(e) {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 460 * 1024) {
-        showToast('PDF size should be under 450 KB for cloud saving. Please choose a smaller PDF.', 'error');
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('PDF size should be under 5 MB for cloud upload. Please choose a smaller PDF.', 'error');
         e.target.value = '';
         return;
       }
       tempUploadedPdfFileName = file.name;
+      tempUploadedPdfMime = file.type || 'application/pdf';
+      const sizeLabel = file.size >= 1024 * 1024
+        ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
       const reader = new FileReader();
       reader.onload = (event) => {
         tempUploadedPdfBase64 = event.target.result;
-        document.getElementById('pdfFileName').innerText = file.name;
+        document.getElementById('pdfFileName').innerText = `${file.name} (${sizeLabel})`;
         document.getElementById('pdfPreviewBadge').style.display = 'block';
       };
       reader.readAsDataURL(file);
     }
 
-    function handleTeacherSubmitHomework(e) {
+    async function handleTeacherSubmitHomework(e) {
       e.preventDefault();
       const teacherSession = getTeacherSession();
       if (!teacherSession) return;
@@ -5913,67 +6059,110 @@
         return;
       }
 
-      const subject = document.getElementById('hwSubjectSelect').value;
-      const assignedDate = document.getElementById('hwAssignedDate') ? document.getElementById('hwAssignedDate').value : getFormattedDate(0);
-      const dueDate = document.getElementById('hwDueDate').value;
-      const title = document.getElementById('hwTitle').value.trim();
-      const textInstructions = document.getElementById('hwTextInstructions').value.trim();
-      const photoUrlInput = document.getElementById('hwPhotoUrl').value.trim();
-      const pdfUrlInput = document.getElementById('hwPdfUrl').value.trim();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '☁️ Uploading to Cloud...';
+      }
 
-      const finalPhoto = tempUploadedPhotoBase64 || photoUrlInput || '';
-      const finalPdf = tempUploadedPdfBase64 || pdfUrlInput || '';
-      const finalPdfName = tempUploadedPdfFileName || (pdfUrlInput ? 'Worksheet_Document.pdf' : '');
+      try {
+        const subject = document.getElementById('hwSubjectSelect').value;
+        const assignedDate = document.getElementById('hwAssignedDate') ? document.getElementById('hwAssignedDate').value : getFormattedDate(0);
+        const dueDate = document.getElementById('hwDueDate').value;
+        const title = document.getElementById('hwTitle').value.trim();
+        const textInstructions = document.getElementById('hwTextInstructions').value.trim();
+        const photoUrlInput = document.getElementById('hwPhotoUrl').value.trim();
+        const pdfUrlInput = document.getElementById('hwPdfUrl').value.trim();
 
-      const now = new Date();
-      const formattedTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', ' +
-                            now.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+        let uploadedPhotoFileId = '';
+        let uploadedPhotoName = '';
+        if (tempUploadedPhotoBase64 && typeof window.__svisUploadCloudFile === 'function') {
+          const photoRes = await window.__svisUploadCloudFile(
+            tempUploadedPhotoBase64,
+            tempUploadedPhotoFileName || 'homework_photo.jpg',
+            tempUploadedPhotoMime || 'image/jpeg',
+            teacherSession.name
+          );
+          uploadedPhotoFileId = photoRes.fileId;
+          uploadedPhotoName = photoRes.fileName;
+        }
 
-      const homeworkList = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
-      const newEntry = {
-        id: 'hw_' + Date.now(),
-        teacherId: teacherSession.id,
-        teacherName: teacherSession.name,
-        hwClass,
-        section,
-        subject,
-        title,
-        textInstructions,
-        photoUrl: finalPhoto,
-        pdfUrl: finalPdf,
-        pdfName: finalPdfName,
-        assignedDate: assignedDate || getFormattedDate(0),
-        dueDate,
-        timestamp: formattedTime
-      };
+        let uploadedPdfFileId = '';
+        let finalPdfName = pdfUrlInput ? 'Worksheet_Document.pdf' : '';
+        if (tempUploadedPdfBase64 && typeof window.__svisUploadCloudFile === 'function') {
+          const pdfRes = await window.__svisUploadCloudFile(
+            tempUploadedPdfBase64,
+            tempUploadedPdfFileName || 'Worksheet.pdf',
+            tempUploadedPdfMime || 'application/pdf',
+            teacherSession.name
+          );
+          uploadedPdfFileId = pdfRes.fileId;
+          finalPdfName = pdfRes.fileName;
+        }
 
-      homeworkList.unshift(newEntry);
-      setStoredData(DB_KEYS.HOMEWORK, homeworkList);
+        const now = new Date();
+        const formattedTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', ' +
+                              now.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
-      const autoWa = document.getElementById('hwAutoWaPrompt') ? document.getElementById('hwAutoWaPrompt').checked : true;
+        const homeworkList = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
+        const newEntry = {
+          id: 'hw_' + Date.now(),
+          teacherId: teacherSession.id,
+          teacherName: teacherSession.name,
+          hwClass,
+          section,
+          subject,
+          title,
+          textInstructions,
+          photoUrl: uploadedPhotoFileId ? '' : (photoUrlInput || ''),
+          photoFileId: uploadedPhotoFileId,
+          photoName: uploadedPhotoName,
+          pdfUrl: uploadedPdfFileId ? '' : (pdfUrlInput || ''),
+          pdfFileId: uploadedPdfFileId,
+          pdfName: finalPdfName,
+          assignedDate: assignedDate || getFormattedDate(0),
+          dueDate,
+          timestamp: formattedTime
+        };
 
-      showToast(`Homework posted for ${hwClass} - ${section}!`, 'success');
+        homeworkList.unshift(newEntry);
+        setStoredData(DB_KEYS.HOMEWORK, homeworkList);
 
-      document.getElementById('hwTitle').value = '';
-      document.getElementById('hwTextInstructions').value = '';
-      document.getElementById('hwPhotoUrl').value = '';
-      document.getElementById('hwPdfUrl').value = '';
-      document.getElementById('hwPhotoFile').value = '';
-      document.getElementById('hwPdfFile').value = '';
-      document.getElementById('photoPreviewArea').style.display = 'none';
-      document.getElementById('pdfPreviewBadge').style.display = 'none';
-      tempUploadedPhotoBase64 = '';
-      tempUploadedPdfBase64 = '';
-      tempUploadedPdfFileName = '';
+        const autoWa = document.getElementById('hwAutoWaPrompt') ? document.getElementById('hwAutoWaPrompt').checked : true;
 
-      renderTeacherHomeworkList();
-      renderStudentHomework();
-      refreshManagementData();
+        showToast(`Homework & attachments saved to Cloud for ${hwClass} - ${section}!`, 'success');
 
-      if (autoWa) {
-        setTimeout(() => {
-          openWhatsAppModal(newEntry.id, true);
-        }, 300);
+        document.getElementById('hwTitle').value = '';
+        document.getElementById('hwTextInstructions').value = '';
+        document.getElementById('hwPhotoUrl').value = '';
+        document.getElementById('hwPdfUrl').value = '';
+        document.getElementById('hwPhotoFile').value = '';
+        document.getElementById('hwPdfFile').value = '';
+        document.getElementById('photoPreviewArea').style.display = 'none';
+        document.getElementById('pdfPreviewBadge').style.display = 'none';
+        tempUploadedPhotoBase64 = '';
+        tempUploadedPhotoFileName = '';
+        tempUploadedPdfBase64 = '';
+        tempUploadedPdfFileName = '';
+
+        renderTeacherHomeworkList();
+        renderStudentHomework();
+        refreshManagementData();
+
+        if (autoWa) {
+          setTimeout(() => {
+            openWhatsAppModal(newEntry.id, true);
+          }, 300);
+        }
+      } catch (err) {
+        console.error('Homework cloud upload error:', err);
+        showToast('Cloud upload failed. Please check internet connection and try again.', 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = origBtnHtml;
+        }
       }
     }
 
@@ -5993,6 +6182,13 @@
       filtered.forEach(hw => {
         const subInfo = getSubjectClassAndIcon(hw.subject);
         const secLabel = normalizeSection(hw.section);
+        const pFileId = hw.photoFileId || '';
+        const pFallbackUrl = hw.photoUrl || '';
+        const pName = hw.photoName || `${hw.subject || 'Homework'}_Photo.jpg`;
+        const pdfFileId = hw.pdfFileId || '';
+        const pdfFallbackUrl = hw.pdfUrl || '';
+        const pdfName = hw.pdfName || 'Worksheet.pdf';
+
         const card = document.createElement('div');
         card.className = 'hw-systematic-card';
         card.innerHTML = `
@@ -6033,12 +6229,38 @@
                 <span class="hw-meta-val">🕒 ${escapeHtml(hw.timestamp)}</span>
               </div>
             </div>
-            ${hw.photoUrl ? `<div style="margin-top:10px;"><img src="${escapeHtml(hw.photoUrl)}" class="hw-img-thumb" onclick="openImgModal('${escapeHtml(hw.photoUrl)}')"></div>` : ''}
-            ${hw.pdfUrl ? `<div style="margin-top:10px;"><span class="badge badge-primary">📄 Attached PDF: ${escapeHtml(hw.pdfName || 'Worksheet')}</span></div>` : ''}
+            ${(pFileId || pFallbackUrl) ? `
+              <div style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <img ${pFileId ? `data-cloud-file-id="${escapeHtml(pFileId)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f9'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='22'%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E"` : `src="${escapeHtml(pFallbackUrl)}"`}
+                     class="hw-img-thumb"
+                     data-file-id="${escapeHtml(pFileId)}"
+                     data-fallback-url="${escapeHtml(pFallbackUrl)}"
+                     onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)">
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-file-id="${escapeHtml(pFileId)}"
+                        data-file-name="${escapeHtml(pName)}"
+                        data-fallback-url="${escapeHtml(pFallbackUrl)}"
+                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
+                  ⬇️ Download Photo
+                </button>
+              </div>
+            ` : ''}
+            ${(pdfFileId || pdfFallbackUrl) ? `
+              <div style="margin-top:10px;">
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-file-id="${escapeHtml(pdfFileId)}"
+                        data-file-name="${escapeHtml(pdfName)}"
+                        data-fallback-url="${escapeHtml(pdfFallbackUrl)}"
+                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
+                  📄 Download Cloud PDF: ${escapeHtml(pdfName)}
+                </button>
+              </div>
+            ` : ''}
           </div>
         `;
         container.appendChild(card);
       });
+      hydrateCloudImages(container);
     }
 
     function deleteHomework(id) {
@@ -6047,9 +6269,15 @@
       const title = target ? ` "${target.title}"` : '';
       if (!confirm(`Are you sure you want to permanently delete this homework${title}?`)) return;
 
+      // Clean up associated cloud file chunks if any
+      if (target && typeof window.__svisDeleteCloudFile === 'function') {
+        if (target.photoFileId) window.__svisDeleteCloudFile(target.photoFileId);
+        if (target.pdfFileId) window.__svisDeleteCloudFile(target.pdfFileId);
+      }
+
       const filtered = allHw.filter(h => h.id !== id);
       setStoredData(DB_KEYS.HOMEWORK, filtered);
-      showToast('Homework deleted successfully! 🗑️', 'info');
+      showToast('Homework & cloud attachments deleted! 🗑️', 'info');
       renderTeacherHomeworkList();
       renderStudentHomework();
       refreshManagementData();
@@ -7684,11 +7912,7 @@
     let tempPendingLogoDataUrl = '';
 
     function getStoredSchoolLogo() {
-      try {
-        return localStorage.getItem(DB_KEYS.SCHOOL_LOGO) || '';
-      } catch (e) {
-        return '';
-      }
+      return CLOUD_MEMORY_STORE[DB_KEYS.SCHOOL_LOGO] || '';
     }
 
     function renderSchoolLogoEverywhere() {
@@ -7852,7 +8076,7 @@
       }
     }
 
-    function handleMgmtSaveLogo(event) {
+    async function handleMgmtSaveLogo(event) {
       event.preventDefault();
       const urlInput = document.getElementById('mgmtLogoUrlInput');
       const fileInput = document.getElementById('mgmtLogoFileInput');
@@ -7867,14 +8091,9 @@
         return;
       }
 
-      try {
-        localStorage.setItem(DB_KEYS.SCHOOL_LOGO, finalLogo);
-        if (typeof window.__svisSyncToCloud === 'function') {
-          window.__svisSyncToCloud(DB_KEYS.SCHOOL_LOGO, finalLogo);
-        }
-      } catch (err) {
-        showToast('Image is too large for browser storage. Please choose a smaller logo file.', 'error');
-        return;
+      CLOUD_MEMORY_STORE[DB_KEYS.SCHOOL_LOGO] = finalLogo;
+      if (typeof window.__svisSyncToCloud === 'function') {
+        await window.__svisSyncToCloud(DB_KEYS.SCHOOL_LOGO, finalLogo);
       }
 
       tempPendingLogoDataUrl = '';
@@ -7884,12 +8103,12 @@
       if (previewImg) previewImg.src = '';
 
       renderSchoolLogoEverywhere();
-      showToast('School logo saved & synced across all portals! 🖼️✨', 'success');
+      showToast('School logo saved to Cloud & synced across all devices! 🖼️✨', 'success');
     }
 
     function removeMgmtSchoolLogo() {
       if (!confirm('Remove the uploaded school logo from all portals?')) return;
-      localStorage.removeItem(DB_KEYS.SCHOOL_LOGO);
+      CLOUD_MEMORY_STORE[DB_KEYS.SCHOOL_LOGO] = '';
       if (typeof window.__svisSyncToCloud === 'function') {
         window.__svisSyncToCloud(DB_KEYS.SCHOOL_LOGO, '');
       }
@@ -7905,7 +8124,7 @@
       if (previewImg) previewImg.src = '';
 
       renderSchoolLogoEverywhere();
-      showToast('Uploaded school logo removed.', 'info');
+      showToast('Uploaded school logo removed from Cloud.', 'info');
     }
 
     // ==========================================================================
@@ -8681,9 +8900,31 @@
             ${escapeHtml(hw.textInstructions)}
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
-            <div style="display:flex; gap:12px; align-items:center; font-size:0.8rem; color:#64748b;">
-              ${hw.photoUrl ? `<span>📸 Image Attached</span>` : ''}
-              ${hw.pdfUrl ? `<span>📄 PDF Attached (${escapeHtml(hw.pdfName || 'File')})</span>` : ''}
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.8rem; color:#64748b;">
+              ${(hw.photoFileId || hw.photoUrl) ? `
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-file-id="${escapeHtml(hw.photoFileId || '')}"
+                        data-fallback-url="${escapeHtml(hw.photoUrl || '')}"
+                        onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)">
+                  📸 View Photo
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-file-id="${escapeHtml(hw.photoFileId || '')}"
+                        data-file-name="${escapeHtml(hw.photoName || 'Homework_Photo.jpg')}"
+                        data-fallback-url="${escapeHtml(hw.photoUrl || '')}"
+                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
+                  ⬇️ Download Photo
+                </button>
+              ` : ''}
+              ${(hw.pdfFileId || hw.pdfUrl) ? `
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-file-id="${escapeHtml(hw.pdfFileId || '')}"
+                        data-file-name="${escapeHtml(hw.pdfName || 'Worksheet.pdf')}"
+                        data-fallback-url="${escapeHtml(hw.pdfUrl || '')}"
+                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
+                  📄 Download PDF (${escapeHtml(hw.pdfName || 'File')})
+                </button>
+              ` : ''}
             </div>
             <div style="display:flex; gap:8px; align-items:center;">
               <button class="btn-whatsapp btn-sm" onclick="openWhatsAppModal('${hw.id}')" title="Forward homework to Class WhatsApp Group">
@@ -9437,6 +9678,10 @@
         ATTENDANCE: DEFAULT_ATTENDANCE,
         SUBJECTS: DEFAULT_SUBJECTS,
         WA_GROUPS: DEFAULT_WA_GROUPS
+      },
+      applyCloudSnapshot(storageKey, value) {
+        // Store live Firestore cloud data strictly in RAM (never in mobile localStorage)
+        CLOUD_MEMORY_STORE[storageKey] = value;
       },
       onCloudUpdate(updatedKeys) {
         if (updatedKeys.includes(DB_KEYS.SCHOOL_LOGO)) {

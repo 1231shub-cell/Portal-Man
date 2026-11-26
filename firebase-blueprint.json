@@ -6,6 +6,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "roll": { "type": "string", "minLength": 1, "maxLength": 40 },
         "name": { "type": "string", "minLength": 1, "maxLength": 120 },
         "studentClass": { "type": "string", "minLength": 1, "maxLength": 30 },
@@ -14,7 +15,7 @@
         "parentName": { "type": "string", "maxLength": 120 },
         "parentPhone": { "type": "string", "maxLength": 20 }
       },
-      "required": ["id", "roll", "name", "studentClass", "section", "dob", "parentName", "parentPhone"]
+      "required": ["id", "schoolId", "roll", "name", "studentClass", "section", "dob", "parentName", "parentPhone"]
     },
     "Teacher": {
       "title": "Teacher",
@@ -22,20 +23,22 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "name": { "type": "string", "minLength": 1, "maxLength": 120 },
         "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
         "password": { "type": "string", "minLength": 1, "maxLength": 100 },
         "assignedClasses": { "type": "array" },
         "assignedClassSections": { "type": "array" }
       },
-      "required": ["id", "name", "subject", "password", "assignedClasses", "assignedClassSections"]
+      "required": ["id", "schoolId", "name", "subject", "password", "assignedClasses", "assignedClassSections"]
     },
     "Homework": {
       "title": "Homework",
-      "description": "Daily homework task scoped to a target class, section, and subject.",
+      "description": "Daily homework task scoped to a target class, section, and subject with cloud attachment references.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "hwClass": { "type": "string", "minLength": 1, "maxLength": 30 },
@@ -44,13 +47,16 @@
         "title": { "type": "string", "minLength": 1, "maxLength": 250 },
         "textInstructions": { "type": "string", "maxLength": 10000 },
         "photoUrl": { "type": "string", "maxLength": 650000 },
+        "photoFileId": { "type": "string", "maxLength": 128 },
+        "photoName": { "type": "string", "maxLength": 200 },
         "pdfUrl": { "type": "string", "maxLength": 650000 },
+        "pdfFileId": { "type": "string", "maxLength": 128 },
         "pdfName": { "type": "string", "maxLength": 200 },
         "assignedDate": { "type": "string", "minLength": 8, "maxLength": 20 },
         "dueDate": { "type": "string", "maxLength": 20 },
         "timestamp": { "type": "string", "maxLength": 80 }
       },
-      "required": ["id", "teacherId", "teacherName", "hwClass", "section", "subject", "title", "assignedDate"]
+      "required": ["id", "schoolId", "teacherId", "teacherName", "hwClass", "section", "subject", "title", "assignedDate"]
     },
     "LessonPlan": {
       "title": "LessonPlan",
@@ -58,6 +64,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "planClass": { "type": "string", "minLength": 1, "maxLength": 30 },
@@ -69,7 +76,7 @@
         "studentPrep": { "type": "string", "maxLength": 1000 },
         "createdTimestamp": { "type": "string", "maxLength": 80 }
       },
-      "required": ["id", "teacherId", "teacherName", "planClass", "section", "subject", "planDate", "topic"]
+      "required": ["id", "schoolId", "teacherId", "teacherName", "planClass", "section", "subject", "planDate", "topic"]
     },
     "SyllabusChapter": {
       "title": "SyllabusChapter",
@@ -77,6 +84,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "session": { "type": "string", "maxLength": 80 },
         "targetClass": { "type": "string", "minLength": 1, "maxLength": 30 },
         "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
@@ -92,7 +100,7 @@
         "teacherId": { "type": "string", "maxLength": 128 },
         "teacherName": { "type": "string", "maxLength": 120 }
       },
-      "required": ["id", "targetClass", "section", "month", "subject", "chapterTitle", "status"]
+      "required": ["id", "schoolId", "targetClass", "section", "month", "subject", "chapterTitle", "status"]
     },
     "BookIndexChapter": {
       "title": "BookIndexChapter",
@@ -100,6 +108,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "targetClass": { "type": "string", "minLength": 1, "maxLength": 30 },
         "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
         "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
@@ -109,7 +118,7 @@
         "teacherId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "maxLength": 30 }
       },
-      "required": ["id", "targetClass", "section", "subject", "chapterNo", "chapterName"]
+      "required": ["id", "schoolId", "targetClass", "section", "subject", "chapterNo", "chapterName"]
     },
     "AttendanceDay": {
       "title": "AttendanceDay",
@@ -117,6 +126,7 @@
       "type": "object",
       "properties": {
         "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "date": { "type": "string", "minLength": 8, "maxLength": 20 },
         "targetClass": { "type": "string", "minLength": 1, "maxLength": 30 },
         "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
@@ -125,7 +135,7 @@
         "updatedAt": { "type": "string", "maxLength": 40 },
         "records": { "type": "object" }
       },
-      "required": ["key", "date", "targetClass", "section", "records"]
+      "required": ["key", "schoolId", "date", "targetClass", "section", "records"]
     },
     "CallLog": {
       "title": "CallLog",
@@ -133,6 +143,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -148,7 +159,7 @@
         "outcome": { "type": "string", "maxLength": 80 },
         "remarks": { "type": "string", "maxLength": 3000 }
       },
-      "required": ["id", "teacherId", "teacherName", "studentId", "studentName", "studentClass", "date", "durationSec", "outcome"]
+      "required": ["id", "schoolId", "teacherId", "teacherName", "studentId", "studentName", "studentClass", "date", "durationSec", "outcome"]
     },
     "SchoolConfig": {
       "title": "SchoolConfig",
@@ -156,13 +167,44 @@
       "type": "object",
       "properties": {
         "configKey": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
         "subjects": { "type": "array" },
         "waGroups": { "type": "object" },
         "logoUrl": { "type": "string", "maxLength": 700000 },
+        "logoFileId": { "type": "string", "maxLength": 128 },
         "initialized": { "type": "boolean" },
         "updatedAt": { "type": "string", "maxLength": 60 }
       },
-      "required": ["configKey"]
+      "required": ["configKey", "schoolId"]
+    },
+    "CloudFile": {
+      "title": "CloudFile",
+      "description": "Metadata manifest for cloud-hosted uploaded files (homework photos, PDF worksheets, school logos).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "totalChunks": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "uploadedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["id", "schoolId", "fileName", "mimeType", "totalChunks", "sizeBytes", "createdAt"]
+    },
+    "CloudFileChunk": {
+      "title": "CloudFileChunk",
+      "description": "Individual base64 payload chunk of a cloud-hosted file, stored under Firestore 1MB document limit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
+        "fileId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "index": { "type": "number" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 480000 }
+      },
+      "required": ["id", "schoolId", "fileId", "index", "data"]
     }
   },
   "firestore": {
@@ -201,6 +243,14 @@
     "/school_config/{configId}": {
       "schema": { "$ref": "#/entities/SchoolConfig" },
       "description": "School-wide subjects, WhatsApp group invite map, and uploaded school logo"
+    },
+    "/cloud_files/{fileId}": {
+      "schema": { "$ref": "#/entities/CloudFile" },
+      "description": "Cloud file manifests for uploaded homework photos, PDF worksheets, and logos"
+    },
+    "/cloud_file_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/CloudFileChunk" },
+      "description": "Chunked payload documents for cloud-hosted files"
     }
   }
 }

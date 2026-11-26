@@ -32,6 +32,10 @@ service cloud.firestore {
       );
     }
 
+    function isValidSchool(data) {
+      return ('schoolId' in data) && data.schoolId == 'svis_main';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -52,9 +56,10 @@ service cloud.firestore {
     // ENTITY VALIDATION BLUEPRINTS (Strict Keys, Types & Bounds)
     // =========================================================================
     function isValidStudent(data) {
-      return data.keys().hasAll(['id', 'roll', 'name', 'studentClass', 'section', 'dob', 'parentName', 'parentPhone']) &&
-        data.keys().hasOnly(['id', 'roll', 'name', 'studentClass', 'section', 'dob', 'parentName', 'parentPhone']) &&
+      return data.keys().hasAll(['id', 'schoolId', 'roll', 'name', 'studentClass', 'section', 'dob', 'parentName', 'parentPhone']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'roll', 'name', 'studentClass', 'section', 'dob', 'parentName', 'parentPhone']) &&
         isValidId(data.id) &&
+        isValidSchool(data) &&
         isReqStr(data, 'roll', 1, 40) &&
         isReqStr(data, 'name', 1, 120) &&
         isReqStr(data, 'studentClass', 1, 30) &&
@@ -66,9 +71,10 @@ service cloud.firestore {
     }
 
     function isValidTeacher(data) {
-      return data.keys().hasAll(['id', 'name', 'subject', 'password', 'assignedClasses', 'assignedClassSections']) &&
-        data.keys().hasOnly(['id', 'name', 'subject', 'password', 'assignedClasses', 'assignedClassSections']) &&
+      return data.keys().hasAll(['id', 'schoolId', 'name', 'subject', 'password', 'assignedClasses', 'assignedClassSections']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'name', 'subject', 'password', 'assignedClasses', 'assignedClassSections']) &&
         isValidId(data.id) &&
+        isValidSchool(data) &&
         isReqStr(data, 'name', 1, 120) &&
         isReqStr(data, 'subject', 1, 100) &&
         isReqStr(data, 'password', 1, 100) &&
@@ -81,13 +87,14 @@ service cloud.firestore {
     }
 
     function isValidHomework(data) {
-      return data.keys().hasAll(['id', 'teacherId', 'teacherName', 'hwClass', 'section', 'subject', 'title', 'assignedDate']) &&
+      return data.keys().hasAll(['id', 'schoolId', 'teacherId', 'teacherName', 'hwClass', 'section', 'subject', 'title', 'assignedDate']) &&
         data.keys().hasOnly([
-          'id', 'teacherId', 'teacherName', 'hwClass', 'section', 'subject',
-          'title', 'textInstructions', 'photoUrl', 'pdfUrl', 'pdfName',
-          'assignedDate', 'dueDate', 'timestamp'
+          'id', 'schoolId', 'teacherId', 'teacherName', 'hwClass', 'section', 'subject',
+          'title', 'textInstructions', 'photoUrl', 'photoFileId', 'photoName',
+          'pdfUrl', 'pdfFileId', 'pdfName', 'assignedDate', 'dueDate', 'timestamp'
         ]) &&
         isValidId(data.id) &&
+        isValidSchool(data) &&
         isReqStr(data, 'teacherId', 1, 128) &&
         isReqStr(data, 'teacherName', 1, 120) &&
         isReqStr(data, 'hwClass', 1, 30) &&
@@ -96,7 +103,10 @@ service cloud.firestore {
         isReqStr(data, 'title', 1, 250) &&
         isOptStr(data, 'textInstructions', 10000) &&
         isOptStr(data, 'photoUrl', 650000) &&
+        isOptStr(data, 'photoFileId', 128) &&
+        isOptStr(data, 'photoName', 200) &&
         isOptStr(data, 'pdfUrl', 650000) &&
+        isOptStr(data, 'pdfFileId', 128) &&
         isOptStr(data, 'pdfName', 200) &&
         isReqStr(data, 'assignedDate', 8, 20) &&
         isOptStr(data, 'dueDate', 20) &&
@@ -104,12 +114,13 @@ service cloud.firestore {
     }
 
     function isValidLessonPlan(data) {
-      return data.keys().hasAll(['id', 'teacherId', 'teacherName', 'planClass', 'section', 'subject', 'planDate', 'topic']) &&
+      return data.keys().hasAll(['id', 'schoolId', 'teacherId', 'teacherName', 'planClass', 'section', 'subject', 'planDate', 'topic']) &&
         data.keys().hasOnly([
-          'id', 'teacherId', 'teacherName', 'planClass', 'section', 'subject',
+          'id', 'schoolId', 'teacherId', 'teacherName', 'planClass', 'section', 'subject',
           'planDate', 'topic', 'desc', 'studentPrep', 'createdTimestamp'
         ]) &&
         isValidId(data.id) &&
+        isValidSchool(data) &&
         isReqStr(data, 'teacherId', 1, 128) &&
         isReqStr(data, 'teacherName', 1, 120) &&
         isReqStr(data, 'planClass', 1, 30) &&
@@ -123,13 +134,14 @@ service cloud.firestore {
     }
 
     function isValidSyllabusChapter(data) {
-      return data.keys().hasAll(['id', 'targetClass', 'section', 'month', 'subject', 'chapterTitle', 'status']) &&
+      return data.keys().hasAll(['id', 'schoolId', 'targetClass', 'section', 'month', 'subject', 'chapterTitle', 'status']) &&
         data.keys().hasOnly([
-          'id', 'session', 'targetClass', 'section', 'month', 'subject',
+          'id', 'schoolId', 'session', 'targetClass', 'section', 'month', 'subject',
           'chapterNo', 'chapterTitle', 'durationDays', 'targetDate', 'scope',
           'status', 'completedDate', 'teacherId', 'teacherName'
         ]) &&
         isValidId(data.id) &&
+        isValidSchool(data) &&
         isOptStr(data, 'session', 80) &&
         isReqStr(data, 'targetClass', 1, 30) &&
         isValidSection(data.section) &&
@@ -147,12 +159,13 @@ service cloud.firestore {
     }
 
     function isValidBookIndexChapter(data) {
-      return data.keys().hasAll(['id', 'targetClass', 'section', 'subject', 'chapterNo', 'chapterName']) &&
+      return data.keys().hasAll(['id', 'schoolId', 'targetClass', 'section', 'subject', 'chapterNo', 'chapterName']) &&
         data.keys().hasOnly([
-          'id', 'targetClass', 'section', 'subject', 'chapterNo', 'chapterName',
+          'id', 'schoolId', 'targetClass', 'section', 'subject', 'chapterNo', 'chapterName',
           'createdBy', 'teacherId', 'createdAt'
         ]) &&
         isValidId(data.id) &&
+        isValidSchool(data) &&
         isReqStr(data, 'targetClass', 1, 30) &&
         isValidSection(data.section) &&
         isReqStr(data, 'subject', 1, 100) &&
@@ -164,9 +177,10 @@ service cloud.firestore {
     }
 
     function isValidAttendanceDay(data) {
-      return data.keys().hasAll(['key', 'date', 'targetClass', 'section', 'records']) &&
-        data.keys().hasOnly(['key', 'date', 'targetClass', 'section', 'teacherId', 'teacherName', 'updatedAt', 'records']) &&
+      return data.keys().hasAll(['key', 'schoolId', 'date', 'targetClass', 'section', 'records']) &&
+        data.keys().hasOnly(['key', 'schoolId', 'date', 'targetClass', 'section', 'teacherId', 'teacherName', 'updatedAt', 'records']) &&
         isReqStr(data, 'key', 1, 128) &&
+        isValidSchool(data) &&
         isReqStr(data, 'date', 8, 20) &&
         isReqStr(data, 'targetClass', 1, 30) &&
         isValidSection(data.section) &&
@@ -178,13 +192,14 @@ service cloud.firestore {
     }
 
     function isValidCallLog(data) {
-      return data.keys().hasAll(['id', 'teacherId', 'teacherName', 'studentId', 'studentName', 'studentClass', 'date', 'durationSec', 'outcome']) &&
+      return data.keys().hasAll(['id', 'schoolId', 'teacherId', 'teacherName', 'studentId', 'studentName', 'studentClass', 'date', 'durationSec', 'outcome']) &&
         data.keys().hasOnly([
-          'id', 'teacherId', 'teacherName', 'studentId', 'studentName', 'studentClass',
+          'id', 'schoolId', 'teacherId', 'teacherName', 'studentId', 'studentName', 'studentClass',
           'section', 'parentName', 'parentPhone', 'timestamp', 'date',
           'durationSec', 'durationFormatted', 'outcome', 'remarks'
         ]) &&
         isValidId(data.id) &&
+        isValidSchool(data) &&
         isReqStr(data, 'teacherId', 1, 128) &&
         isReqStr(data, 'teacherName', 1, 120) &&
         isReqStr(data, 'studentId', 1, 128) &&
@@ -204,18 +219,49 @@ service cloud.firestore {
     }
 
     function isValidSchoolConfig(data) {
-      return data.keys().hasAll(['configKey']) &&
-        data.keys().hasOnly(['configKey', 'subjects', 'waGroups', 'logoUrl', 'initialized', 'updatedAt']) &&
+      return data.keys().hasAll(['configKey', 'schoolId']) &&
+        data.keys().hasOnly(['configKey', 'schoolId', 'subjects', 'waGroups', 'logoUrl', 'logoFileId', 'initialized', 'updatedAt']) &&
         isReqStr(data, 'configKey', 1, 64) &&
+        isValidSchool(data) &&
         (!('subjects' in data) || (data.subjects is list && data.subjects.size() <= 100 && (data.subjects.size() == 0 || data.subjects[0] is string))) &&
         (!('waGroups' in data) || (data.waGroups is map && data.waGroups.size() <= 100)) &&
         isOptStr(data, 'logoUrl', 700000) &&
+        isOptStr(data, 'logoFileId', 128) &&
         (!('initialized' in data) || data.initialized is bool) &&
         isOptStr(data, 'updatedAt', 60);
     }
 
+    function isValidCloudFile(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'fileName', 'mimeType', 'totalChunks', 'sizeBytes', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'fileName', 'mimeType', 'totalChunks', 'sizeBytes', 'uploadedBy', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidSchool(data) &&
+        isReqStr(data, 'fileName', 1, 200) &&
+        isReqStr(data, 'mimeType', 1, 100) &&
+        (data.totalChunks is int) &&
+        data.totalChunks >= 1 &&
+        data.totalChunks <= 25 &&
+        (data.sizeBytes is int) &&
+        data.sizeBytes >= 1 &&
+        data.sizeBytes <= 8500000 &&
+        isOptStr(data, 'uploadedBy', 120) &&
+        isReqStr(data, 'createdAt', 8, 60);
+    }
+
+    function isValidCloudFileChunk(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'fileId', 'index', 'data']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'fileId', 'index', 'data']) &&
+        isValidId(data.id) &&
+        isValidSchool(data) &&
+        isValidId(data.fileId) &&
+        (data.index is int) &&
+        data.index >= 0 &&
+        data.index < 25 &&
+        isReqStr(data, 'data', 1, 480000);
+    }
+
     // =========================================================================
-    // COLLECTION MATCH BLOCKS
+    // COLLECTION MATCH BLOCKS (Query-Provable schoolId Scoping)
     // =========================================================================
     match /test/{docId} {
       allow get: if isValidId(docId);
@@ -229,74 +275,90 @@ service cloud.firestore {
 
     match /students/{studentId} {
       allow get: if isValidId(studentId);
-      allow list: if existing().id is string && existing().id.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(studentId) && isValidStudent(incoming()) && incoming().id == studentId;
-      allow update: if isValidId(studentId) && isValidStudent(incoming()) && incoming().id == existing().id;
-      allow delete: if isValidId(studentId) && (isAdmin() || existing().id is string);
+      allow update: if isValidId(studentId) && isValidStudent(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(studentId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /teachers/{teacherId} {
       allow get: if isValidId(teacherId);
-      allow list: if existing().id is string && existing().id.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(teacherId) && isValidTeacher(incoming()) && incoming().id == teacherId;
-      allow update: if isValidId(teacherId) && isValidTeacher(incoming()) && incoming().id == existing().id;
-      allow delete: if isValidId(teacherId) && (isAdmin() || existing().id is string);
+      allow update: if isValidId(teacherId) && isValidTeacher(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(teacherId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /homework/{homeworkId} {
       allow get: if isValidId(homeworkId);
-      allow list: if existing().id is string && existing().id.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(homeworkId) && isValidHomework(incoming()) && incoming().id == homeworkId;
-      allow update: if isValidId(homeworkId) && isValidHomework(incoming()) && incoming().id == existing().id;
-      allow delete: if isValidId(homeworkId) && (isAdmin() || existing().id is string);
+      allow update: if isValidId(homeworkId) && isValidHomework(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(homeworkId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /lesson_plans/{planId} {
       allow get: if isValidId(planId);
-      allow list: if existing().id is string && existing().id.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(planId) && isValidLessonPlan(incoming()) && incoming().id == planId;
-      allow update: if isValidId(planId) && isValidLessonPlan(incoming()) && incoming().id == existing().id;
-      allow delete: if isValidId(planId) && (isAdmin() || existing().id is string);
+      allow update: if isValidId(planId) && isValidLessonPlan(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(planId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /syllabus/{syllabusId} {
       allow get: if isValidId(syllabusId);
-      allow list: if existing().id is string && existing().id.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(syllabusId) && isValidSyllabusChapter(incoming()) && incoming().id == syllabusId;
-      allow update: if isValidId(syllabusId) && isValidSyllabusChapter(incoming()) && incoming().id == existing().id;
-      allow delete: if isValidId(syllabusId) && (isAdmin() || existing().id is string);
+      allow update: if isValidId(syllabusId) && isValidSyllabusChapter(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(syllabusId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /book_index/{chapterId} {
       allow get: if isValidId(chapterId);
-      allow list: if existing().id is string && existing().id.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(chapterId) && isValidBookIndexChapter(incoming()) && incoming().id == chapterId;
-      allow update: if isValidId(chapterId) && isValidBookIndexChapter(incoming()) && incoming().id == existing().id;
-      allow delete: if isValidId(chapterId) && (isAdmin() || existing().id is string);
+      allow update: if isValidId(chapterId) && isValidBookIndexChapter(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(chapterId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /attendance_days/{attKey} {
       allow get: if isValidId(attKey);
-      allow list: if existing().key is string && existing().key.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(attKey) && isValidAttendanceDay(incoming());
-      allow update: if isValidId(attKey) && isValidAttendanceDay(incoming()) && incoming().key == existing().key;
-      allow delete: if isValidId(attKey) && (isAdmin() || existing().key is string);
+      allow update: if isValidId(attKey) && isValidAttendanceDay(incoming()) && incoming().key == existing().key && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(attKey) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /call_logs/{callId} {
       allow get: if isValidId(callId);
-      allow list: if existing().id is string && existing().id.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(callId) && isValidCallLog(incoming()) && incoming().id == callId;
-      allow update: if isValidId(callId) && isValidCallLog(incoming()) && incoming().id == existing().id;
-      allow delete: if isValidId(callId) && (isAdmin() || existing().id is string);
+      allow update: if isValidId(callId) && isValidCallLog(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(callId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
 
     match /school_config/{configId} {
       allow get: if isValidId(configId);
-      allow list: if existing().configKey is string && existing().configKey.size() > 0;
+      allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == configId;
-      allow update: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == existing().configKey;
-      allow delete: if isValidId(configId) && (isAdmin() || existing().configKey is string);
+      allow update: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == existing().configKey && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(configId) && (isAdmin() || existing().schoolId == 'svis_main');
+    }
+
+    match /cloud_files/{fileId} {
+      allow get: if isValidId(fileId);
+      allow list: if existing().schoolId == 'svis_main';
+      allow create: if isValidId(fileId) && isValidCloudFile(incoming()) && incoming().id == fileId;
+      allow update: if isValidId(fileId) && isValidCloudFile(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(fileId) && (isAdmin() || existing().schoolId == 'svis_main');
+    }
+
+    match /cloud_file_chunks/{chunkId} {
+      allow get: if isValidId(chunkId);
+      allow list: if existing().schoolId == 'svis_main';
+      allow create: if isValidId(chunkId) && isValidCloudFileChunk(incoming()) && incoming().id == chunkId;
+      allow update: if isValidId(chunkId) && isValidCloudFileChunk(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
+      allow delete: if isValidId(chunkId) && (isAdmin() || existing().schoolId == 'svis_main');
     }
   }
 }

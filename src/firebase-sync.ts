@@ -11,6 +11,9 @@ import {
   deleteDoc,
   onSnapshot,
   writeBatch,
+  query,
+  where,
+  limit,
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -18,6 +21,10 @@ import firebaseConfig from '../firebase-applet-config.json';
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+
+const SCHOOL_ID = 'svis_main';
+const CLOUD_FILE_CHUNK_SIZE = 400000; // 400KB per chunk (safely below Firestore 1MB doc limit)
+const MAX_CLOUD_FILE_CHUNKS = 25;     // Up to ~10MB base64 (~7MB raw binary file)
 
 export enum OperationType {
   CREATE = 'create',
@@ -117,6 +124,7 @@ function sanitizeStudent(raw: Record<string, unknown>, idx = 0) {
   const id = toSafeId(raw.id || `stud_${idx}`, 'stud');
   return {
     id,
+    schoolId: SCHOOL_ID,
     roll: clampReqStr(raw.roll, 1, 40, '101'),
     name: clampReqStr(raw.name, 1, 120, 'Student'),
     studentClass: clampReqStr(raw.studentClass, 1, 30, 'Class 5'),
@@ -137,6 +145,7 @@ function sanitizeTeacher(raw: Record<string, unknown>, idx = 0) {
     : [];
   return {
     id,
+    schoolId: SCHOOL_ID,
     name: clampReqStr(raw.name, 1, 120, 'Faculty Teacher'),
     subject: clampReqStr(raw.subject, 1, 100, 'General'),
     password: clampReqStr(raw.password, 1, 100, 'teacher123'),
@@ -151,6 +160,7 @@ function sanitizeHomework(raw: Record<string, unknown>, idx = 0) {
   const pdfUrl = clampStr(raw.pdfUrl, 650000);
   return {
     id,
+    schoolId: SCHOOL_ID,
     teacherId: clampReqStr(raw.teacherId, 1, 128, 'TCH-101'),
     teacherName: clampReqStr(raw.teacherName, 1, 120, 'Faculty'),
     hwClass: clampReqStr(raw.hwClass, 1, 30, 'Class 5'),
@@ -159,7 +169,10 @@ function sanitizeHomework(raw: Record<string, unknown>, idx = 0) {
     title: clampReqStr(raw.title, 1, 250, 'Daily Homework'),
     textInstructions: clampStr(raw.textInstructions, 10000),
     photoUrl: photoUrl.length <= 650000 ? photoUrl : '',
+    photoFileId: clampStr(raw.photoFileId, 128),
+    photoName: clampStr(raw.photoName, 200),
     pdfUrl: pdfUrl.length <= 650000 ? pdfUrl : '',
+    pdfFileId: clampStr(raw.pdfFileId, 128),
     pdfName: clampStr(raw.pdfName, 200),
     assignedDate: clampReqStr(raw.assignedDate, 8, 20, new Date().toISOString().split('T')[0]),
     dueDate: clampStr(raw.dueDate, 20),
@@ -171,6 +184,7 @@ function sanitizeLessonPlan(raw: Record<string, unknown>, idx = 0) {
   const id = toSafeId(raw.id || `plan_${idx}`, 'plan');
   return {
     id,
+    schoolId: SCHOOL_ID,
     teacherId: clampReqStr(raw.teacherId, 1, 128, 'TCH-101'),
     teacherName: clampReqStr(raw.teacherName, 1, 120, 'Faculty'),
     planClass: clampReqStr(raw.planClass, 1, 30, 'Class 5'),
@@ -190,6 +204,7 @@ function sanitizeSyllabus(raw: Record<string, unknown>, idx = 0) {
   const status = ['Pending', 'In Progress', 'Completed'].includes(statusRaw) ? statusRaw : 'Pending';
   return {
     id,
+    schoolId: SCHOOL_ID,
     session: clampStr(raw.session, 80),
     targetClass: clampReqStr(raw.targetClass, 1, 30, 'Class 5'),
     section: normSection(raw.section),
@@ -211,6 +226,7 @@ function sanitizeBookIndex(raw: Record<string, unknown>, idx = 0) {
   const id = toSafeId(raw.id || `bi_${idx}`, 'bi');
   return {
     id,
+    schoolId: SCHOOL_ID,
     targetClass: clampReqStr(raw.targetClass, 1, 30, 'Class 5'),
     section: normSection(raw.section),
     subject: clampReqStr(raw.subject, 1, 100, 'General'),
@@ -228,6 +244,7 @@ function sanitizeCallLog(raw: Record<string, unknown>, idx = 0) {
   const durationSec = Number.isFinite(durRaw) ? Math.max(0, Math.min(86400, Math.round(durRaw))) : 0;
   return {
     id,
+    schoolId: SCHOOL_ID,
     teacherId: clampReqStr(raw.teacherId, 1, 128, 'TCH-101'),
     teacherName: clampReqStr(raw.teacherName, 1, 120, 'Faculty'),
     studentId: clampReqStr(raw.studentId, 1, 128, 's1'),
@@ -258,6 +275,7 @@ function sanitizeAttendanceDay(key: string, raw: Record<string, unknown>) {
   }
   return {
     key: clampReqStr(raw.key || key, 1, 128, key),
+    schoolId: SCHOOL_ID,
     date: clampReqStr(raw.date, 8, 20, new Date().toISOString().split('T')[0]),
     targetClass: clampReqStr(raw.targetClass, 1, 30, 'Class 5'),
     section: normSection(raw.section),
@@ -268,9 +286,25 @@ function sanitizeAttendanceDay(key: string, raw: Record<string, unknown>) {
   };
 }
 
+interface CloudFileUploadResult {
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+interface CloudFileLoadResult {
+  fileId: string;
+  dataUrl: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
 interface SvisCloudBridge {
   DB_KEYS: Record<string, string>;
   defaults: Record<string, unknown>;
+  applyCloudSnapshot?: (storageKey: string, value: unknown) => void;
   onCloudUpdate?: (updatedKeys: string[]) => void;
   onSyncStatusChange?: (status: 'connecting' | 'synced' | 'error') => void;
 }
@@ -278,7 +312,17 @@ interface SvisCloudBridge {
 declare global {
   interface Window {
     __SVIS_BRIDGE?: SvisCloudBridge;
+    __SVIS_GET_CLOUD_DATA?: (key: string, fallback: unknown) => unknown;
     __svisSyncToCloud?: (key: string, val: unknown) => Promise<void>;
+    __svisUploadCloudFile?: (
+      dataUrl: string,
+      fileName: string,
+      mimeType: string,
+      uploadedBy?: string
+    ) => Promise<CloudFileUploadResult>;
+    __svisLoadCloudFile?: (fileId: string) => Promise<CloudFileLoadResult | null>;
+    __svisDownloadCloudFile?: (fileId: string, fallbackName?: string) => Promise<boolean>;
+    __svisDeleteCloudFile?: (fileId: string) => Promise<void>;
     __svisCloudAuth?: {
       signInAdminWithGoogle: () => Promise<void>;
       signOutAdmin: () => Promise<void>;
@@ -303,9 +347,221 @@ const ARRAY_COLLECTION_MAP: Array<{
 
 const lastSyncedArrayDocs = new Map<string, Map<string, string>>();
 const lastSyncedAttDocs = new Map<string, string>();
+// RAM-only session cache for downloaded cloud attachments (never persisted to mobile storage)
+const cloudFileRamCache = new Map<string, CloudFileLoadResult>();
 let isBootstrapped = false;
 const unsubscribers: Unsubscribe[] = [];
 
+function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
+  // Keep ONLY lightweight login sessions in localStorage; purge any legacy school data/files from phone storage.
+  const keepKeys = new Set([bridge.DB_KEYS.STUDENT_SESSION, bridge.DB_KEYS.TEACHER_SESSION]);
+  try {
+    for (const key of Object.values(bridge.DB_KEYS)) {
+      if (key && !keepKeys.has(key)) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage access errors in restricted WebViews
+  }
+}
+
+function schoolQuery(colName: string) {
+  return query(collection(db, colName), where('schoolId', '==', SCHOOL_ID));
+}
+
+// =============================================================================
+// CHUNKED CLOUD FILE ENGINE (100% Firestore Cloud — Zero Mobile Local Storage)
+// =============================================================================
+async function uploadCloudFile(
+  dataUrl: string,
+  fileName: string,
+  mimeType: string,
+  uploadedBy = 'Faculty'
+): Promise<CloudFileUploadResult> {
+  const cleanName = clampReqStr(fileName, 1, 200, 'attachment');
+  const cleanMime = clampReqStr(mimeType, 1, 100, 'application/octet-stream');
+  const cleanUploader = clampStr(uploadedBy, 120);
+
+  if (!dataUrl || typeof dataUrl !== 'string') {
+    throw new Error('Invalid file payload for cloud upload.');
+  }
+
+  const totalChunks = Math.ceil(dataUrl.length / CLOUD_FILE_CHUNK_SIZE);
+  if (totalChunks < 1 || totalChunks > MAX_CLOUD_FILE_CHUNKS) {
+    throw new Error('File is too large. Maximum allowed cloud upload size is 5 MB.');
+  }
+
+  const fileId = `cf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const sizeBytes = Math.min(8500000, Math.max(1, dataUrl.length));
+  const createdAt = new Date().toISOString();
+
+  // Upload chunks in small parallel batches of 3 for fast & reliable mobile network transfer
+  const chunkPromises: Array<() => Promise<void>> = [];
+  for (let i = 0; i < totalChunks; i++) {
+    const chunkId = `${fileId}_chunk_${i}`;
+    const slice = dataUrl.slice(i * CLOUD_FILE_CHUNK_SIZE, (i + 1) * CLOUD_FILE_CHUNK_SIZE);
+    chunkPromises.push(async () => {
+      try {
+        await setDoc(doc(db, 'cloud_file_chunks', chunkId), {
+          id: chunkId,
+          schoolId: SCHOOL_ID,
+          fileId,
+          index: i,
+          data: slice,
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `cloud_file_chunks/${chunkId}`);
+      }
+    });
+  }
+
+  for (let i = 0; i < chunkPromises.length; i += 3) {
+    await Promise.all(chunkPromises.slice(i, i + 3).map((fn) => fn()));
+  }
+
+  // Write manifest document once all chunks are safely persisted in the cloud
+  try {
+    await setDoc(doc(db, 'cloud_files', fileId), {
+      id: fileId,
+      schoolId: SCHOOL_ID,
+      fileName: cleanName,
+      mimeType: cleanMime,
+      totalChunks,
+      sizeBytes,
+      uploadedBy: cleanUploader,
+      createdAt,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `cloud_files/${fileId}`);
+  }
+
+  cloudFileRamCache.set(fileId, {
+    fileId,
+    dataUrl,
+    fileName: cleanName,
+    mimeType: cleanMime,
+    sizeBytes,
+  });
+
+  return { fileId, fileName: cleanName, mimeType: cleanMime, sizeBytes };
+}
+
+async function loadCloudFile(fileId: string): Promise<CloudFileLoadResult | null> {
+  if (!fileId) return null;
+  const cached = cloudFileRamCache.get(fileId);
+  if (cached) return cached;
+
+  let metaSnap;
+  try {
+    metaSnap = await getDoc(doc(db, 'cloud_files', fileId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `cloud_files/${fileId}`);
+  }
+
+  if (!metaSnap.exists()) return null;
+  const meta = metaSnap.data() as Record<string, unknown>;
+  const totalChunks = Number(meta.totalChunks || 0);
+  if (totalChunks < 1 || totalChunks > MAX_CLOUD_FILE_CHUNKS) return null;
+
+  const chunkSnaps = await Promise.all(
+    Array.from({ length: totalChunks }, (_, idx) => {
+      const chunkId = `${fileId}_chunk_${idx}`;
+      return getDoc(doc(db, 'cloud_file_chunks', chunkId)).catch((err) => {
+        handleFirestoreError(err, OperationType.GET, `cloud_file_chunks/${chunkId}`);
+      });
+    })
+  );
+
+  let assembled = '';
+  for (const snap of chunkSnaps) {
+    if (!snap || !snap.exists()) return null;
+    assembled += String(snap.data().data || '');
+  }
+
+  const result: CloudFileLoadResult = {
+    fileId,
+    dataUrl: assembled,
+    fileName: String(meta.fileName || 'attachment'),
+    mimeType: String(meta.mimeType || 'application/octet-stream'),
+    sizeBytes: Number(meta.sizeBytes || assembled.length),
+  };
+
+  cloudFileRamCache.set(fileId, result);
+  return result;
+}
+
+function dataUrlToBlob(dataUrl: string, fallbackMime: string): Blob {
+  const parts = dataUrl.split(',');
+  if (parts.length < 2) {
+    return new Blob([dataUrl], { type: fallbackMime });
+  }
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : fallbackMime;
+  const binary = atob(parts[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+async function downloadCloudFile(fileId: string, fallbackName = 'document'): Promise<boolean> {
+  const file = await loadCloudFile(fileId);
+  if (!file || !file.dataUrl) return false;
+
+  const downloadName = file.fileName || fallbackName;
+  const isAndroidWebView = /;\s*wv\)/i.test(navigator.userAgent || '');
+
+  const link = document.createElement('a');
+  link.download = downloadName;
+  link.style.display = 'none';
+
+  if (isAndroidWebView) {
+    link.href = file.dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return true;
+  }
+
+  const blob = dataUrlToBlob(file.dataUrl, file.mimeType);
+  const blobUrl = URL.createObjectURL(blob);
+  link.href = blobUrl;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  setTimeout(() => {
+    URL.revokeObjectURL(blobUrl);
+  }, 60000);
+
+  return true;
+}
+
+async function deleteCloudFile(fileId: string): Promise<void> {
+  if (!fileId) return;
+  cloudFileRamCache.delete(fileId);
+
+  try {
+    const metaSnap = await getDoc(doc(db, 'cloud_files', fileId));
+    if (metaSnap.exists()) {
+      const totalChunks = Number(metaSnap.data().totalChunks || 0);
+      const deletes: Promise<void>[] = [];
+      for (let i = 0; i < totalChunks; i++) {
+        deletes.push(deleteDoc(doc(db, 'cloud_file_chunks', `${fileId}_chunk_${i}`)));
+      }
+      deletes.push(deleteDoc(doc(db, 'cloud_files', fileId)));
+      await Promise.all(deletes);
+    }
+  } catch (err) {
+    console.warn('Cloud file cleanup warning:', fileId, err);
+  }
+}
+
+// =============================================================================
+// INITIAL CLOUD SEED & REALTIME LISTENERS
+// =============================================================================
 async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
   const metaRef = doc(db, 'school_config', 'meta');
   let metaSnap;
@@ -319,12 +575,15 @@ async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
     return;
   }
 
-  // Check if homework or students already exist (idempotent guard)
+  // Idempotent guard using query-provable schoolId filter
   try {
-    const existingStuds = await getDocs(collection(db, 'students'));
+    const existingStuds = await getDocs(
+      query(collection(db, 'students'), where('schoolId', '==', SCHOOL_ID), limit(1))
+    );
     if (!existingStuds.empty) {
       await setDoc(metaRef, {
         configKey: 'meta',
+        schoolId: SCHOOL_ID,
         initialized: true,
         updatedAt: new Date().toISOString(),
       });
@@ -334,7 +593,7 @@ async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
     handleFirestoreError(err, OperationType.LIST, 'students');
   }
 
-  // Batch seed defaults in chunks under 400 ops per batch
+  // Batch seed defaults in chunks under 350 ops per batch
   const ops: Array<{ col: string; id: string; data: Record<string, unknown> }> = [];
 
   for (const cfg of ARRAY_COLLECTION_MAP) {
@@ -358,7 +617,12 @@ async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
   ops.push({
     col: 'school_config',
     id: 'subjects',
-    data: { configKey: 'subjects', subjects: defaultSubjects, updatedAt: new Date().toISOString() },
+    data: {
+      configKey: 'subjects',
+      schoolId: SCHOOL_ID,
+      subjects: defaultSubjects,
+      updatedAt: new Date().toISOString(),
+    },
   });
 
   const defaultWaGroups =
@@ -368,19 +632,35 @@ async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
   ops.push({
     col: 'school_config',
     id: 'wa_groups',
-    data: { configKey: 'wa_groups', waGroups: defaultWaGroups, updatedAt: new Date().toISOString() },
+    data: {
+      configKey: 'wa_groups',
+      schoolId: SCHOOL_ID,
+      waGroups: defaultWaGroups,
+      updatedAt: new Date().toISOString(),
+    },
   });
 
   ops.push({
     col: 'school_config',
     id: 'logo',
-    data: { configKey: 'logo', logoUrl: '', updatedAt: new Date().toISOString() },
+    data: {
+      configKey: 'logo',
+      schoolId: SCHOOL_ID,
+      logoUrl: '',
+      logoFileId: '',
+      updatedAt: new Date().toISOString(),
+    },
   });
 
   ops.push({
     col: 'school_config',
     id: 'meta',
-    data: { configKey: 'meta', initialized: true, updatedAt: new Date().toISOString() },
+    data: {
+      configKey: 'meta',
+      schoolId: SCHOOL_ID,
+      initialized: true,
+      updatedAt: new Date().toISOString(),
+    },
   });
 
   for (let i = 0; i < ops.length; i += 350) {
@@ -408,7 +688,7 @@ function attachListeners(bridge: SvisCloudBridge): void {
     if (!storageKey) continue;
 
     const unsub = onSnapshot(
-      collection(db, cfg.colName),
+      schoolQuery(cfg.colName),
       (snapshot) => {
         const items: Record<string, unknown>[] = [];
         const docJsonMap = new Map<string, string>();
@@ -418,12 +698,11 @@ function attachListeners(bridge: SvisCloudBridge): void {
           docJsonMap.set(docSnap.id, JSON.stringify(data));
         });
         lastSyncedArrayDocs.set(storageKey, docJsonMap);
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(items));
-        } catch (e) {
-          console.warn('Local cache quota warning:', e);
-        }
+        bridge.applyCloudSnapshot?.(storageKey, items);
         bridge.onCloudUpdate?.([storageKey]);
+        if (cfg.bridgeKey === 'TEACHERS' || cfg.bridgeKey === 'CALL_LOGS') {
+          window.dispatchEvent(new Event('refreshCallingChart'));
+        }
       },
       (error) => {
         handleFirestoreError(error, OperationType.LIST, cfg.colName);
@@ -436,7 +715,7 @@ function attachListeners(bridge: SvisCloudBridge): void {
   const attStorageKey = bridge.DB_KEYS.ATTENDANCE;
   if (attStorageKey) {
     const unsubAtt = onSnapshot(
-      collection(db, 'attendance_days'),
+      schoolQuery('attendance_days'),
       (snapshot) => {
         const attMap: Record<string, Record<string, unknown>> = {};
         lastSyncedAttDocs.clear();
@@ -446,11 +725,7 @@ function attachListeners(bridge: SvisCloudBridge): void {
           attMap[originalKey] = data;
           lastSyncedAttDocs.set(docSnap.id, JSON.stringify(data));
         });
-        try {
-          localStorage.setItem(attStorageKey, JSON.stringify(attMap));
-        } catch (e) {
-          console.warn('Local cache quota warning:', e);
-        }
+        bridge.applyCloudSnapshot?.(attStorageKey, attMap);
         bridge.onCloudUpdate?.([attStorageKey]);
       },
       (error) => {
@@ -462,25 +737,31 @@ function attachListeners(bridge: SvisCloudBridge): void {
 
   // School config listener (subjects, wa_groups, logo)
   const unsubCfg = onSnapshot(
-    collection(db, 'school_config'),
+    schoolQuery('school_config'),
     (snapshot) => {
       const updatedKeys: string[] = [];
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() as Record<string, unknown>;
         if (docSnap.id === 'subjects' && Array.isArray(data.subjects) && bridge.DB_KEYS.SUBJECTS) {
-          localStorage.setItem(bridge.DB_KEYS.SUBJECTS, JSON.stringify(data.subjects));
+          bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SUBJECTS, data.subjects);
           updatedKeys.push(bridge.DB_KEYS.SUBJECTS);
         } else if (docSnap.id === 'wa_groups' && data.waGroups && bridge.DB_KEYS.WA_GROUPS) {
-          localStorage.setItem(bridge.DB_KEYS.WA_GROUPS, JSON.stringify(data.waGroups));
+          bridge.applyCloudSnapshot?.(bridge.DB_KEYS.WA_GROUPS, data.waGroups);
           updatedKeys.push(bridge.DB_KEYS.WA_GROUPS);
         } else if (docSnap.id === 'logo' && bridge.DB_KEYS.SCHOOL_LOGO) {
           const logoUrl = String(data.logoUrl || '');
-          if (logoUrl) {
-            localStorage.setItem(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
+          const logoFileId = String(data.logoFileId || '');
+          if (logoFileId) {
+            void loadCloudFile(logoFileId).then((loaded) => {
+              if (loaded?.dataUrl) {
+                bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, loaded.dataUrl);
+                bridge.onCloudUpdate?.([bridge.DB_KEYS.SCHOOL_LOGO]);
+              }
+            });
           } else {
-            localStorage.removeItem(bridge.DB_KEYS.SCHOOL_LOGO);
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
+            updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
           }
-          updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
         }
       });
       if (updatedKeys.length > 0) {
@@ -584,6 +865,7 @@ async function syncKeyToCloud(key: string, val: unknown): Promise<void> {
     try {
       await setDoc(doc(db, 'school_config', 'subjects'), {
         configKey: 'subjects',
+        schoolId: SCHOOL_ID,
         subjects,
         updatedAt: new Date().toISOString(),
       });
@@ -602,6 +884,7 @@ async function syncKeyToCloud(key: string, val: unknown): Promise<void> {
     try {
       await setDoc(doc(db, 'school_config', 'wa_groups'), {
         configKey: 'wa_groups',
+        schoolId: SCHOOL_ID,
         waGroups: cleanMap,
         updatedAt: new Date().toISOString(),
       });
@@ -612,13 +895,35 @@ async function syncKeyToCloud(key: string, val: unknown): Promise<void> {
   }
 
   if (bridge.DB_KEYS.SCHOOL_LOGO === key) {
-    const logoUrl = clampStr(val, 700000);
+    const rawLogo = String(val || '');
     try {
-      await setDoc(doc(db, 'school_config', 'logo'), {
-        configKey: 'logo',
-        logoUrl,
-        updatedAt: new Date().toISOString(),
-      });
+      if (!rawLogo) {
+        await setDoc(doc(db, 'school_config', 'logo'), {
+          configKey: 'logo',
+          schoolId: SCHOOL_ID,
+          logoUrl: '',
+          logoFileId: '',
+          updatedAt: new Date().toISOString(),
+        });
+      } else if (rawLogo.length <= 550000) {
+        await setDoc(doc(db, 'school_config', 'logo'), {
+          configKey: 'logo',
+          schoolId: SCHOOL_ID,
+          logoUrl: rawLogo,
+          logoFileId: '',
+          updatedAt: new Date().toISOString(),
+        });
+      } else {
+        // Large logo image: store chunked in cloud_files
+        const uploaded = await uploadCloudFile(rawLogo, 'school-logo.png', 'image/png', 'Management');
+        await setDoc(doc(db, 'school_config', 'logo'), {
+          configKey: 'logo',
+          schoolId: SCHOOL_ID,
+          logoUrl: '',
+          logoFileId: uploaded.fileId,
+          updatedAt: new Date().toISOString(),
+        });
+      }
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'school_config/logo');
     }
@@ -631,6 +936,11 @@ window.__svisSyncToCloud = (key: string, val: unknown) => {
     window.__SVIS_BRIDGE?.onSyncStatusChange?.('error');
   });
 };
+
+window.__svisUploadCloudFile = uploadCloudFile;
+window.__svisLoadCloudFile = loadCloudFile;
+window.__svisDownloadCloudFile = downloadCloudFile;
+window.__svisDeleteCloudFile = deleteCloudFile;
 
 window.__svisCloudAuth = {
   signInAdminWithGoogle: async () => {
@@ -646,6 +956,7 @@ window.__svisCloudAuth = {
 async function initFirebaseSync(): Promise<void> {
   const bridge = window.__SVIS_BRIDGE;
   if (!bridge) return;
+  purgeLegacyLocalSchoolData(bridge);
   bridge.onSyncStatusChange?.('connecting');
   await testConnection();
   try {

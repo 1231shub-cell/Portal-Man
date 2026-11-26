@@ -99,24 +99,24 @@ export const CallingReportChart: React.FC = () => {
 
   const loadData = useCallback(() => {
     try {
-      const storedTeachersRaw = localStorage.getItem('svis_live_permanent_teachers_v4');
-      if (storedTeachersRaw) {
-        const parsed = JSON.parse(storedTeachersRaw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setTeachers(parsed);
+      const cloudGetter = (
+        window as unknown as {
+          __SVIS_GET_CLOUD_DATA?: (key: string, fallback: unknown) => unknown;
         }
-      }
+      ).__SVIS_GET_CLOUD_DATA;
 
-      const storedLogsRaw = localStorage.getItem('svis_live_permanent_call_logs_v5');
-      if (storedLogsRaw) {
-        const parsed = JSON.parse(storedLogsRaw);
-        if (Array.isArray(parsed)) {
-          setCallLogs(parsed);
-          return;
+      if (typeof cloudGetter === 'function') {
+        const cloudTeachers = cloudGetter('svis_live_permanent_teachers_v4', FALLBACK_TEACHERS);
+        if (Array.isArray(cloudTeachers) && cloudTeachers.length > 0) {
+          setTeachers(cloudTeachers as Teacher[]);
+        }
+        const cloudLogs = cloudGetter('svis_live_permanent_call_logs_v5', []);
+        if (Array.isArray(cloudLogs)) {
+          setCallLogs(cloudLogs as CallLog[]);
         }
       }
     } catch (e) {
-      console.warn('Error reading calling logs from localStorage', e);
+      console.warn('Error reading calling logs from cloud store', e);
     }
   }, []);
 
