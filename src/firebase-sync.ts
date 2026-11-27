@@ -120,6 +120,26 @@ function normDob(dob: unknown): string {
   return digits.padEnd(8, '0').slice(0, 8);
 }
 
+// Deterministic canonical JSON (key-order independent) to prevent unnecessary re-writes
+function canonicalizeValue(val: unknown): unknown {
+  if (Array.isArray(val)) {
+    return val.map(canonicalizeValue);
+  }
+  if (val && typeof val === 'object') {
+    const obj = val as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(obj).sort()) {
+      sorted[key] = canonicalizeValue(obj[key]);
+    }
+    return sorted;
+  }
+  return val;
+}
+
+function canonicalJson(val: unknown): string {
+  return JSON.stringify(canonicalizeValue(val));
+}
+
 function sanitizeStudent(raw: Record<string, unknown>, idx = 0) {
   const id = toSafeId(raw.id || `stud_${idx}`, 'stud');
   return {
@@ -286,6 +306,37 @@ function sanitizeAttendanceDay(key: string, raw: Record<string, unknown>) {
   };
 }
 
+function sortSnapshotItems(bridgeKey: string, items: Record<string, unknown>[]): Record<string, unknown>[] {
+  if (bridgeKey === 'HOMEWORK') {
+    return items.sort((a, b) => {
+      const da = String(a.assignedDate || '');
+      const dbStr = String(b.assignedDate || '');
+      if (dbStr !== da) return dbStr.localeCompare(da);
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    });
+  }
+  if (bridgeKey === 'LESSON_PLANS') {
+    return items.sort((a, b) => {
+      const da = String(a.planDate || '');
+      const dbStr = String(b.planDate || '');
+      if (dbStr !== da) return dbStr.localeCompare(da);
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    });
+  }
+  if (bridgeKey === 'CALL_LOGS') {
+    return items.sort((a, b) => {
+      const da = String(a.date || '');
+      const dbStr = String(b.date || '');
+      if (dbStr !== da) return dbStr.localeCompare(da);
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    });
+  }
+  if (bridgeKey === 'TEACHERS') {
+    return items.sort((a, b) => String(a.id || '').localeCompare(String(b.id || '')));
+  }
+  return items;
+}
+
 interface CloudFileUploadResult {
   fileId: string;
   fileName: string;
@@ -314,6 +365,7 @@ declare global {
     __SVIS_BRIDGE?: SvisCloudBridge;
     __SVIS_GET_CLOUD_DATA?: (key: string, fallback: unknown) => unknown;
     __svisSyncToCloud?: (key: string, val: unknown) => Promise<void>;
+    __svisForceRefreshFromCloud?: () => Promise<void>;
     __svisUploadCloudFile?: (
       dataUrl: string,
       fileName: string,
@@ -347,9 +399,15 @@ const ARRAY_COLLECTION_MAP: Array<{
 
 const lastSyncedArrayDocs = new Map<string, Map<string, string>>();
 const lastSyncedAttDocs = new Map<string, string>();
+const pendingWritesByKey = new Map<string, number>();
+const syncQueuesByKey = new Map<string, Promise<void>>();
 // RAM-only session cache for downloaded cloud attachments (never persisted to mobile storage)
 const cloudFileRamCache = new Map<string, CloudFileLoadResult>();
 let isBootstrapped = false;
+let resolveBootstrapReady: (() => void) | null = null;
+const bootstrapReadyPromise = new Promise<void>((resolve) => {
+  resolveBootstrapReady = resolve;
+});
 const unsubscribers: Unsubscribe[] = [];
 
 function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
@@ -368,6 +426,23 @@ function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
 
 function schoolQuery(colName: string) {
   return query(collection(db, colName), where('schoolId', '==', SCHOOL_ID));
+}
+
+function beginPendingWrite(key: string): void {
+  pendingWritesByKey.set(key, (pendingWritesByKey.get(key) || 0) + 1);
+}
+
+function endPendingWrite(key: string): void {
+  const next = Math.max(0, (pendingWritesByKey.get(key) || 1) - 1);
+  if (next === 0) {
+    pendingWritesByKey.delete(key);
+  } else {
+    pendingWritesByKey.set(key, next);
+  }
+}
+
+function hasPendingWrite(key: string): boolean {
+  return (pendingWritesByKey.get(key) || 0) > 0;
 }
 
 // =============================================================================
@@ -640,14 +715,28 @@ async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
     },
   });
 
+  // Preserve any previously uploaded school logo while ensuring schoolId is populated
+  let existingLogoUrl = '';
+  let existingLogoFileId = '';
+  try {
+    const existingLogoSnap = await getDoc(doc(db, 'school_config', 'logo'));
+    if (existingLogoSnap.exists()) {
+      const logoData = existingLogoSnap.data() as Record<string, unknown>;
+      existingLogoUrl = clampStr(logoData.logoUrl, 700000);
+      existingLogoFileId = clampStr(logoData.logoFileId, 128);
+    }
+  } catch {
+    // Ignore read error and proceed with empty logo fallback
+  }
+
   ops.push({
     col: 'school_config',
     id: 'logo',
     data: {
       configKey: 'logo',
       schoolId: SCHOOL_ID,
-      logoUrl: '',
-      logoFileId: '',
+      logoUrl: existingLogoUrl,
+      logoFileId: existingLogoFileId,
       updatedAt: new Date().toISOString(),
     },
   });
@@ -677,6 +766,29 @@ async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
   }
 }
 
+function applyArraySnapshot(
+  bridge: SvisCloudBridge,
+  cfg: (typeof ARRAY_COLLECTION_MAP)[number],
+  storageKey: string,
+  docs: Array<{ id: string; data: Record<string, unknown> }>
+): void {
+  if (hasPendingWrite(storageKey)) return;
+  const items: Record<string, unknown>[] = [];
+  const docJsonMap = new Map<string, string>();
+  docs.forEach((entry, idx) => {
+    const clean = cfg.sanitize(entry.data, idx);
+    items.push(clean);
+    docJsonMap.set(entry.id, canonicalJson(clean));
+  });
+  const sortedItems = sortSnapshotItems(cfg.bridgeKey, items);
+  lastSyncedArrayDocs.set(storageKey, docJsonMap);
+  bridge.applyCloudSnapshot?.(storageKey, sortedItems);
+  bridge.onCloudUpdate?.([storageKey]);
+  if (cfg.bridgeKey === 'TEACHERS' || cfg.bridgeKey === 'CALL_LOGS') {
+    window.dispatchEvent(new Event('refreshCallingChart'));
+  }
+}
+
 function attachListeners(bridge: SvisCloudBridge): void {
   while (unsubscribers.length > 0) {
     const unsub = unsubscribers.pop();
@@ -690,19 +802,11 @@ function attachListeners(bridge: SvisCloudBridge): void {
     const unsub = onSnapshot(
       schoolQuery(cfg.colName),
       (snapshot) => {
-        const items: Record<string, unknown>[] = [];
-        const docJsonMap = new Map<string, string>();
+        const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
         snapshot.forEach((docSnap) => {
-          const data = docSnap.data() as Record<string, unknown>;
-          items.push(data);
-          docJsonMap.set(docSnap.id, JSON.stringify(data));
+          docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
         });
-        lastSyncedArrayDocs.set(storageKey, docJsonMap);
-        bridge.applyCloudSnapshot?.(storageKey, items);
-        bridge.onCloudUpdate?.([storageKey]);
-        if (cfg.bridgeKey === 'TEACHERS' || cfg.bridgeKey === 'CALL_LOGS') {
-          window.dispatchEvent(new Event('refreshCallingChart'));
-        }
+        applyArraySnapshot(bridge, cfg, storageKey, docs);
       },
       (error) => {
         handleFirestoreError(error, OperationType.LIST, cfg.colName);
@@ -717,13 +821,15 @@ function attachListeners(bridge: SvisCloudBridge): void {
     const unsubAtt = onSnapshot(
       schoolQuery('attendance_days'),
       (snapshot) => {
+        if (hasPendingWrite(attStorageKey)) return;
         const attMap: Record<string, Record<string, unknown>> = {};
         lastSyncedAttDocs.clear();
         snapshot.forEach((docSnap) => {
           const data = docSnap.data() as Record<string, unknown>;
           const originalKey = String(data.key || docSnap.id);
-          attMap[originalKey] = data;
-          lastSyncedAttDocs.set(docSnap.id, JSON.stringify(data));
+          const clean = sanitizeAttendanceDay(originalKey, data);
+          attMap[originalKey] = clean;
+          lastSyncedAttDocs.set(docSnap.id, canonicalJson(clean));
         });
         bridge.applyCloudSnapshot?.(attStorageKey, attMap);
         bridge.onCloudUpdate?.([attStorageKey]);
@@ -743,24 +849,30 @@ function attachListeners(bridge: SvisCloudBridge): void {
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() as Record<string, unknown>;
         if (docSnap.id === 'subjects' && Array.isArray(data.subjects) && bridge.DB_KEYS.SUBJECTS) {
-          bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SUBJECTS, data.subjects);
-          updatedKeys.push(bridge.DB_KEYS.SUBJECTS);
+          if (!hasPendingWrite(bridge.DB_KEYS.SUBJECTS)) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SUBJECTS, data.subjects);
+            updatedKeys.push(bridge.DB_KEYS.SUBJECTS);
+          }
         } else if (docSnap.id === 'wa_groups' && data.waGroups && bridge.DB_KEYS.WA_GROUPS) {
-          bridge.applyCloudSnapshot?.(bridge.DB_KEYS.WA_GROUPS, data.waGroups);
-          updatedKeys.push(bridge.DB_KEYS.WA_GROUPS);
+          if (!hasPendingWrite(bridge.DB_KEYS.WA_GROUPS)) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.WA_GROUPS, data.waGroups);
+            updatedKeys.push(bridge.DB_KEYS.WA_GROUPS);
+          }
         } else if (docSnap.id === 'logo' && bridge.DB_KEYS.SCHOOL_LOGO) {
-          const logoUrl = String(data.logoUrl || '');
-          const logoFileId = String(data.logoFileId || '');
-          if (logoFileId) {
-            void loadCloudFile(logoFileId).then((loaded) => {
-              if (loaded?.dataUrl) {
-                bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, loaded.dataUrl);
-                bridge.onCloudUpdate?.([bridge.DB_KEYS.SCHOOL_LOGO]);
-              }
-            });
-          } else {
-            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
-            updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
+          if (!hasPendingWrite(bridge.DB_KEYS.SCHOOL_LOGO)) {
+            const logoUrl = String(data.logoUrl || '');
+            const logoFileId = String(data.logoFileId || '');
+            if (logoFileId) {
+              void loadCloudFile(logoFileId).then((loaded) => {
+                if (loaded?.dataUrl) {
+                  bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, loaded.dataUrl);
+                  bridge.onCloudUpdate?.([bridge.DB_KEYS.SCHOOL_LOGO]);
+                }
+              });
+            } else {
+              bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
+              updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
+            }
           }
         }
       });
@@ -775,168 +887,276 @@ function attachListeners(bridge: SvisCloudBridge): void {
   unsubscribers.push(unsubCfg);
 }
 
-async function syncKeyToCloud(key: string, val: unknown): Promise<void> {
+// Explicit pull from Firestore when a tab/mobile resumes from background
+async function forceRefreshFromCloud(): Promise<void> {
   const bridge = window.__SVIS_BRIDGE;
-  if (!bridge) return;
+  if (!bridge || !isBootstrapped) return;
 
-  // Check array collections
-  for (const cfg of ARRAY_COLLECTION_MAP) {
-    if (bridge.DB_KEYS[cfg.bridgeKey] === key) {
-      const list = Array.isArray(val) ? (val as Array<Record<string, unknown>>) : [];
-      const prevMap = lastSyncedArrayDocs.get(key) || new Map<string, string>();
-      const nextMap = new Map<string, string>();
-      const cleanById = new Map<string, Record<string, unknown>>();
-
-      list.forEach((raw, idx) => {
-        const clean = cfg.sanitize(raw, idx);
-        const docId = String(clean.id);
-        cleanById.set(docId, clean);
-        nextMap.set(docId, JSON.stringify(clean));
-      });
-
-      // Upsert changed or added documents
-      for (const [docId, clean] of cleanById.entries()) {
-        const nextJson = nextMap.get(docId)!;
-        if (prevMap.get(docId) !== nextJson) {
-          try {
-            await setDoc(doc(db, cfg.colName, docId), clean);
-          } catch (err) {
-            handleFirestoreError(err, OperationType.WRITE, `${cfg.colName}/${docId}`);
-          }
-        }
-      }
-
-      // Delete removed documents (only if hydrated from snapshot)
-      if (isBootstrapped) {
-        for (const oldId of prevMap.keys()) {
-          if (!nextMap.has(oldId)) {
-            try {
-              await deleteDoc(doc(db, cfg.colName, oldId));
-            } catch (err) {
-              handleFirestoreError(err, OperationType.DELETE, `${cfg.colName}/${oldId}`);
+  try {
+    await Promise.all([
+      ...ARRAY_COLLECTION_MAP.map(async (cfg) => {
+        const storageKey = bridge.DB_KEYS[cfg.bridgeKey];
+        if (!storageKey || hasPendingWrite(storageKey)) return;
+        const snap = await getDocs(schoolQuery(cfg.colName));
+        const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
+        snap.forEach((docSnap) => {
+          docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
+        });
+        applyArraySnapshot(bridge, cfg, storageKey, docs);
+      }),
+      (async () => {
+        const attStorageKey = bridge.DB_KEYS.ATTENDANCE;
+        if (!attStorageKey || hasPendingWrite(attStorageKey)) return;
+        const snap = await getDocs(schoolQuery('attendance_days'));
+        const attMap: Record<string, Record<string, unknown>> = {};
+        lastSyncedAttDocs.clear();
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as Record<string, unknown>;
+          const originalKey = String(data.key || docSnap.id);
+          const clean = sanitizeAttendanceDay(originalKey, data);
+          attMap[originalKey] = clean;
+          lastSyncedAttDocs.set(docSnap.id, canonicalJson(clean));
+        });
+        bridge.applyCloudSnapshot?.(attStorageKey, attMap);
+        bridge.onCloudUpdate?.([attStorageKey]);
+      })(),
+      (async () => {
+        const snap = await getDocs(schoolQuery('school_config'));
+        const updatedKeys: string[] = [];
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as Record<string, unknown>;
+          if (docSnap.id === 'subjects' && Array.isArray(data.subjects) && bridge.DB_KEYS.SUBJECTS) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SUBJECTS, data.subjects);
+            updatedKeys.push(bridge.DB_KEYS.SUBJECTS);
+          } else if (docSnap.id === 'wa_groups' && data.waGroups && bridge.DB_KEYS.WA_GROUPS) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.WA_GROUPS, data.waGroups);
+            updatedKeys.push(bridge.DB_KEYS.WA_GROUPS);
+          } else if (docSnap.id === 'logo' && bridge.DB_KEYS.SCHOOL_LOGO) {
+            const logoUrl = String(data.logoUrl || '');
+            const logoFileId = String(data.logoFileId || '');
+            if (logoFileId) {
+              void loadCloudFile(logoFileId).then((loaded) => {
+                if (loaded?.dataUrl) {
+                  bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, loaded.dataUrl);
+                  bridge.onCloudUpdate?.([bridge.DB_KEYS.SCHOOL_LOGO]);
+                }
+              });
+            } else {
+              bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
+              updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
             }
           }
-        }
-      }
-
-      lastSyncedArrayDocs.set(key, nextMap);
-      return;
-    }
-  }
-
-  // Attendance map sync
-  if (bridge.DB_KEYS.ATTENDANCE === key) {
-    const mapObj = val && typeof val === 'object' ? (val as Record<string, Record<string, unknown>>) : {};
-    const nextMap = new Map<string, string>();
-
-    for (const [origKey, rawDay] of Object.entries(mapObj)) {
-      const docId = toSafeId(origKey, 'att');
-      const clean = sanitizeAttendanceDay(origKey, rawDay);
-      const nextJson = JSON.stringify(clean);
-      nextMap.set(docId, nextJson);
-      if (lastSyncedAttDocs.get(docId) !== nextJson) {
-        try {
-          await setDoc(doc(db, 'attendance_days', docId), clean);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, `attendance_days/${docId}`);
-        }
-      }
-    }
-
-    if (isBootstrapped) {
-      for (const oldDocId of lastSyncedAttDocs.keys()) {
-        if (!nextMap.has(oldDocId)) {
-          try {
-            await deleteDoc(doc(db, 'attendance_days', oldDocId));
-          } catch (err) {
-            handleFirestoreError(err, OperationType.DELETE, `attendance_days/${oldDocId}`);
-          }
-        }
-      }
-    }
-    lastSyncedAttDocs.clear();
-    for (const [k, v] of nextMap.entries()) lastSyncedAttDocs.set(k, v);
-    return;
-  }
-
-  // School Config sync (Subjects, WA Groups, Logo)
-  if (bridge.DB_KEYS.SUBJECTS === key) {
-    const subjects = Array.isArray(val) ? (val as unknown[]).slice(0, 100).map((s) => clampStr(s, 100)) : [];
-    try {
-      await setDoc(doc(db, 'school_config', 'subjects'), {
-        configKey: 'subjects',
-        schoolId: SCHOOL_ID,
-        subjects,
-        updatedAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'school_config/subjects');
-    }
-    return;
-  }
-
-  if (bridge.DB_KEYS.WA_GROUPS === key) {
-    const rawMap = val && typeof val === 'object' ? (val as Record<string, unknown>) : {};
-    const cleanMap: Record<string, string> = {};
-    for (const [k, v] of Object.entries(rawMap).slice(0, 100)) {
-      cleanMap[clampStr(k, 80)] = clampStr(v, 300);
-    }
-    try {
-      await setDoc(doc(db, 'school_config', 'wa_groups'), {
-        configKey: 'wa_groups',
-        schoolId: SCHOOL_ID,
-        waGroups: cleanMap,
-        updatedAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'school_config/wa_groups');
-    }
-    return;
-  }
-
-  if (bridge.DB_KEYS.SCHOOL_LOGO === key) {
-    const rawLogo = String(val || '');
-    try {
-      if (!rawLogo) {
-        await setDoc(doc(db, 'school_config', 'logo'), {
-          configKey: 'logo',
-          schoolId: SCHOOL_ID,
-          logoUrl: '',
-          logoFileId: '',
-          updatedAt: new Date().toISOString(),
         });
-      } else if (rawLogo.length <= 550000) {
-        await setDoc(doc(db, 'school_config', 'logo'), {
-          configKey: 'logo',
-          schoolId: SCHOOL_ID,
-          logoUrl: rawLogo,
-          logoFileId: '',
-          updatedAt: new Date().toISOString(),
-        });
-      } else {
-        // Large logo image: store chunked in cloud_files
-        const uploaded = await uploadCloudFile(rawLogo, 'school-logo.png', 'image/png', 'Management');
-        await setDoc(doc(db, 'school_config', 'logo'), {
-          configKey: 'logo',
-          schoolId: SCHOOL_ID,
-          logoUrl: '',
-          logoFileId: uploaded.fileId,
-          updatedAt: new Date().toISOString(),
-        });
-      }
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'school_config/logo');
-    }
+        if (updatedKeys.length > 0) {
+          bridge.onCloudUpdate?.(updatedKeys);
+        }
+      })(),
+    ]);
+  } catch (err) {
+    console.warn('Cloud foreground refresh warning:', err);
   }
 }
 
-window.__svisSyncToCloud = (key: string, val: unknown) => {
-  return syncKeyToCloud(key, val).catch((err) => {
-    console.error('Cloud sync failed for key:', key, err);
-    window.__SVIS_BRIDGE?.onSyncStatusChange?.('error');
-  });
-};
+async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
+  await bootstrapReadyPromise;
+  const bridge = window.__SVIS_BRIDGE;
+  if (!bridge) return;
 
+  beginPendingWrite(key);
+  try {
+    // Check array collections (atomic single batch diff!)
+    for (const cfg of ARRAY_COLLECTION_MAP) {
+      if (bridge.DB_KEYS[cfg.bridgeKey] === key) {
+        const list = Array.isArray(val) ? (val as Array<Record<string, unknown>>) : [];
+        const prevMap = lastSyncedArrayDocs.get(key) || new Map<string, string>();
+        const nextMap = new Map<string, string>();
+        const cleanById = new Map<string, Record<string, unknown>>();
+
+        list.forEach((raw, idx) => {
+          const clean = cfg.sanitize(raw, idx);
+          const docId = String(clean.id);
+          cleanById.set(docId, clean);
+          nextMap.set(docId, canonicalJson(clean));
+        });
+
+        const batchOps: Array<{ type: 'set' | 'delete'; docId: string; data?: Record<string, unknown> }> = [];
+
+        for (const [docId, clean] of cleanById.entries()) {
+          const nextJson = nextMap.get(docId)!;
+          if (prevMap.get(docId) !== nextJson) {
+            batchOps.push({ type: 'set', docId, data: clean });
+          }
+        }
+
+        if (isBootstrapped) {
+          for (const oldId of prevMap.keys()) {
+            if (!nextMap.has(oldId)) {
+              batchOps.push({ type: 'delete', docId: oldId });
+            }
+          }
+        }
+
+        for (let i = 0; i < batchOps.length; i += 350) {
+          const chunk = batchOps.slice(i, i + 350);
+          const batch = writeBatch(db);
+          for (const op of chunk) {
+            const ref = doc(db, cfg.colName, op.docId);
+            if (op.type === 'set' && op.data) {
+              batch.set(ref, op.data);
+            } else {
+              batch.delete(ref);
+            }
+          }
+          try {
+            await batch.commit();
+          } catch (err) {
+            handleFirestoreError(err, OperationType.WRITE, cfg.colName);
+          }
+        }
+
+        lastSyncedArrayDocs.set(key, nextMap);
+        return;
+      }
+    }
+
+    // Attendance map sync (atomic batch diff!)
+    if (bridge.DB_KEYS.ATTENDANCE === key) {
+      const mapObj = val && typeof val === 'object' ? (val as Record<string, Record<string, unknown>>) : {};
+      const nextMap = new Map<string, string>();
+      const batchOps: Array<{ type: 'set' | 'delete'; docId: string; data?: Record<string, unknown> }> = [];
+
+      for (const [origKey, rawDay] of Object.entries(mapObj)) {
+        const docId = toSafeId(origKey, 'att');
+        const clean = sanitizeAttendanceDay(origKey, rawDay);
+        const nextJson = canonicalJson(clean);
+        nextMap.set(docId, nextJson);
+        if (lastSyncedAttDocs.get(docId) !== nextJson) {
+          batchOps.push({ type: 'set', docId, data: clean });
+        }
+      }
+
+      if (isBootstrapped) {
+        for (const oldDocId of lastSyncedAttDocs.keys()) {
+          if (!nextMap.has(oldDocId)) {
+            batchOps.push({ type: 'delete', docId: oldDocId });
+          }
+        }
+      }
+
+      for (let i = 0; i < batchOps.length; i += 350) {
+        const chunk = batchOps.slice(i, i + 350);
+        const batch = writeBatch(db);
+        for (const op of chunk) {
+          const ref = doc(db, 'attendance_days', op.docId);
+          if (op.type === 'set' && op.data) {
+            batch.set(ref, op.data);
+          } else {
+            batch.delete(ref);
+          }
+        }
+        try {
+          await batch.commit();
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, 'attendance_days');
+        }
+      }
+
+      lastSyncedAttDocs.clear();
+      for (const [k, v] of nextMap.entries()) lastSyncedAttDocs.set(k, v);
+      return;
+    }
+
+    // School Config sync (Subjects, WA Groups, Logo)
+    if (bridge.DB_KEYS.SUBJECTS === key) {
+      const subjects = Array.isArray(val) ? (val as unknown[]).slice(0, 100).map((s) => clampStr(s, 100)) : [];
+      try {
+        await setDoc(doc(db, 'school_config', 'subjects'), {
+          configKey: 'subjects',
+          schoolId: SCHOOL_ID,
+          subjects,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'school_config/subjects');
+      }
+      return;
+    }
+
+    if (bridge.DB_KEYS.WA_GROUPS === key) {
+      const rawMap = val && typeof val === 'object' ? (val as Record<string, unknown>) : {};
+      const cleanMap: Record<string, string> = {};
+      for (const [k, v] of Object.entries(rawMap).slice(0, 100)) {
+        cleanMap[clampStr(k, 80)] = clampStr(v, 300);
+      }
+      try {
+        await setDoc(doc(db, 'school_config', 'wa_groups'), {
+          configKey: 'wa_groups',
+          schoolId: SCHOOL_ID,
+          waGroups: cleanMap,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'school_config/wa_groups');
+      }
+      return;
+    }
+
+    if (bridge.DB_KEYS.SCHOOL_LOGO === key) {
+      const rawLogo = String(val || '');
+      try {
+        if (!rawLogo) {
+          await setDoc(doc(db, 'school_config', 'logo'), {
+            configKey: 'logo',
+            schoolId: SCHOOL_ID,
+            logoUrl: '',
+            logoFileId: '',
+            updatedAt: new Date().toISOString(),
+          });
+        } else if (rawLogo.length <= 550000) {
+          await setDoc(doc(db, 'school_config', 'logo'), {
+            configKey: 'logo',
+            schoolId: SCHOOL_ID,
+            logoUrl: rawLogo,
+            logoFileId: '',
+            updatedAt: new Date().toISOString(),
+          });
+        } else {
+          const uploaded = await uploadCloudFile(rawLogo, 'school-logo.png', 'image/png', 'Management');
+          await setDoc(doc(db, 'school_config', 'logo'), {
+            configKey: 'logo',
+            schoolId: SCHOOL_ID,
+            logoUrl: '',
+            logoFileId: uploaded.fileId,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'school_config/logo');
+      }
+    }
+  } finally {
+    endPendingWrite(key);
+  }
+}
+
+function enqueueSyncKeyToCloud(key: string, val: unknown): Promise<void> {
+  // Deep-clone payload at enqueue time so subsequent mutations cannot distort in-flight writes
+  const snapshotVal =
+    val && typeof val === 'object' ? JSON.parse(JSON.stringify(val)) : val;
+  const prev = syncQueuesByKey.get(key) || Promise.resolve();
+  const next = prev
+    .catch(() => undefined)
+    .then(() => performSyncKeyToCloud(key, snapshotVal))
+    .catch((err) => {
+      console.error('Cloud sync failed for key:', key, err);
+      window.__SVIS_BRIDGE?.onSyncStatusChange?.('error');
+    });
+  syncQueuesByKey.set(key, next);
+  return next;
+}
+
+window.__svisSyncToCloud = enqueueSyncKeyToCloud;
+window.__svisForceRefreshFromCloud = forceRefreshFromCloud;
 window.__svisUploadCloudFile = uploadCloudFile;
 window.__svisLoadCloudFile = loadCloudFile;
 window.__svisDownloadCloudFile = downloadCloudFile;
@@ -955,7 +1175,10 @@ window.__svisCloudAuth = {
 
 async function initFirebaseSync(): Promise<void> {
   const bridge = window.__SVIS_BRIDGE;
-  if (!bridge) return;
+  if (!bridge) {
+    resolveBootstrapReady?.();
+    return;
+  }
   purgeLegacyLocalSchoolData(bridge);
   bridge.onSyncStatusChange?.('connecting');
   await testConnection();
@@ -963,9 +1186,21 @@ async function initFirebaseSync(): Promise<void> {
     await seedDefaultsIfFresh(bridge);
     attachListeners(bridge);
     isBootstrapped = true;
+    resolveBootstrapReady?.();
     bridge.onSyncStatusChange?.('synced');
+
+    // Auto-pull fresh cloud state whenever user switches back to this tab or phone wakes up
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        void forceRefreshFromCloud();
+      }
+    });
+    window.addEventListener('online', () => {
+      void forceRefreshFromCloud();
+    });
   } catch (err) {
     console.error('Firebase initialization failed:', err);
+    resolveBootstrapReady?.();
     bridge.onSyncStatusChange?.('error');
   }
 }

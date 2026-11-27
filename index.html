@@ -4915,15 +4915,7 @@
       }, 3000);
     }
 
-    function navTo(screenId) {
-      document.body.dataset.activePortal = screenId;
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      const target = document.getElementById(`screen-${screenId}`);
-      if (target) {
-        target.classList.add('active');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
+    function updateHeaderForPortal(screenId) {
       const badge = document.getElementById('headerUserBadge');
       const logoutBtn = document.getElementById('headerLogoutBtn');
       const savedStudent = getStudentSession();
@@ -4950,6 +4942,29 @@
         badge.className = 'badge badge-gold';
         logoutBtn.style.display = 'none';
       }
+    }
+
+    function navTo(screenId, skipRefresh = false) {
+      document.body.dataset.activePortal = screenId;
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(`screen-${screenId}`);
+      if (target) {
+        target.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      if (!skipRefresh) {
+        if (screenId === 'main') {
+          renderStudentDashboard(true);
+        } else if (screenId === 'teacher') {
+          renderTeacherSection();
+        } else if (screenId === 'management') {
+          refreshManagementData();
+        }
+        renderSchoolLogoEverywhere();
+      }
+
+      updateHeaderForPortal(screenId);
     }
 
     // ==========================================================================
@@ -4996,7 +5011,26 @@
     function getStudentSession() {
       const s = localStorage.getItem(DB_KEYS.STUDENT_SESSION);
       if (!s) return null;
-      try { return JSON.parse(s); } catch (e) { return null; }
+      try {
+        const parsed = JSON.parse(s);
+        // Hydrate live student fields from Firebase Cloud store so Management edits reflect immediately
+        if (Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.STUDENTS)) {
+          const cloudStudents = CLOUD_MEMORY_STORE[DB_KEYS.STUDENTS] || [];
+          const match = cloudStudents.find(st => st.id === parsed.id);
+          if (match) {
+            parsed.roll = match.roll || parsed.roll;
+            parsed.name = match.name || parsed.name;
+            parsed.studentClass = match.studentClass || parsed.studentClass;
+            parsed.section = normalizeSection(match.section);
+            parsed.dob = match.dob || parsed.dob;
+          } else {
+            // Student was removed by Management in Cloud
+            localStorage.removeItem(DB_KEYS.STUDENT_SESSION);
+            return null;
+          }
+        }
+        return parsed;
+      } catch (e) { return null; }
     }
 
     function autoFillStudent(cls, sec, dob) {
@@ -5035,7 +5069,7 @@
       renderStudentDashboard();
     }
 
-    function renderStudentDashboard() {
+    function renderStudentDashboard(skipNav = false) {
       const session = getStudentSession();
       const loginBox = document.getElementById('studentLoginContainer');
       const dashBox = document.getElementById('studentDashboardContainer');
@@ -5043,6 +5077,7 @@
       if (!session) {
         loginBox.style.display = 'block';
         dashBox.style.display = 'none';
+        if (!skipNav) updateHeaderForPortal(document.body.dataset.activePortal || 'main');
         return;
       }
 
@@ -5064,7 +5099,7 @@
       renderStudentSyllabus();
       renderStudentBookIndex();
       renderStudentAttendance();
-      navTo('main');
+      if (!skipNav) navTo('main', true);
     }
 
     function switchStudentTab(tab) {
@@ -5757,6 +5792,7 @@
       if (!t) return null;
       try {
         const s = JSON.parse(t);
+        const cloudLoaded = Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.TEACHERS);
         const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
         const match = teachers.find(tch => tch.id === s.id);
         if (match) {
@@ -5766,6 +5802,10 @@
           );
           s.name = match.name;
           s.subject = match.subject;
+        } else if (cloudLoaded) {
+          // Teacher was deleted by Management in Cloud
+          localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
+          return null;
         } else {
           s.assignedClassSections = expandTeacherClassSections(s);
           s.assignedClasses = ALL_CLASSES.filter(cls =>
@@ -5912,10 +5952,10 @@
         `;
         document.getElementById('teacherCurrentBadge').innerText = `${session.id} Active`;
 
-        if (document.getElementById('hwAssignedDate')) document.getElementById('hwAssignedDate').value = getFormattedDate(0);
-        if (document.getElementById('hwDueDate')) document.getElementById('hwDueDate').value = getFormattedDate(1);
-        if (document.getElementById('planDateInput')) document.getElementById('planDateInput').value = getFormattedDate(1);
-        if (document.getElementById('sylTargetDate')) document.getElementById('sylTargetDate').value = getFormattedDate(15);
+        if (document.getElementById('hwAssignedDate') && !document.getElementById('hwAssignedDate').value) document.getElementById('hwAssignedDate').value = getFormattedDate(0);
+        if (document.getElementById('hwDueDate') && !document.getElementById('hwDueDate').value) document.getElementById('hwDueDate').value = getFormattedDate(1);
+        if (document.getElementById('planDateInput') && !document.getElementById('planDateInput').value) document.getElementById('planDateInput').value = getFormattedDate(1);
+        if (document.getElementById('sylTargetDate') && !document.getElementById('sylTargetDate').value) document.getElementById('sylTargetDate').value = getFormattedDate(15);
         if (document.getElementById('attDateInput') && !document.getElementById('attDateInput').value) {
           document.getElementById('attDateInput').value = getFormattedDate(0);
         }
@@ -8460,7 +8500,7 @@
       const countOverdueEl = document.getElementById('mgmtCountOverdueSyllabus');
       const summaryBadge = document.getElementById('mgmtSyllabusSummaryBadge');
 
-      if (teacherFilterEl && teacherFilterEl.options.length <= 1) {
+      if (teacherFilterEl) {
         const cur = teacherFilterEl.value;
         teacherFilterEl.innerHTML = '<option value="all">All Teachers</option>';
         teachers.forEach(t => {
@@ -8469,7 +8509,8 @@
           opt.textContent = `${t.name} (${t.subject})`;
           teacherFilterEl.appendChild(opt);
         });
-        teacherFilterEl.value = cur || 'all';
+        const hasPrev = Array.from(teacherFilterEl.options).some(o => o.value === cur);
+        teacherFilterEl.value = hasPrev ? cur : 'all';
       }
 
       const selectedMonth = monthFilterEl ? monthFilterEl.value : 'all';
@@ -9063,7 +9104,8 @@
 
     function handleMgmtAddTeacher(e) {
       e.preventDefault();
-      const id = document.getElementById('mTeachId').value.trim().toUpperCase();
+      const rawId = document.getElementById('mTeachId').value.trim().toUpperCase();
+      const id = rawId.replace(/[^A-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || ('TCH_' + Date.now());
       const name = document.getElementById('mTeachName').value.trim();
       const subject = document.getElementById('mTeachSubject').value.trim();
       const password = document.getElementById('mTeachPassword').value.trim();
@@ -9683,39 +9725,34 @@
         // Store live Firestore cloud data strictly in RAM (never in mobile localStorage)
         CLOUD_MEMORY_STORE[storageKey] = value;
       },
+      onSyncStatusChange(status) {
+        if (status === 'error') {
+          showToast('Cloud sync error — please check your internet connection.', 'error');
+        }
+      },
       onCloudUpdate(updatedKeys) {
         if (updatedKeys.includes(DB_KEYS.SCHOOL_LOGO)) {
           renderSchoolLogoEverywhere();
         }
-        if (updatedKeys.includes(DB_KEYS.SUBJECTS)) {
-          populateSubjectDropdowns();
-          populateStudentSubjectFilter();
-        }
         clearTimeout(__svisCloudRefreshTimer);
         __svisCloudRefreshTimer = setTimeout(() => {
-          const mainScreen = document.getElementById('screen-main');
-          const teacherScreen = document.getElementById('screen-teacher');
-          const mgmtScreen = document.getElementById('screen-management');
+          // Always sync global branding, dropdowns, and all three portals so changes from Management/Teacher reflect EVERYWHERE live
+          renderSchoolLogoEverywhere();
+          populateSubjectDropdowns();
+          populateStudentSubjectFilter();
+          populateClassDropdowns();
 
-          if (mainScreen && mainScreen.classList.contains('active')) {
-            const studDash = document.getElementById('studentDashboardContainer');
-            if (studDash && studDash.style.display !== 'none') {
-              renderStudentHomework();
-              renderStudentLessonPlans();
-              renderStudentSyllabus();
-              renderStudentBookIndex();
-              renderStudentAttendance();
-            }
-          }
-          if (teacherScreen && teacherScreen.classList.contains('active')) {
-            const tDash = document.getElementById('teacherDashboardBox');
-            if (tDash && tDash.style.display !== 'none') {
-              refreshTeacherData();
-            }
-          }
-          if (mgmtScreen && mgmtScreen.classList.contains('active')) {
-            refreshManagementData();
-          }
+          // Live-refresh Student Portal (including session header/allotted section & all tabs)
+          renderStudentDashboard(true);
+
+          // Live-refresh Teacher Portal (including updated allotted Class-Sections badges & all tabs)
+          renderTeacherSection();
+
+          // Live-refresh Management Portal (all KPIs, rosters, teacher allotments, WhatsApp links, audits, chart)
+          refreshManagementData();
+
+          // Keep top navigation user badge in sync with active portal
+          updateHeaderForPortal(document.body.dataset.activePortal || 'main');
         }, 120);
       }
     };

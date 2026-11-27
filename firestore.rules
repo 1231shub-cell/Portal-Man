@@ -36,6 +36,10 @@ service cloud.firestore {
       return ('schoolId' in data) && data.schoolId == 'svis_main';
     }
 
+    function preservesSchoolId() {
+      return !('schoolId' in existing()) || incoming().schoolId == existing().schoolId;
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -277,88 +281,88 @@ service cloud.firestore {
       allow get: if isValidId(studentId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(studentId) && isValidStudent(incoming()) && incoming().id == studentId;
-      allow update: if isValidId(studentId) && isValidStudent(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(studentId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(studentId) && isValidStudent(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(studentId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /teachers/{teacherId} {
       allow get: if isValidId(teacherId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(teacherId) && isValidTeacher(incoming()) && incoming().id == teacherId;
-      allow update: if isValidId(teacherId) && isValidTeacher(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(teacherId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(teacherId) && isValidTeacher(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(teacherId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /homework/{homeworkId} {
       allow get: if isValidId(homeworkId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(homeworkId) && isValidHomework(incoming()) && incoming().id == homeworkId;
-      allow update: if isValidId(homeworkId) && isValidHomework(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(homeworkId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(homeworkId) && isValidHomework(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(homeworkId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /lesson_plans/{planId} {
       allow get: if isValidId(planId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(planId) && isValidLessonPlan(incoming()) && incoming().id == planId;
-      allow update: if isValidId(planId) && isValidLessonPlan(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(planId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(planId) && isValidLessonPlan(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(planId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /syllabus/{syllabusId} {
       allow get: if isValidId(syllabusId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(syllabusId) && isValidSyllabusChapter(incoming()) && incoming().id == syllabusId;
-      allow update: if isValidId(syllabusId) && isValidSyllabusChapter(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(syllabusId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(syllabusId) && isValidSyllabusChapter(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(syllabusId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /book_index/{chapterId} {
       allow get: if isValidId(chapterId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(chapterId) && isValidBookIndexChapter(incoming()) && incoming().id == chapterId;
-      allow update: if isValidId(chapterId) && isValidBookIndexChapter(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(chapterId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(chapterId) && isValidBookIndexChapter(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(chapterId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /attendance_days/{attKey} {
       allow get: if isValidId(attKey);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(attKey) && isValidAttendanceDay(incoming());
-      allow update: if isValidId(attKey) && isValidAttendanceDay(incoming()) && incoming().key == existing().key && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(attKey) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(attKey) && isValidAttendanceDay(incoming()) && incoming().key == existing().key && preservesSchoolId();
+      allow delete: if isValidId(attKey) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /call_logs/{callId} {
       allow get: if isValidId(callId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(callId) && isValidCallLog(incoming()) && incoming().id == callId;
-      allow update: if isValidId(callId) && isValidCallLog(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(callId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(callId) && isValidCallLog(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(callId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /school_config/{configId} {
       allow get: if isValidId(configId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == configId;
-      allow update: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == existing().configKey && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(configId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == existing().configKey && preservesSchoolId();
+      allow delete: if isValidId(configId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /cloud_files/{fileId} {
       allow get: if isValidId(fileId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(fileId) && isValidCloudFile(incoming()) && incoming().id == fileId;
-      allow update: if isValidId(fileId) && isValidCloudFile(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(fileId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(fileId) && isValidCloudFile(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(fileId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
     match /cloud_file_chunks/{chunkId} {
       allow get: if isValidId(chunkId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(chunkId) && isValidCloudFileChunk(incoming()) && incoming().id == chunkId;
-      allow update: if isValidId(chunkId) && isValidCloudFileChunk(incoming()) && incoming().id == existing().id && incoming().schoolId == existing().schoolId;
-      allow delete: if isValidId(chunkId) && (isAdmin() || existing().schoolId == 'svis_main');
+      allow update: if isValidId(chunkId) && isValidCloudFileChunk(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(chunkId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
   }
 }
