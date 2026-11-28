@@ -107,9 +107,8 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 14px;
-      position: sticky;
-      top: 10px;
-      z-index: 40;
+      position: relative;
+      z-index: 10;
     }
 
     .brand-wrap {
@@ -1233,9 +1232,10 @@
         padding: 10px 12px 60px 12px;
       }
       .glass-header {
-        padding: 10px 14px;
+        position: relative;
+        padding: 12px 14px;
         border-radius: 14px;
-        top: 6px;
+        margin-bottom: 14px;
       }
       .brand-name {
         font-size: 1.15rem;
@@ -4877,6 +4877,7 @@
           const ok = await window.__svisDownloadCloudFile(fileId, safeName);
           if (ok) {
             showToast(`Downloaded "${safeName}" from Cloud!`, 'success');
+            notifyAndroidAdEvent('download_file');
           } else {
             showToast('File not found in cloud storage.', 'error');
           }
@@ -4889,6 +4890,7 @@
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
+          notifyAndroidAdEvent('download_file');
         } else {
           showToast('No file attachment available.', 'error');
         }
@@ -4900,6 +4902,16 @@
           btnEl.disabled = false;
           btnEl.innerHTML = origText;
         }
+      }
+    }
+
+    function notifyAndroidAdEvent(eventName) {
+      try {
+        if (window.AndroidAdBridge && typeof window.AndroidAdBridge.onPortalAction === 'function') {
+          window.AndroidAdBridge.onPortalAction(String(eventName || 'nav'));
+        }
+      } catch (err) {
+        // Ignore bridge errors outside Android APK
       }
     }
 
@@ -4962,6 +4974,7 @@
           refreshManagementData();
         }
         renderSchoolLogoEverywhere();
+        notifyAndroidAdEvent(`portal_${screenId}`);
       }
 
       updateHeaderForPortal(screenId);
@@ -5127,6 +5140,7 @@
       if (tab === 'syllabus') renderStudentSyllabus();
       if (tab === 'book-index') renderStudentBookIndex();
       if (tab === 'attendance') renderStudentAttendance();
+      notifyAndroidAdEvent(`student_tab_${tab}`);
     }
 
     function getSubjectClassAndIcon(subjectName) {
@@ -5996,6 +6010,7 @@
         loadTeacherDailyAttendanceList();
         renderTeacherMonthlyRegister();
       }
+      notifyAndroidAdEvent(`teacher_tab_${tab}`);
     }
 
     function refreshTeacherData() {
@@ -7635,6 +7650,7 @@
       if (tab === 'attendance-audit') {
         renderMgmtAttendanceAudit();
       }
+      notifyAndroidAdEvent(`mgmt_tab_${tab}`);
     }
 
     function refreshManagementData() {
@@ -8182,7 +8198,25 @@
         }).join(',');
       };
 
-      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + rows.map(processRow).join('\r\n');
+      const rawCsv = '\uFEFF' + rows.map(processRow).join('\r\n');
+      if (window.AndroidAdBridge && typeof window.AndroidAdBridge.saveBase64File === 'function') {
+        try {
+          const utf8Bytes = new TextEncoder().encode(rawCsv);
+          let binary = '';
+          for (let i = 0; i < utf8Bytes.length; i++) {
+            binary += String.fromCharCode(utf8Bytes[i]);
+          }
+          const dataUrl = 'data:text/csv;base64,' + btoa(binary);
+          window.AndroidAdBridge.saveBase64File(dataUrl, filename, 'text/csv');
+          showToast(`Exported ${filename} successfully! 📥`, 'success');
+          notifyAndroidAdEvent('download_csv');
+          return;
+        } catch (err) {
+          console.error('Native CSV bridge fallback:', err);
+        }
+      }
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + rawCsv;
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.setAttribute('href', encodedUri);
@@ -8191,6 +8225,7 @@
       link.click();
       document.body.removeChild(link);
       showToast(`Exported ${filename} successfully! 📥`, 'success');
+      notifyAndroidAdEvent('download_csv');
     }
 
     function downloadFacultyMatrixCSV() {
@@ -9736,24 +9771,26 @@
         }
         clearTimeout(__svisCloudRefreshTimer);
         __svisCloudRefreshTimer = setTimeout(() => {
-          // Always sync global branding, dropdowns, and all three portals so changes from Management/Teacher reflect EVERYWHERE live
-          renderSchoolLogoEverywhere();
-          populateSubjectDropdowns();
-          populateStudentSubjectFilter();
-          populateClassDropdowns();
+          requestAnimationFrame(() => {
+            const activePortal = document.body.dataset.activePortal || 'main';
+            renderSchoolLogoEverywhere();
+            populateSubjectDropdowns();
+            populateStudentSubjectFilter();
+            populateClassDropdowns();
 
-          // Live-refresh Student Portal (including session header/allotted section & all tabs)
-          renderStudentDashboard(true);
+            // Render ONLY the currently active portal to keep 10,000+ mobile devices silky smooth
+            // (Switching portals via navTo() automatically refreshes the target portal on demand)
+            if (activePortal === 'main') {
+              renderStudentDashboard(true);
+            } else if (activePortal === 'teacher') {
+              renderTeacherSection();
+            } else if (activePortal === 'management') {
+              refreshManagementData();
+            }
 
-          // Live-refresh Teacher Portal (including updated allotted Class-Sections badges & all tabs)
-          renderTeacherSection();
-
-          // Live-refresh Management Portal (all KPIs, rosters, teacher allotments, WhatsApp links, audits, chart)
-          refreshManagementData();
-
-          // Keep top navigation user badge in sync with active portal
-          updateHeaderForPortal(document.body.dataset.activePortal || 'main');
-        }, 120);
+            updateHeaderForPortal(activePortal);
+          });
+        }, 220);
       }
     };
 
@@ -9769,7 +9806,6 @@
       populateClassDropdowns();
       populateSubjectDropdowns();
       renderStudentDashboard();
-      refreshManagementData();
       renderSchoolLogoEverywhere();
     });
   </script>

@@ -5,7 +5,6 @@ import {
   collection,
   doc,
   getDoc,
-  getDocFromServer,
   getDocs,
   setDoc,
   deleteDoc,
@@ -76,16 +75,6 @@ export function handleFirestoreError(
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
-}
-
-async function testConnection(): Promise<void> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
 }
 
 const VALID_SECTIONS = ['Section A', 'Section B', 'Section C', 'Section D'] as const;
@@ -380,6 +369,10 @@ declare global {
       signOutAdmin: () => Promise<void>;
       getCurrentEmail: () => string | null;
     };
+    AndroidAdBridge?: {
+      onPortalAction?: (eventName: string) => void;
+      saveBase64File?: (dataUrl: string, fileName: string, mimeType: string) => void;
+    };
   }
 }
 
@@ -401,9 +394,13 @@ const lastSyncedArrayDocs = new Map<string, Map<string, string>>();
 const lastSyncedAttDocs = new Map<string, string>();
 const pendingWritesByKey = new Map<string, number>();
 const syncQueuesByKey = new Map<string, Promise<void>>();
-// RAM-only session cache for downloaded cloud attachments (never persisted to mobile storage)
+// Bounded LRU RAM cache for downloaded cloud attachments (max 8 files to protect low-RAM Android devices)
+const MAX_RAM_CACHED_FILES = 8;
 const cloudFileRamCache = new Map<string, CloudFileLoadResult>();
 let isBootstrapped = false;
+let lastHiddenAt = 0;
+let lastForceRefreshAt = 0;
+let activeRefreshPromise: Promise<void> | null = null;
 let resolveBootstrapReady: (() => void) | null = null;
 const bootstrapReadyPromise = new Promise<void>((resolve) => {
   resolveBootstrapReady = resolve;
@@ -562,6 +559,10 @@ async function loadCloudFile(fileId: string): Promise<CloudFileLoadResult | null
     sizeBytes: Number(meta.sizeBytes || assembled.length),
   };
 
+  if (cloudFileRamCache.size >= MAX_RAM_CACHED_FILES) {
+    const oldestKey = cloudFileRamCache.keys().next().value;
+    if (oldestKey) cloudFileRamCache.delete(oldestKey);
+  }
   cloudFileRamCache.set(fileId, result);
   return result;
 }
@@ -586,6 +587,15 @@ async function downloadCloudFile(fileId: string, fallbackName = 'document'): Pro
   if (!file || !file.dataUrl) return false;
 
   const downloadName = file.fileName || fallbackName;
+  if (window.AndroidAdBridge && typeof window.AndroidAdBridge.saveBase64File === 'function') {
+    window.AndroidAdBridge.saveBase64File(
+      file.dataUrl,
+      downloadName,
+      file.mimeType || 'application/octet-stream'
+    );
+    return true;
+  }
+
   const isAndroidWebView = /;\s*wv\)/i.test(navigator.userAgent || '');
 
   const link = document.createElement('a');
@@ -766,6 +776,14 @@ async function seedDefaultsIfFresh(bridge: SvisCloudBridge): Promise<void> {
   }
 }
 
+function mapsEqual(a: Map<string, string> | undefined, b: Map<string, string>): boolean {
+  if (!a || a.size !== b.size) return false;
+  for (const [k, v] of b.entries()) {
+    if (a.get(k) !== v) return false;
+  }
+  return true;
+}
+
 function applyArraySnapshot(
   bridge: SvisCloudBridge,
   cfg: (typeof ARRAY_COLLECTION_MAP)[number],
@@ -780,6 +798,10 @@ function applyArraySnapshot(
     items.push(clean);
     docJsonMap.set(entry.id, canonicalJson(clean));
   });
+  const prevMap = lastSyncedArrayDocs.get(storageKey);
+  if (mapsEqual(prevMap, docJsonMap)) {
+    return;
+  }
   const sortedItems = sortSnapshotItems(cfg.bridgeKey, items);
   lastSyncedArrayDocs.set(storageKey, docJsonMap);
   bridge.applyCloudSnapshot?.(storageKey, sortedItems);
@@ -823,14 +845,17 @@ function attachListeners(bridge: SvisCloudBridge): void {
       (snapshot) => {
         if (hasPendingWrite(attStorageKey)) return;
         const attMap: Record<string, Record<string, unknown>> = {};
-        lastSyncedAttDocs.clear();
+        const nextAttJson = new Map<string, string>();
         snapshot.forEach((docSnap) => {
           const data = docSnap.data() as Record<string, unknown>;
           const originalKey = String(data.key || docSnap.id);
           const clean = sanitizeAttendanceDay(originalKey, data);
           attMap[originalKey] = clean;
-          lastSyncedAttDocs.set(docSnap.id, canonicalJson(clean));
+          nextAttJson.set(docSnap.id, canonicalJson(clean));
         });
+        if (mapsEqual(lastSyncedAttDocs, nextAttJson)) return;
+        lastSyncedAttDocs.clear();
+        for (const [k, v] of nextAttJson.entries()) lastSyncedAttDocs.set(k, v);
         bridge.applyCloudSnapshot?.(attStorageKey, attMap);
         bridge.onCloudUpdate?.([attStorageKey]);
       },
@@ -887,12 +912,20 @@ function attachListeners(bridge: SvisCloudBridge): void {
   unsubscribers.push(unsubCfg);
 }
 
-// Explicit pull from Firestore when a tab/mobile resumes from background
-async function forceRefreshFromCloud(): Promise<void> {
+// Throttled & deduplicated cloud pull (only on network reconnect or long sleep; live onSnapshot handles normal sync)
+async function forceRefreshFromCloud(force = false): Promise<void> {
   const bridge = window.__SVIS_BRIDGE;
   if (!bridge || !isBootstrapped) return;
+  if (activeRefreshPromise) return activeRefreshPromise;
 
-  try {
+  const now = Date.now();
+  if (!force && lastForceRefreshAt > 0 && now - lastForceRefreshAt < 180_000) {
+    return;
+  }
+  lastForceRefreshAt = now;
+
+  activeRefreshPromise = (async () => {
+    try {
     await Promise.all([
       ...ARRAY_COLLECTION_MAP.map(async (cfg) => {
         const storageKey = bridge.DB_KEYS[cfg.bridgeKey];
@@ -952,9 +985,14 @@ async function forceRefreshFromCloud(): Promise<void> {
         }
       })(),
     ]);
-  } catch (err) {
-    console.warn('Cloud foreground refresh warning:', err);
-  }
+    } catch (err) {
+      console.warn('Cloud foreground refresh warning:', err);
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
 }
 
 async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
@@ -1181,7 +1219,6 @@ async function initFirebaseSync(): Promise<void> {
   }
   purgeLegacyLocalSchoolData(bridge);
   bridge.onSyncStatusChange?.('connecting');
-  await testConnection();
   try {
     await seedDefaultsIfFresh(bridge);
     attachListeners(bridge);
@@ -1189,10 +1226,14 @@ async function initFirebaseSync(): Promise<void> {
     resolveBootstrapReady?.();
     bridge.onSyncStatusChange?.('synced');
 
-    // Auto-pull fresh cloud state whenever user switches back to this tab or phone wakes up
+    // Only pull on visibility resume if app slept >10 minutes (onSnapshot already handles live updates!)
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        void forceRefreshFromCloud();
+      if (document.visibilityState === 'hidden') {
+        lastHiddenAt = Date.now();
+      } else if (document.visibilityState === 'visible') {
+        if (lastHiddenAt > 0 && Date.now() - lastHiddenAt > 600_000) {
+          void forceRefreshFromCloud();
+        }
       }
     });
     window.addEventListener('online', () => {
