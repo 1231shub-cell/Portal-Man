@@ -1712,6 +1712,25 @@
     <img id="imgModalTarget" class="img-modal-img" src="" alt="Enlarged Homework Photo">
   </div>
 
+  <!-- Management Teacher Preserved Work History & Audit Record Modal -->
+  <div class="wa-modal-overlay" id="mgmtTeacherRecordModal" onclick="handleTeacherRecordModalBackdrop(event)">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 820px;">
+      <div class="wa-modal-header" style="background: linear-gradient(135deg, #0f172a, #1e3a8a);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="background: white; border-radius: 50%; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+            📋
+          </div>
+          <div>
+            <h3 id="mgmtRecModalTitle" style="font-size: 1.15rem; font-weight: 800; line-height: 1.15; font-family: var(--font-heading); color: white;">Teacher Complete Work Record</h3>
+            <span id="mgmtRecModalSub" style="font-size: 0.78rem; opacity: 0.92; font-weight: 600; color: #dbeafe;">Archived Academic &amp; Calling History</span>
+          </div>
+        </div>
+        <button onclick="closeTeacherRecordModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
+      </div>
+      <div id="mgmtRecModalBody" style="padding: 20px; max-height: 76vh; overflow-y: auto;"></div>
+    </div>
+  </div>
+
   <!-- Top Navigation Header with Authentic Prestigious School Insignia -->
   <header class="glass-header app-container" style="padding-top:14px; padding-bottom:14px; margin-top:10px;">
     <div class="brand-wrap" onclick="navTo('main')">
@@ -3595,7 +3614,7 @@
             </div>
           </form>
 
-          <h4 style="font-size: 1.05rem; margin-bottom: 10px; font-family: var(--font-heading);">Registered Faculty Roster:</h4>
+          <h4 style="font-size: 1.05rem; margin-bottom: 10px; font-family: var(--font-heading);">Registered Active Faculty Roster:</h4>
           <div class="table-responsive">
             <table class="data-table">
               <thead>
@@ -3610,6 +3629,36 @@
               </thead>
               <tbody id="mgmtTeacherTableBody"></tbody>
             </table>
+          </div>
+
+          <!-- Former / Deleted Teachers Archive (Access Revoked, 100% Previous Work Preserved) -->
+          <div id="mgmtDeletedTeachersWrap" style="display: none; margin-top: 26px; padding-top: 20px; border-top: 2px dashed #cbd5e1;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <div>
+                <h4 style="font-size: 1.05rem; margin: 0; font-family: var(--font-heading); color: #991b1b;">
+                  🗄️ Former / Deleted Teachers (Access Blocked • Previous Records Saved)
+                </h4>
+                <p style="font-size: 0.8rem; color: #64748b; margin-top: 3px;">
+                  In teachers ka login aur access delete date ke baad se band kar diya gaya hai, lekin unka pura previous record (Homework, Lesson Plans, Syllabus, Calls, Attendance) hamesha ke liye safe hai.
+                </p>
+              </div>
+              <span id="mgmtDeletedTeacherCountBadge" class="badge badge-danger">0 Archived</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Teacher ID</th>
+                    <th>Former Faculty Name</th>
+                    <th>Department</th>
+                    <th>Deleted / Deactivated On</th>
+                    <th>Saved Previous Record</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mgmtDeletedTeacherTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -5801,6 +5850,10 @@
     // ==========================================================================
     // TEACHER AUTH & PORTAL (#2025) - STRICT CLASS + SECTION ISOLATION
     // ==========================================================================
+    function isTeacherDeleted(t) {
+      return Boolean(t && t.status === 'deleted');
+    }
+
     function getTeacherSession() {
       const t = localStorage.getItem(DB_KEYS.TEACHER_SESSION);
       if (!t) return null;
@@ -5810,6 +5863,11 @@
         const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
         const match = teachers.find(tch => tch.id === s.id);
         if (match) {
+          if (isTeacherDeleted(match)) {
+            // Teacher was deactivated/deleted by Management — block access immediately
+            localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
+            return null;
+          }
           s.assignedClassSections = expandTeacherClassSections(match);
           s.assignedClasses = ALL_CLASSES.filter(cls =>
             s.assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
@@ -5817,7 +5875,7 @@
           s.name = match.name;
           s.subject = match.subject;
         } else if (cloudLoaded) {
-          // Teacher was deleted by Management in Cloud
+          // Teacher was removed by Management in Cloud
           localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
           return null;
         } else {
@@ -5897,6 +5955,12 @@
 
       if (!match) {
         showToast('Invalid Teacher ID or Password! Contact Management.', 'error');
+        return;
+      }
+
+      if (isTeacherDeleted(match)) {
+        const dateLabel = match.deletedAt ? formatReadableDate(match.deletedAt) : 'today';
+        showToast(`Access Revoked! ${match.name}'s account was deactivated on ${dateLabel}. Contact Management.`, 'error');
         return;
       }
 
@@ -7663,7 +7727,8 @@
       const attStore = getStoredData(DB_KEYS.ATTENDANCE, DEFAULT_ATTENDANCE);
       const todayStr = getFormattedDate(0);
 
-      document.getElementById('mgmtCountTeachers').innerText = teachers.length;
+      const activeTeachersCount = teachers.filter(t => !isTeacherDeleted(t)).length;
+      document.getElementById('mgmtCountTeachers').innerText = activeTeachersCount;
       document.getElementById('mgmtCountStudents').innerText = students.length;
       document.getElementById('mgmtCountHomework').innerText = homework.length;
       document.getElementById('mgmtCountPlans').innerText = plans.length;
@@ -7885,6 +7950,18 @@
           });
           if (relevantCombos.length === 0) {
             relevantCombos = allotted.slice(0, 4);
+          }
+
+          // For deleted/former teachers, only show dates on or before deletion (or where they actually marked attendance)
+          if (isTeacherDeleted(t)) {
+            relevantCombos = relevantCombos.filter(csKey => {
+              const { targetClass, section } = parseClassSectionKey(csKey);
+              const rec = attStore[`${auditDate}|${targetClass}|${section}`];
+              if (rec && (rec.teacherId === t.id || rec.teacherName === t.name)) return true;
+              if (t.deletedAt && auditDate <= t.deletedAt) return true;
+              return false;
+            });
+            if (relevantCombos.length === 0) return;
           }
 
           relevantCombos.forEach(csKey => {
@@ -8236,29 +8313,34 @@
       const todayStr = getFormattedDate(0);
 
       const rows = [
-        ['Faculty Name', 'Teacher ID', 'Department', 'Today Homework Status', 'Today Posts Count', 'Total Homework Posts', 'Lesson Plan Status', 'Plans Count', 'Parent Calls Count', 'Total Talk Time (Mins)', 'Compliance Status']
+        ['Faculty Name', 'Teacher ID', 'Department', 'Account Status', 'Today Homework Status', 'Today Posts Count', 'Total Homework Posts', 'Lesson Plan Status', 'Plans Count', 'Parent Calls Count', 'Total Talk Time (Mins)', 'Compliance Status']
       ];
 
       teachers.forEach(t => {
-        const teacherHwToday = homework.filter(hw => 
+        const deleted = isTeacherDeleted(t);
+        const teacherHwToday = homework.filter(hw =>
           (hw.assignedDate === todayStr || hw.postDate === todayStr) &&
-          (hw.teacherName === t.name || hw.teacherId === t.id || hw.subject === t.subject)
+          (hw.teacherId === t.id || hw.teacherName === t.name)
         );
-        const allTeacherHw = homework.filter(hw => hw.teacherName === t.name || hw.teacherId === t.id || hw.subject === t.subject);
-        const teacherPlans = plans.filter(p => p.teacherName === t.name || p.teacherId === t.id || p.subject === t.subject);
+        const allTeacherHw = homework.filter(hw => hw.teacherId === t.id || hw.teacherName === t.name);
+        const teacherPlans = plans.filter(p => p.teacherId === t.id || p.teacherName === t.name);
         const teacherCalls = callLogs.filter(c => c.teacherId === t.id || c.teacherName === t.name);
         const totalCallSec = teacherCalls.reduce((acc, c) => acc + (c.durationSec || 60), 0);
         const totalCallMins = Math.round(totalCallSec / 60);
 
         const hasPostedHwToday = teacherHwToday.length > 0;
         const hasPlans = teacherPlans.length > 0;
-        const compliance = (hasPostedHwToday && hasPlans) ? '100% Compliant' : (hasPostedHwToday ? 'Active Today' : 'Action Needed');
+        const accountStatus = deleted ? `Removed (${t.deletedAt || 'Archived'})` : 'Active';
+        const compliance = deleted
+          ? `Archived Record (Removed ${t.deletedAt || ''})`
+          : ((hasPostedHwToday && hasPlans) ? '100% Compliant' : (hasPostedHwToday ? 'Active Today' : 'Action Needed'));
 
         rows.push([
           t.name,
           t.id,
           t.subject,
-          hasPostedHwToday ? 'Sent' : 'Not Sent',
+          accountStatus,
+          deleted ? 'N/A (Removed)' : (hasPostedHwToday ? 'Sent' : 'Not Sent'),
           teacherHwToday.length,
           allTeacherHw.length,
           hasPlans ? 'Submitted' : 'Pending',
@@ -8541,7 +8623,9 @@
         teachers.forEach(t => {
           const opt = document.createElement('option');
           opt.value = t.name;
-          opt.textContent = `${t.name} (${t.subject})`;
+          opt.textContent = isTeacherDeleted(t)
+            ? `${t.name} (${t.subject}) [Removed]`
+            : `${t.name} (${t.subject})`;
           teacherFilterEl.appendChild(opt);
         });
         const hasPrev = Array.from(teacherFilterEl.options).some(o => o.value === cur);
@@ -8813,21 +8897,18 @@
       tbody.innerHTML = '';
 
       const todayStr = getFormattedDate(0);
+      // Show active teachers first, then archived/former teachers with preserved records
+      const orderedTeachers = [...teachers].sort((a, b) => Number(isTeacherDeleted(a)) - Number(isTeacherDeleted(b)));
 
-      teachers.forEach(t => {
-        // Did this teacher post homework today?
-        const teacherHwToday = homework.filter(hw => 
+      orderedTeachers.forEach(t => {
+        const deleted = isTeacherDeleted(t);
+
+        const teacherHwToday = homework.filter(hw =>
           (hw.assignedDate === todayStr || hw.postDate === todayStr) &&
-          (hw.teacherName === t.name || hw.teacherId === t.id || hw.subject === t.subject)
+          (hw.teacherId === t.id || hw.teacherName === t.name)
         );
-
-        // Total homework posted
-        const allTeacherHw = homework.filter(hw => hw.teacherName === t.name || hw.teacherId === t.id || hw.subject === t.subject);
-
-        // Lesson plans submitted
-        const teacherPlans = plans.filter(p => p.teacherName === t.name || p.teacherId === t.id || p.subject === t.subject);
-
-        // Parent calls logged
+        const allTeacherHw = homework.filter(hw => hw.teacherId === t.id || hw.teacherName === t.name);
+        const teacherPlans = plans.filter(p => p.teacherId === t.id || p.teacherName === t.name);
         const teacherCalls = callLogs.filter(c => c.teacherId === t.id || c.teacherName === t.name);
         const totalCallSec = teacherCalls.reduce((acc, c) => acc + (c.durationSec || 60), 0);
         const totalCallMins = Math.round(totalCallSec / 60);
@@ -8837,25 +8918,39 @@
         const hasCalls = teacherCalls.length > 0;
 
         const tr = document.createElement('tr');
+        if (deleted) {
+          tr.style.background = '#fef2f2';
+        }
         tr.innerHTML = `
           <td>
-            <div style="font-weight:700; color:#1e1b4b; font-size:0.95rem;">👨‍🏫 ${escapeHtml(t.name)}</div>
-            <div style="font-size:0.78rem; color:#64748b;">ID: <code>${escapeHtml(t.id)}</code></div>
+            <div style="font-weight:700; color:${deleted ? '#7f1d1d' : '#1e1b4b'}; font-size:0.95rem;">
+              👨‍🏫 ${escapeHtml(t.name)}
+              ${deleted ? `<span class="badge badge-danger" style="font-size:0.68rem; margin-left:4px;">Removed</span>` : ''}
+            </div>
+            <div style="font-size:0.78rem; color:#64748b;">
+              ID: <code>${escapeHtml(t.id)}</code>
+              ${deleted && t.deletedAt ? ` • Left: <strong>${escapeHtml(formatReadableDate(t.deletedAt))}</strong>` : ''}
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openTeacherRecordModal('${escapeHtml(t.id)}')" style="margin-top:5px; padding:2px 8px; font-size:0.72rem;">
+              📋 View Full Record
+            </button>
           </td>
           <td><span class="badge badge-purple">${escapeHtml(t.subject)}</span></td>
           <td>
-            ${hasPostedHwToday ? `
+            ${deleted ? `
+              <span class="badge" style="background:#f1f5f9; color:#475569; font-weight:700;">🗄️ Archived</span>
+            ` : hasPostedHwToday ? `
               <span class="badge badge-success" style="font-weight:700;">✔️ Sent (${teacherHwToday.length})</span>
             ` : `
               <span class="badge badge-danger" style="font-weight:700;">❌ Not Sent</span>
             `}
-            <div style="font-size:0.75rem; color:#64748b; margin-top:3px;">Total: ${allTeacherHw.length} posts</div>
+            <div style="font-size:0.75rem; color:#64748b; margin-top:3px;">Total Saved: ${allTeacherHw.length} posts</div>
           </td>
           <td>
             ${hasPlans ? `
               <span class="badge badge-cyan" style="font-weight:700;">✔️ Submitted (${teacherPlans.length})</span>
             ` : `
-              <span class="badge badge-gold" style="font-weight:700;">❌ Pending</span>
+              <span class="badge badge-gold" style="font-weight:700;">${deleted ? '0 Plans' : '❌ Pending'}</span>
             `}
           </td>
           <td>
@@ -8867,7 +8962,10 @@
             `}
           </td>
           <td>
-            ${hasPostedHwToday && hasPlans ? `
+            ${deleted ? `
+              <span class="badge badge-danger">🚫 Access Stopped</span>
+              <div style="font-size:0.72rem; color:#64748b; margin-top:3px;">Record Preserved</div>
+            ` : hasPostedHwToday && hasPlans ? `
               <span class="badge badge-success">⭐ 100% Compliant</span>
             ` : hasPostedHwToday ? `
               <span class="badge badge-primary">Active Today</span>
@@ -8888,16 +8986,19 @@
       const badge = document.getElementById('mgmtTotalCallMinutesBadge');
       if (!tbody) return;
 
-      if (filterSelect && filterSelect.options.length <= 1) {
-        const currentVal = filterSelect.value;
-        filterSelect.innerHTML = '<option value="all">All Faculty</option>';
+      if (filterSelect) {
+        const currentVal = filterSelect.value || 'all';
+        filterSelect.innerHTML = '<option value="all">All Faculty (Active &amp; Former)</option>';
         teachers.forEach(t => {
           const opt = document.createElement('option');
           opt.value = t.id;
-          opt.textContent = `${t.name} (${t.id} - ${t.subject})`;
+          opt.textContent = isTeacherDeleted(t)
+            ? `${t.name} (${t.id} - ${t.subject}) [Removed]`
+            : `${t.name} (${t.id} - ${t.subject})`;
           filterSelect.appendChild(opt);
         });
-        filterSelect.value = currentVal || 'all';
+        const hasPrev = Array.from(filterSelect.options).some(o => o.value === currentVal);
+        filterSelect.value = hasPrev ? currentVal : 'all';
       }
 
       const selectedTeacher = filterSelect ? filterSelect.value : 'all';
@@ -9165,7 +9266,7 @@
         return;
       }
 
-      teachers.push({ id, name, subject, password, assignedClasses, assignedClassSections });
+      teachers.push({ id, name, subject, password, assignedClasses, assignedClassSections, status: 'active', deletedAt: '' });
       setStoredData(DB_KEYS.TEACHERS, teachers);
       showToast(`Teacher ${name} added with ${assignedClassSections.length} allotted Class-Section(s)! 🎓✅`, 'success');
 
@@ -9178,42 +9279,266 @@
       refreshManagementData();
     }
 
+    function getTeacherRecordStats(teacher) {
+      const homework = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
+      const plans = getStoredData(DB_KEYS.LESSON_PLANS, DEFAULT_LESSON_PLANS);
+      const syllabus = getStoredData(DB_KEYS.SYLLABUS, DEFAULT_SYLLABUS);
+      const bookIndex = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
+      const callLogs = getStoredData(DB_KEYS.CALL_LOGS, DEFAULT_CALL_LOGS);
+      const attStore = getStoredData(DB_KEYS.ATTENDANCE, DEFAULT_ATTENDANCE);
+
+      const hwList = homework.filter(h => h.teacherId === teacher.id || h.teacherName === teacher.name);
+      const planList = plans.filter(p => p.teacherId === teacher.id || p.teacherName === teacher.name);
+      const sylList = syllabus.filter(s => s.teacherId === teacher.id || s.teacherName === teacher.name);
+      const biList = bookIndex.filter(b => b.teacherId === teacher.id || b.createdBy === teacher.name);
+      const callList = callLogs.filter(c => c.teacherId === teacher.id || c.teacherName === teacher.name);
+      const attList = Object.values(attStore || {}).filter(a => a && (a.teacherId === teacher.id || a.teacherName === teacher.name));
+
+      return { hwList, planList, sylList, biList, callList, attList };
+    }
+
     function renderMgmtTeacherList(teachers) {
       const tbody = document.getElementById('mgmtTeacherTableBody');
+      const deletedWrap = document.getElementById('mgmtDeletedTeachersWrap');
+      const deletedTbody = document.getElementById('mgmtDeletedTeacherTableBody');
+      const deletedBadge = document.getElementById('mgmtDeletedTeacherCountBadge');
       if (!tbody) return;
       tbody.innerHTML = '';
 
-      teachers.forEach(t => {
-        const assignedClassSections = expandTeacherClassSections(t);
-        const classBadgesHtml = formatClassSectionsBadgeHtml(assignedClassSections);
+      const activeTeachers = teachers.filter(t => !isTeacherDeleted(t));
+      const deletedTeachers = teachers.filter(t => isTeacherDeleted(t));
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(t.id)}</strong></td>
-          <td>
-            <div style="font-weight:700; color:#1e1b4b;">👨‍🏫 ${escapeHtml(t.name)}</div>
-          </td>
-          <td><span class="badge badge-primary">${escapeHtml(t.subject)}</span></td>
-          <td style="max-width:300px; line-height:1.6;">
-            ${classBadgesHtml}
-            <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">
-              ${assignedClassSections.length} of ${ALL_CLASS_SECTIONS.length} Class-Sections Authorized
+      if (activeTeachers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">No active faculty members registered.</td></tr>`;
+      } else {
+        activeTeachers.forEach(t => {
+          const assignedClassSections = expandTeacherClassSections(t);
+          const classBadgesHtml = formatClassSectionsBadgeHtml(assignedClassSections);
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(t.id)}</strong></td>
+            <td>
+              <div style="font-weight:700; color:#1e1b4b;">👨‍🏫 ${escapeHtml(t.name)}</div>
+              <span class="badge badge-success" style="font-size:0.68rem; margin-top:3px;">● Active</span>
+            </td>
+            <td><span class="badge badge-primary">${escapeHtml(t.subject)}</span></td>
+            <td style="max-width:300px; line-height:1.6;">
+              ${classBadgesHtml}
+              <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">
+                ${assignedClassSections.length} of ${ALL_CLASS_SECTIONS.length} Class-Sections Authorized
+              </div>
+            </td>
+            <td><code>${escapeHtml(t.password)}</code></td>
+            <td>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button class="btn btn-secondary btn-sm" onclick="openTeacherRecordModal('${escapeHtml(t.id)}')" title="View complete work history of this teacher" style="padding:4px 8px; font-size:0.8rem;">
+                  📋 Record
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="openEditTeacherClassesModal('${escapeHtml(t.id)}')" title="Change Class & Section access for this teacher" style="padding:4px 8px; font-size:0.8rem;">
+                  ✏️ Edit Classes
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deleteTeacher('${escapeHtml(t.id)}')" title="Remove teacher access from today (previous records stay saved)" style="padding:4px 8px; font-size:0.8rem;">
+                  🗑️ Delete
+                </button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      if (deletedWrap && deletedTbody) {
+        if (deletedTeachers.length === 0) {
+          deletedWrap.style.display = 'none';
+          deletedTbody.innerHTML = '';
+        } else {
+          deletedWrap.style.display = 'block';
+          if (deletedBadge) deletedBadge.innerText = `${deletedTeachers.length} Archived`;
+          deletedTbody.innerHTML = '';
+
+          deletedTeachers.forEach(t => {
+            const stats = getTeacherRecordStats(t);
+            const dateStr = t.deletedAt ? formatReadableDate(t.deletedAt) : 'Archived';
+            const tr = document.createElement('tr');
+            tr.style.background = '#fff7f7';
+            tr.innerHTML = `
+              <td><code style="color:#991b1b; font-weight:700;">${escapeHtml(t.id)}</code></td>
+              <td>
+                <div style="font-weight:700; color:#7f1d1d;">👨‍🏫 ${escapeHtml(t.name)}</div>
+                <span class="badge badge-danger" style="font-size:0.68rem; margin-top:3px;">🚫 Access Blocked</span>
+              </td>
+              <td><span class="badge badge-purple">${escapeHtml(t.subject)}</span></td>
+              <td>
+                <div style="font-weight:700; color:#991b1b; font-size:0.85rem;">📅 ${escapeHtml(dateStr)}</div>
+                <div style="font-size:0.72rem; color:#64748b;">Cannot login or edit after this date</div>
+              </td>
+              <td>
+                <div style="display:flex; flex-wrap:wrap; gap:4px; font-size:0.74rem;">
+                  <span class="badge badge-primary">📚 ${stats.hwList.length} HW</span>
+                  <span class="badge badge-cyan">📝 ${stats.planList.length} Plans</span>
+                  <span class="badge badge-success">📞 ${stats.callList.length} Calls</span>
+                  <span class="badge badge-gold">✅ ${stats.attList.length} Att.</span>
+                </div>
+              </td>
+              <td>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button class="btn btn-primary btn-sm" onclick="openTeacherRecordModal('${escapeHtml(t.id)}')" style="padding:4px 10px; font-size:0.78rem;">
+                    📋 View Saved Record
+                  </button>
+                  <button class="btn btn-secondary btn-sm" onclick="restoreTeacher('${escapeHtml(t.id)}')" title="Re-enable teacher login access if needed" style="padding:4px 8px; font-size:0.78rem;">
+                    ♻️ Restore
+                  </button>
+                </div>
+              </td>
+            `;
+            deletedTbody.appendChild(tr);
+          });
+        }
+      }
+    }
+
+    function openTeacherRecordModal(teacherId) {
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
+      const teacher = teachers.find(t => t.id === teacherId);
+      if (!teacher) {
+        showToast('Teacher record not found!', 'error');
+        return;
+      }
+
+      const deleted = isTeacherDeleted(teacher);
+      const stats = getTeacherRecordStats(teacher);
+      const totalCallMins = Math.round(stats.callList.reduce((acc, c) => acc + (c.durationSec || 60), 0) / 60);
+
+      document.getElementById('mgmtRecModalTitle').innerText = `${teacher.name} (${teacher.id})`;
+      document.getElementById('mgmtRecModalSub').innerText = deleted
+        ? `Department: ${teacher.subject} • Removed on ${teacher.deletedAt ? formatReadableDate(teacher.deletedAt) : 'Record'} (Previous History Permanently Saved)`
+        : `Department: ${teacher.subject} • Active Faculty Work History`;
+
+      const hwRowsHtml = stats.hwList.length === 0
+        ? `<div style="color:#94a3b8; font-size:0.84rem; padding:10px 0;">No homework posted by this teacher.</div>`
+        : stats.hwList.slice(0, 30).map(h => `
+            <div style="padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#ffffff;">
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:0.82rem;">
+                <strong style="color:#1e1b4b;">${escapeHtml(h.title)}</strong>
+                <span class="badge badge-purple" style="font-size:0.72rem;">${escapeHtml(h.hwClass)} - ${escapeHtml(normalizeSection(h.section))} • ${escapeHtml(h.subject)}</span>
+              </div>
+              <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">
+                📅 Assigned: ${escapeHtml(formatReadableDate(h.assignedDate))}
+                ${h.pdfName ? ` • 📎 ${escapeHtml(h.pdfName)}` : ''}
+                ${h.photoName ? ` • 🖼️ ${escapeHtml(h.photoName)}` : ''}
+              </div>
             </div>
-          </td>
-          <td><code>${escapeHtml(t.password)}</code></td>
-          <td>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button class="btn btn-secondary btn-sm" onclick="openEditTeacherClassesModal('${t.id}')" title="Change Class & Section access for this teacher" style="padding:4px 8px; font-size:0.8rem;">
-                ✏️ Edit Classes
-              </button>
-              <button class="btn btn-danger btn-sm" onclick="deleteTeacher('${t.id}')" title="Delete teacher account" style="padding:4px 8px; font-size:0.8rem;">
-                🗑️ Delete
-              </button>
+          `).join('');
+
+      const planRowsHtml = stats.planList.length === 0
+        ? `<div style="color:#94a3b8; font-size:0.84rem; padding:10px 0;">No lesson plans submitted.</div>`
+        : stats.planList.slice(0, 20).map(p => `
+            <div style="padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#ffffff;">
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:0.82rem;">
+                <strong style="color:#1e1b4b;">${escapeHtml(p.topic)}</strong>
+                <span class="badge badge-cyan" style="font-size:0.72rem;">${escapeHtml(p.planClass)} - ${escapeHtml(normalizeSection(p.section))}</span>
+              </div>
+              <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">📅 Plan Date: ${escapeHtml(formatReadableDate(p.planDate))} • Subject: ${escapeHtml(p.subject)}</div>
             </div>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+          `).join('');
+
+      const callRowsHtml = stats.callList.length === 0
+        ? `<div style="color:#94a3b8; font-size:0.84rem; padding:10px 0;">No parent calls logged.</div>`
+        : stats.callList.slice(0, 20).map(c => `
+            <div style="padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#ffffff;">
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:0.82rem;">
+                <strong style="color:#1e1b4b;">📞 ${escapeHtml(c.studentName)} (${escapeHtml(c.studentClass)})</strong>
+                <span class="badge badge-success" style="font-size:0.72rem;">${escapeHtml(c.outcome)} • ${escapeHtml(c.durationFormatted || '1m')}</span>
+              </div>
+              <div style="font-size:0.75rem; color:#475569; margin-top:3px;">${escapeHtml(c.remarks || 'No remarks')}</div>
+              <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">🕒 ${escapeHtml(c.timestamp || c.date || '')}</div>
+            </div>
+          `).join('');
+
+      const attRowsHtml = stats.attList.length === 0
+        ? `<div style="color:#94a3b8; font-size:0.84rem; padding:10px 0;">No attendance sheets recorded.</div>`
+        : [...stats.attList].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 20).map(a => {
+            const vals = Object.values(a.records || {});
+            const pCnt = vals.filter(v => v === 'P').length;
+            const aCnt = vals.filter(v => v === 'A').length;
+            const lCnt = vals.filter(v => v === 'L').length;
+            return `
+              <div style="padding:7px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#ffffff; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.8rem;">
+                <span><strong>📅 ${escapeHtml(formatReadableDate(a.date))}</strong> • ${escapeHtml(a.targetClass)} - ${escapeHtml(normalizeSection(a.section))}</span>
+                <span><span class="badge badge-success">P: ${pCnt}</span> <span class="badge badge-danger">A: ${aCnt}</span> <span class="badge badge-gold">L: ${lCnt}</span></span>
+              </div>
+            `;
+          }).join('');
+
+      const bodyEl = document.getElementById('mgmtRecModalBody');
+      bodyEl.innerHTML = `
+        ${deleted ? `
+          <div style="background:#fef2f2; border:1.5px solid #fecaca; border-radius:10px; padding:12px 14px; margin-bottom:16px; color:#991b1b; font-size:0.84rem; font-weight:600;">
+            🚫 <strong>Account Deactivated on ${escapeHtml(teacher.deletedAt ? formatReadableDate(teacher.deletedAt) : 'Record')}:</strong>
+            Is teacher ka login aur portal access band hai, lekin is date tak ka sara academic aur calling record safe hai.
+          </div>
+        ` : ''}
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:10px; margin-bottom:18px;">
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:1.3rem; font-weight:800; color:#1e3a8a;">${stats.hwList.length}</div>
+            <div style="font-size:0.74rem; color:#475569; font-weight:700;">Homework Posts</div>
+          </div>
+          <div style="background:#ecfeff; border:1px solid #a5f3fc; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:1.3rem; font-weight:800; color:#0e7490;">${stats.planList.length}</div>
+            <div style="font-size:0.74rem; color:#475569; font-weight:700;">Lesson Plans</div>
+          </div>
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:1.3rem; font-weight:800; color:#166534;">${stats.callList.length} (${totalCallMins}m)</div>
+            <div style="font-size:0.74rem; color:#475569; font-weight:700;">Parent Calls</div>
+          </div>
+          <div style="background:#fefce8; border:1px solid #fde68a; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:1.3rem; font-weight:800; color:#92400e;">${stats.attList.length}</div>
+            <div style="font-size:0.74rem; color:#475569; font-weight:700;">Attendance Days</div>
+          </div>
+          <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:1.3rem; font-weight:800; color:#6b21a8;">${stats.sylList.length} / ${stats.biList.length}</div>
+            <div style="font-size:0.74rem; color:#475569; font-weight:700;">Syllabus / Books</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <h4 style="font-size:0.94rem; color:#1e1b4b; margin-bottom:8px;">📚 Homework History (${stats.hwList.length})</h4>
+          <div style="max-height:200px; overflow-y:auto; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;">${hwRowsHtml}</div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <h4 style="font-size:0.94rem; color:#1e1b4b; margin-bottom:8px;">📝 Lesson Plans (${stats.planList.length})</h4>
+          <div style="max-height:160px; overflow-y:auto; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;">${planRowsHtml}</div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <h4 style="font-size:0.94rem; color:#1e1b4b; margin-bottom:8px;">📞 Parent Calling Logs (${stats.callList.length})</h4>
+          <div style="max-height:180px; overflow-y:auto; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;">${callRowsHtml}</div>
+        </div>
+
+        <div>
+          <h4 style="font-size:0.94rem; color:#1e1b4b; margin-bottom:8px;">✅ Attendance Marked (${stats.attList.length})</h4>
+          <div style="max-height:160px; overflow-y:auto; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;">${attRowsHtml}</div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:16px; padding-top:12px; border-top:1px dashed #e2e8f0;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="closeTeacherRecordModal()">Close Record</button>
+        </div>
+      `;
+
+      document.getElementById('mgmtTeacherRecordModal').classList.add('active');
+    }
+
+    function closeTeacherRecordModal() {
+      document.getElementById('mgmtTeacherRecordModal').classList.remove('active');
+    }
+
+    function handleTeacherRecordModalBackdrop(e) {
+      if (e.target.id === 'mgmtTeacherRecordModal') {
+        closeTeacherRecordModal();
+      }
     }
 
     function openEditTeacherClassesModal(teacherId) {
@@ -9288,11 +9613,44 @@
     }
 
     function deleteTeacher(id) {
-      if (!confirm(`Delete teacher ${id}?`)) return;
-      let teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
-      teachers = teachers.filter(t => t.id !== id);
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
+      const target = teachers.find(t => t.id === id);
+      if (!target) return;
+
+      const todayStr = getFormattedDate(0);
+      if (!confirm(`Delete / Deactivate teacher "${target.name}" (${target.id})?\n\n• Aaj (${formatReadableDate(todayStr)}) ke baad yeh teacher login ya kaam nahi kar payega.\n• Unka ab tak ka poora record (Homework, Lesson Plans, Syllabus, Calls, Attendance) hamesha ke liye SAVE rahega.`)) {
+        return;
+      }
+
+      target.status = 'deleted';
+      target.deletedAt = todayStr;
       setStoredData(DB_KEYS.TEACHERS, teachers);
-      showToast('Teacher removed.', 'info');
+
+      // Immediately revoke active local session if logged in on this device
+      const currentSession = localStorage.getItem(DB_KEYS.TEACHER_SESSION);
+      if (currentSession) {
+        try {
+          const parsed = JSON.parse(currentSession);
+          if (parsed && parsed.id === id) {
+            localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
+          }
+        } catch (e) {}
+      }
+
+      showToast(`${target.name} removed! Access blocked from today; all previous records are safely preserved. 🗄️✅`, 'success');
+      refreshManagementData();
+    }
+
+    function restoreTeacher(id) {
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
+      const target = teachers.find(t => t.id === id);
+      if (!target) return;
+
+      if (!confirm(`Restore active login access for "${target.name}" (${target.id})?`)) return;
+      target.status = 'active';
+      target.deletedAt = '';
+      setStoredData(DB_KEYS.TEACHERS, teachers);
+      showToast(`${target.name}'s access has been restored! ✅`, 'success');
       refreshManagementData();
     }
 

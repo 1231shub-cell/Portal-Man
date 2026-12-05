@@ -76,7 +76,7 @@ service cloud.firestore {
 
     function isValidTeacher(data) {
       return data.keys().hasAll(['id', 'schoolId', 'name', 'subject', 'password', 'assignedClasses', 'assignedClassSections']) &&
-        data.keys().hasOnly(['id', 'schoolId', 'name', 'subject', 'password', 'assignedClasses', 'assignedClassSections']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'name', 'subject', 'password', 'assignedClasses', 'assignedClassSections', 'status', 'deletedAt']) &&
         isValidId(data.id) &&
         isValidSchool(data) &&
         isReqStr(data, 'name', 1, 120) &&
@@ -87,7 +87,9 @@ service cloud.firestore {
         (data.assignedClasses.size() == 0 || data.assignedClasses[0] is string) &&
         (data.assignedClassSections is list) &&
         data.assignedClassSections.size() <= 80 &&
-        (data.assignedClassSections.size() == 0 || data.assignedClassSections[0] is string);
+        (data.assignedClassSections.size() == 0 || data.assignedClassSections[0] is string) &&
+        (!('status' in data) || data.status in ['active', 'deleted']) &&
+        isOptStr(data, 'deletedAt', 40);
     }
 
     function isValidHomework(data) {

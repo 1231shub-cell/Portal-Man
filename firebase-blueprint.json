@@ -28,7 +28,9 @@
         "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
         "password": { "type": "string", "minLength": 1, "maxLength": 100 },
         "assignedClasses": { "type": "array" },
-        "assignedClassSections": { "type": "array" }
+        "assignedClassSections": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "deleted"] },
+        "deletedAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["id", "schoolId", "name", "subject", "password", "assignedClasses", "assignedClassSections"]
     },

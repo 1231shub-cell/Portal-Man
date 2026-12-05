@@ -152,6 +152,8 @@ function sanitizeTeacher(raw: Record<string, unknown>, idx = 0) {
   const assignedClassSections = Array.isArray(raw.assignedClassSections)
     ? raw.assignedClassSections.slice(0, 80).map((c) => clampStr(c, 60)).filter(Boolean)
     : [];
+  const status = raw.status === 'deleted' ? 'deleted' : 'active';
+  const deletedAt = status === 'deleted' ? clampStr(raw.deletedAt, 40) : '';
   return {
     id,
     schoolId: SCHOOL_ID,
@@ -160,6 +162,8 @@ function sanitizeTeacher(raw: Record<string, unknown>, idx = 0) {
     password: clampReqStr(raw.password, 1, 100, 'teacher123'),
     assignedClasses,
     assignedClassSections,
+    status,
+    deletedAt,
   };
 }
 

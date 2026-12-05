@@ -15,6 +15,8 @@ interface Teacher {
   id: string;
   name: string;
   subject: string;
+  status?: 'active' | 'deleted';
+  deletedAt?: string;
 }
 
 interface CallLog {
@@ -39,6 +41,8 @@ interface TeacherCallStat {
   minutes: number;
   callsCount: number;
   avgDurationSec: number;
+  isDeleted?: boolean;
+  deletedAt?: string;
 }
 
 const FALLBACK_TEACHERS: Teacher[] = [
@@ -167,15 +171,18 @@ export const CallingReportChart: React.FC = () => {
       // Short name e.g. "Mrs. Sunita" or "Mr. Rajesh"
       const nameParts = t.name.split(' ');
       const shortName = nameParts.length > 2 ? `${nameParts[0]} ${nameParts[1]}` : t.name;
+      const isDeleted = t.status === 'deleted';
 
       teacherMap.set(t.id, {
         id: t.id,
         name: t.name,
-        shortName,
+        shortName: isDeleted ? `${shortName} (Ex)` : shortName,
         subject: t.subject || 'Faculty',
         minutes: 0,
         callsCount: 0,
         avgDurationSec: 0,
+        isDeleted,
+        deletedAt: t.deletedAt || '',
       });
     });
 
@@ -212,10 +219,12 @@ export const CallingReportChart: React.FC = () => {
       stat.callsCount += 1;
     });
 
-    // Final calculations and round minutes
+    // Final calculations and round minutes (keep all active teachers + any deleted teachers with saved logs)
     const result: TeacherCallStat[] = [];
     teacherMap.forEach((stat) => {
-      // Round to 1 decimal place or whole number
+      if (stat.isDeleted && stat.callsCount === 0 && timeframe === 'current_week') {
+        return;
+      }
       stat.minutes = Math.round(stat.minutes * 10) / 10;
       stat.avgDurationSec = stat.callsCount > 0 ? Math.round((stat.minutes * 60) / stat.callsCount) : 0;
       result.push(stat);
@@ -223,7 +232,7 @@ export const CallingReportChart: React.FC = () => {
 
     // Sort descending by minutes
     return result.sort((a, b) => b.minutes - a.minutes);
-  }, [teachers, relevantLogs]);
+  }, [teachers, relevantLogs, timeframe]);
 
   // Overall totals
   const totalMinutes = useMemo(() => {
@@ -524,10 +533,11 @@ export const CallingReportChart: React.FC = () => {
                         }}
                       >
                         <div style={{ fontWeight: 800, color: '#1e1b4b', fontSize: '0.92rem' }}>
-                          👨‍🏫 {data.name}
+                          👨‍🏫 {data.name} {data.isDeleted ? '(Former)' : ''}
                         </div>
                         <div style={{ color: '#64748b', fontSize: '0.76rem', marginBottom: '6px' }}>
                           Dept: <strong>{data.subject}</strong> ({data.id})
+                          {data.isDeleted && data.deletedAt ? ` • Removed ${data.deletedAt}` : ''}
                         </div>
                         <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '6px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1e3a8a', fontWeight: 700 }}>
@@ -609,7 +619,9 @@ export const CallingReportChart: React.FC = () => {
                 display: 'inline-block',
               }}
             />
-            <span style={{ fontWeight: 600 }}>{t.name}:</span>
+            <span style={{ fontWeight: 600 }}>
+              {t.name}{t.isDeleted ? ' (Former)' : ''}:
+            </span>
             <strong style={{ color: '#1e1b4b' }}>{t.minutes}m</strong>
             <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>({t.callsCount} calls)</span>
           </div>
