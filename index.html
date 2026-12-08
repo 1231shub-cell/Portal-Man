@@ -1731,6 +1731,103 @@
     </div>
   </div>
 
+  <!-- Management Edit Faculty Details & Classes Allotment Modal (Top-Level so always visible in Management Portal) -->
+  <div class="wa-modal-overlay" id="mgmtEditClassesModal" onclick="handleEditClassesModalBackdrop(event)">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 780px;">
+      <div class="wa-modal-header" style="background: linear-gradient(135deg, #1e1b4b, #3b0764);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+            ✏️
+          </div>
+          <div>
+            <h3 style="font-size: 1.18rem; font-weight: 800; line-height: 1.1; font-family: var(--font-heading); color: white;">Edit Teacher Details &amp; Class Access</h3>
+            <span id="mgmtEditClassesTeacherTag" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #e9d5ff;">Update Name, Subject, Password &amp; Allotted Classes</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeEditClassesModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
+      </div>
+
+      <div style="padding: 20px; max-height: 78vh; overflow-y: auto;">
+        <div style="background: #f8fafc; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1.5px solid #e2e8f0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <span style="font-size: 0.84rem; font-weight: 800; color: #1e1b4b; text-transform: uppercase; letter-spacing: 0.03em;">👨‍🏫 Teacher Profile Details</span>
+            <span id="mgmtEditClassesTeacherDept" class="badge badge-purple" style="font-size: 0.78rem;">Teacher ID: TCH-101</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mgmtEditTeacherNameInput">Teacher Full Name *</label>
+              <input type="text" id="mgmtEditTeacherNameInput" class="form-input" placeholder="e.g. Mrs. Sunita Sharma" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mgmtEditTeacherSubjectInput">Subject / Department *</label>
+              <input type="text" id="mgmtEditTeacherSubjectInput" class="form-input" placeholder="e.g. Mathematics" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mgmtEditTeacherPasswordInput">Login Password *</label>
+              <input type="text" id="mgmtEditTeacherPasswordInput" class="form-input" placeholder="e.g. sunita123" required>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <span style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">Check Allowed Classes &amp; Sections (A, B, C, D):</span>
+          <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('all')" style="font-size: 0.74rem; padding: 3px 8px;">All</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('pre-primary')" style="font-size: 0.74rem; padding: 3px 8px;">Nursery-UKG</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('primary')" style="font-size: 0.74rem; padding: 3px 8px;">1-5</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('middle')" style="font-size: 0.74rem; padding: 3px 8px;">6-8</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('senior')" style="font-size: 0.74rem; padding: 3px 8px;">9-12</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('none')" style="font-size: 0.74rem; padding: 3px 8px;">Clear</button>
+          </div>
+        </div>
+
+        <!-- Checkbox Grid for Modal -->
+        <div id="mgmtEditModalCheckboxGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; margin-bottom: 16px; max-height: 300px; overflow-y: auto; padding-right: 4px;">
+        </div>
+
+        <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; color: #1e40af; margin-bottom: 16px; line-height: 1.5;">
+          🛡️ <strong>Previous Records Safe:</strong> Purane saare records (Homework, Lesson Plans, Syllabus, Call Logs, Attendance) bilkul waise hi save rahenge. Aaj se aage jo bhi naya kaam hoga, woh naye naam, subject aur nayi classes ke hisaab se save hoga.
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditClassesModal()">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveEditedTeacherClasses()">💾 Save Teacher Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Management Confirm Delete / Deactivate Teacher Modal -->
+  <div class="wa-modal-overlay" id="mgmtDeleteTeacherConfirmModal" onclick="handleDeleteTeacherModalBackdrop(event)">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 480px;">
+      <div class="wa-modal-header" style="background: linear-gradient(135deg, #991b1b, #dc2626);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="background: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+            🗑️
+          </div>
+          <div>
+            <h3 style="font-size: 1.12rem; font-weight: 800; line-height: 1.15; font-family: var(--font-heading); color: white;">Delete / Deactivate Teacher</h3>
+            <span id="mgmtDelTeacherSub" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #fee2e2;">Confirm Faculty Removal</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeDeleteTeacherModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
+      </div>
+      <div style="padding: 20px;">
+        <div id="mgmtDelTeacherNameBox" style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; color: #7f1d1d; font-weight: 700; font-size: 0.95rem;">
+          Teacher Name
+        </div>
+        <ul style="margin: 0 0 18px 18px; color: #334155; font-size: 0.86rem; line-height: 1.65;">
+          <li>Aaj ke baad yeh teacher login ya koi naya kaam nahi kar payega.</li>
+          <li>Inka ab tak ka <strong>poora record</strong> (Homework, Lesson Plans, Syllabus, Call Logs, Attendance) hamesha ke liye <strong>SAVE</strong> rahega aur Archived section me dikhta rahega.</li>
+        </ul>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeDeleteTeacherModal()">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteTeacherAction()">🗑️ Confirm Delete Teacher</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Navigation Header with Authentic Prestigious School Insignia -->
   <header class="glass-header app-container" style="padding-top:14px; padding-bottom:14px; margin-top:10px;">
     <div class="brand-wrap" onclick="navTo('main')">
@@ -2363,11 +2460,7 @@
                 </div>
               </div>
 
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px;">
-                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #1e293b; font-weight: 600; cursor: pointer; user-select: none;">
-                  <input type="checkbox" id="hwAutoWaPrompt" checked style="width: 17px; height: 17px; accent-color: #25d366; cursor: pointer;">
-                  <span>📲 Broadcast to Class WhatsApp Group immediately</span>
-                </label>
+              <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px;">
                 <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">
                   🚀 Post Homework to Class
                 </button>
@@ -2606,7 +2699,7 @@
               <div>
                 <h3 style="margin-bottom: 4px; font-family: var(--font-heading); color: #1e1b4b;">👥 Student Registration & ID Portal</h3>
                 <p style="color: #64748b; font-size: 0.86rem;">
-                  Register new students, assign roll numbers, parent phone numbers for calling/WhatsApp, and generate permanent login credentials.
+                  Register new students, assign roll numbers, parent phone numbers for parent calling, and generate permanent login credentials.
                 </p>
               </div>
               <span class="badge badge-primary">Permanent Roster</span>
@@ -2647,7 +2740,7 @@
                   <input type="text" id="genStudParentName" class="form-input" placeholder="e.g. Mr. Mukesh Sharma">
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Parent Phone (Calling / WhatsApp) *</label>
+                  <label class="form-label">Parent Phone (Calling) *</label>
                   <input type="tel" id="genStudPhone" class="form-input" placeholder="e.g. 9876543210" pattern="[0-9]{10}" required>
                 </div>
               </div>
@@ -2931,68 +3024,6 @@
       <!-- ====================================================================
            MODALS (STRICTLY SCOPED TO TEACHER & MANAGEMENT OPERATIONS)
            ==================================================================== -->
-      <!-- WhatsApp Class Group Broadcast Modal -->
-      <div class="wa-modal-overlay" id="waModal" onclick="handleWaModalBackdrop(event)">
-        <div class="wa-modal-box" onclick="event.stopPropagation()">
-          <div class="wa-modal-header">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <div style="background: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-                💬
-              </div>
-              <div>
-                <h3 style="font-size: 1.18rem; font-weight: 800; line-height: 1.1; font-family: var(--font-heading); color: white;">WhatsApp Class Broadcast</h3>
-                <span id="waModalClassTag" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #dcfce7;">Class • Official Homework Share</span>
-              </div>
-            </div>
-            <button onclick="closeWaModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
-          </div>
-
-          <div style="padding: 20px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-              <span style="font-size: 0.82rem; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.03em;">
-                📱 Live WhatsApp Message Preview:
-              </span>
-              <span class="badge badge-success" style="font-size: 0.75rem;">Verified Format • 100% Free</span>
-            </div>
-
-            <div id="waPreviewBubble" class="wa-preview-bubble"></div>
-
-            <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 12px;">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <button id="waSendBtn" class="btn btn-whatsapp" style="justify-content: center; padding: 13px; font-size: 0.96rem; border-radius: 10px;" onclick="executeWaShare()">
-                  <span>📲</span> <span>Send on WhatsApp</span>
-                </button>
-                <button class="btn btn-secondary" style="justify-content: center; padding: 13px; font-size: 0.92rem; border-radius: 10px;" onclick="copyWaText()">
-                  <span>📋</span> <span id="waCopyBtnText">Copy Message</span>
-                </button>
-              </div>
-
-              <div id="waGroupDirectRow" style="display: none; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 12px 16px; justify-content: space-between; align-items: center; gap: 10px;">
-                <div style="font-size: 0.85rem; color: #166534;">
-                  <strong>👥 Target Class WhatsApp Group:</strong>
-                  <div id="waGroupLinkName" style="font-size: 0.78rem; color: #15803d; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 280px;"></div>
-                </div>
-                <button class="btn btn-whatsapp btn-sm" onclick="openClassGroupDirect()" style="flex-shrink: 0; padding: 8px 14px;">
-                  🚀 Open Class Group
-                </button>
-              </div>
-
-              <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: 12px 14px; font-size: 0.82rem; color: #92400e; display: flex; gap: 10px; align-items: flex-start; line-height: 1.5;">
-                <span style="font-size: 1.1rem; line-height: 1;">🛡️</span>
-                <div>
-                  <strong>Error-Free & Free Forever:</strong> WhatsApp will launch automatically on mobile or WhatsApp Web on desktop with the homework already pre-filled.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 0.78rem; color: #64748b;">Sanskar Valley International School Smart Dispatch</span>
-            <button class="btn btn-secondary btn-sm" onclick="closeWaModal()">Done / Close</button>
-          </div>
-        </div>
-      </div>
-
       <!-- Parent Calling & Remarks Logger Modal -->
       <div class="wa-modal-overlay" id="callLoggerModal" onclick="handleCallModalBackdrop(event)">
         <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 540px;">
@@ -3019,9 +3050,6 @@
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn btn-primary" onclick="triggerNativePhoneCall()" style="padding: 8px 16px; border-radius: 9999px; font-size: 0.88rem;">
                   <span>📞</span> <span>Dial on Phone</span>
-                </button>
-                <button class="btn btn-whatsapp" onclick="triggerModalParentWhatsApp()" style="padding: 8px 16px; border-radius: 9999px; font-size: 0.88rem;">
-                  <span>💬</span> <span>WhatsApp Chat</span>
                 </button>
               </div>
             </div>
@@ -3062,66 +3090,13 @@
                 <textarea id="callRemarksInput" class="form-textarea" rows="3" placeholder="e.g. Discussed math homework completion and attendance with father." required></textarea>
               </div>
 
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
-                <button type="button" class="btn btn-whatsapp btn-sm" onclick="sendCallSummaryWhatsAppToParent()">
-                  <span>💬</span> Send Remarks via WhatsApp
-                </button>
+              <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
                 <div style="display: flex; gap: 8px;">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="closeCallModal()">Cancel</button>
                   <button type="submit" class="btn btn-primary btn-sm">💾 Save & Sync to Management</button>
                 </div>
               </div>
             </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- Management Edit Faculty Classes Allotment Modal -->
-      <div class="wa-modal-overlay" id="mgmtEditClassesModal" onclick="handleEditClassesModalBackdrop(event)">
-        <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 760px;">
-          <div class="wa-modal-header" style="background: linear-gradient(135deg, #1e1b4b, #3b0764);">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <div style="background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-                🔐
-              </div>
-              <div>
-                <h3 style="font-size: 1.18rem; font-weight: 800; line-height: 1.1; font-family: var(--font-heading); color: white;">Edit Teacher Class &amp; Section Access</h3>
-                <span id="mgmtEditClassesTeacherTag" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #e9d5ff;">Manage Allotted Classes &amp; Sections</span>
-              </div>
-            </div>
-            <button onclick="closeEditClassesModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
-          </div>
-
-          <div style="padding: 20px;">
-            <div style="background: #f8fafc; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1.5px solid #e2e8f0;">
-              <h4 id="mgmtEditClassesTeacherName" style="font-size: 1.15rem; color: #1e1b4b; font-family: var(--font-heading); margin-bottom: 2px;">Teacher Name</h4>
-              <div id="mgmtEditClassesTeacherDept" style="font-size: 0.85rem; color: #475569;">Teacher ID: TCH-101 • Department: Mathematics</div>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-              <span style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">Check Allowed Classes &amp; Sections (A, B, C, D):</span>
-              <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('all')" style="font-size: 0.74rem; padding: 3px 8px;">All</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('pre-primary')" style="font-size: 0.74rem; padding: 3px 8px;">Nursery-UKG</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('primary')" style="font-size: 0.74rem; padding: 3px 8px;">1-5</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('middle')" style="font-size: 0.74rem; padding: 3px 8px;">6-8</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('senior')" style="font-size: 0.74rem; padding: 3px 8px;">9-12</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('none')" style="font-size: 0.74rem; padding: 3px 8px;">Clear</button>
-              </div>
-            </div>
-
-            <!-- Checkbox Grid for Modal -->
-            <div id="mgmtEditModalCheckboxGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; margin-bottom: 16px; max-height: 360px; overflow-y: auto; padding-right: 4px;">
-            </div>
-
-            <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; color: #1e40af; margin-bottom: 16px; line-height: 1.45;">
-              🔒 <strong>Enforced Security:</strong> Jab yeh teacher login karega, isko sirf yahi classes dikhengi jahan yeh homework aur data manage kar sakta hai.
-            </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditClassesModal()">Cancel</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="saveEditedTeacherClasses()">💾 Save Class Allotment</button>
-            </div>
           </div>
         </div>
       </div>
@@ -3267,7 +3242,7 @@
               <div class="stack-nav-icon">📖</div>
               <div class="stack-nav-text">
                 <span class="stack-nav-name">5. Syllabus Audit (सिलेबस ऑडिट)</span>
-                <span class="stack-nav-desc">Completion % & WhatsApp directives</span>
+                <span class="stack-nav-desc">Completion % & overdue chapter audit</span>
               </div>
             </div>
             <div class="stack-nav-indicator">Open →</div>
@@ -3298,47 +3273,35 @@
           </button>
 
           <!-- Tab 8 -->
-          <button class="stack-nav-btn" onclick="switchMgmtTab('wa-groups')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">💬</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">8. WhatsApp Groups (ग्रुप लिंक)</span>
-                <span class="stack-nav-desc">Official WhatsApp links per Class-Section</span>
-              </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
-
-          <!-- Tab 9 -->
           <button class="stack-nav-btn" onclick="switchMgmtTab('school-logo')">
             <div class="stack-nav-left">
               <div class="stack-nav-icon">🖼️</div>
               <div class="stack-nav-text">
-                <span class="stack-nav-name">9. School Logo (स्कूल लोगो अपलोड)</span>
+                <span class="stack-nav-name">8. School Logo (स्कूल लोगो अपलोड)</span>
                 <span class="stack-nav-desc">Upload official logo across all portals</span>
               </div>
             </div>
             <div class="stack-nav-indicator">Open →</div>
           </button>
 
-          <!-- Tab 10 -->
+          <!-- Tab 9 -->
           <button class="stack-nav-btn" onclick="switchMgmtTab('book-index-audit')">
             <div class="stack-nav-left">
               <div class="stack-nav-icon">📕</div>
               <div class="stack-nav-text">
-                <span class="stack-nav-name">10. Book Index (पुस्तक अध्याय ऑडिट)</span>
+                <span class="stack-nav-name">9. Book Index (पुस्तक अध्याय ऑडिट)</span>
                 <span class="stack-nav-desc">Subject chapter matrix & delete controls</span>
               </div>
             </div>
             <div class="stack-nav-indicator">Open →</div>
           </button>
 
-          <!-- Tab 11 -->
+          <!-- Tab 10 -->
           <button class="stack-nav-btn" onclick="switchMgmtTab('attendance-audit')">
             <div class="stack-nav-left">
               <div class="stack-nav-icon">✅</div>
               <div class="stack-nav-text">
-                <span class="stack-nav-name">11. Attendance Audit (उपस्थिति ऑडिट)</span>
+                <span class="stack-nav-name">10. Attendance Audit (उपस्थिति ऑडिट)</span>
                 <span class="stack-nav-desc">Teacher ✔️/❌ tracker & monthly Excel</span>
               </div>
             </div>
@@ -3534,7 +3497,6 @@
                   <th>Incomplete / Overdue</th>
                   <th>Completion Progress</th>
                   <th>Audit Status</th>
-                  <th>Management Action</th>
                 </tr>
               </thead>
               <tbody id="mgmtSyllabusMatrixTableBody"></tbody>
@@ -3752,61 +3714,7 @@
         </div>
       </div>
 
-      <!-- MGMT TAB 8: WHATSAPP CLASS GROUPS (MANAGEMENT EXCLUSIVE) -->
-      <div id="mgmt-pane-wa-groups" class="mgmt-pane" style="display:none;">
-        <div class="glass-card" style="margin-bottom: 24px; border: 2px solid #6ee7b7;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
-            <div>
-              <h3 style="display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-family: var(--font-heading); color: #064e3b;">
-                <span>💬</span> Official WhatsApp Class Groups Directory
-              </h3>
-              <p style="font-size: 0.86rem; color: #64748b;">
-                Exclusive Management Control: Configure and update official WhatsApp group invite links for Nursery, LKG, UKG & Class 1 to 12 (by Class & Section).
-              </p>
-            </div>
-            <span class="badge badge-success">Official Channels</span>
-          </div>
-
-          <!-- Edit / Update Link Form -->
-          <form onsubmit="handleMgmtSaveWaGroup(event)" style="background: #f0fdf4; padding: 18px; border-radius: var(--radius-md); border: 1.5px solid #bbf7d0; margin-bottom: 20px;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: flex-end;">
-              <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label">Select Class *</label>
-                <select id="mgmtWaGroupClass" class="form-select" required></select>
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label">Section *</label>
-                <select id="mgmtWaGroupSection" class="form-select" required></select>
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label">WhatsApp Invite Link *</label>
-                <input type="url" id="mgmtWaGroupUrl" class="form-input" placeholder="https://chat.whatsapp.com/invite/..." required>
-              </div>
-              <div>
-                <button type="submit" class="btn btn-whatsapp btn-sm" style="white-space: nowrap; width: 100%; padding: 11px;">
-                  💾 Save Group Link
-                </button>
-              </div>
-            </div>
-          </form>
-
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Class & Section</th>
-                  <th>Configured WhatsApp Invite Link</th>
-                  <th>Test Direct Launch</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="mgmtWaGroupsTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- MGMT TAB 9: UPLOAD SCHOOL LOGO (DISPLAYED EVERYWHERE) -->
+      <!-- MGMT TAB 8: UPLOAD SCHOOL LOGO (DISPLAYED EVERYWHERE) -->
       <div id="mgmt-pane-school-logo" class="mgmt-pane" style="display:none;">
         <div class="glass-card" style="margin-bottom: 24px; border: 2px solid #fbbf24;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
@@ -5523,26 +5431,13 @@
     }
 
     // ==========================================================================
-    // STUDENT HOMEWORK INSTANT WHATSAPP SHARE & CLIPBOARD COPY
+    // STUDENT HOMEWORK CLIPBOARD COPY
     // ==========================================================================
-    function shareStudentHwWhatsApp(hwId) {
-      const allHw = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
-      const hw = allHw.find(h => h.id === hwId);
-      if (!hw) {
-        showToast('Homework assignment not found!', 'error');
-        return;
-      }
-      const msg = generateWhatsAppHomeworkMessage(hw);
-      const cleanUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-      window.open(cleanUrl, '_blank');
-      showToast('Opening WhatsApp to share homework assignment... 📲', 'success');
-    }
-
     function copyStudentHwText(hwId) {
       const allHw = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
       const hw = allHw.find(h => h.id === hwId);
       if (!hw) return;
-      const msg = generateWhatsAppHomeworkMessage(hw);
+      const msg = formatHomeworkCopyText(hw);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(msg).then(() => {
           showToast('Assignment copied to clipboard! 📋', 'success');
@@ -6085,7 +5980,6 @@
       renderTeacherSyllabus();
       renderTeacherStudentRoster();
       renderSubjectPills();
-      renderTeacherWaGroupSettings();
       renderTeacherCallingList();
       renderTeacherCallHistory();
       renderTeacherBookIndex();
@@ -6248,9 +6142,7 @@
         homeworkList.unshift(newEntry);
         setStoredData(DB_KEYS.HOMEWORK, homeworkList);
 
-        const autoWa = document.getElementById('hwAutoWaPrompt') ? document.getElementById('hwAutoWaPrompt').checked : true;
-
-        showToast(`Homework & attachments saved to Cloud for ${hwClass} - ${section}!`, 'success');
+        showToast(`Homework & attachments posted for ${hwClass} - ${section}!`, 'success');
 
         document.getElementById('hwTitle').value = '';
         document.getElementById('hwTextInstructions').value = '';
@@ -6268,12 +6160,6 @@
         renderTeacherHomeworkList();
         renderStudentHomework();
         refreshManagementData();
-
-        if (autoWa) {
-          setTimeout(() => {
-            openWhatsAppModal(newEntry.id, true);
-          }, 300);
-        }
       } catch (err) {
         console.error('Homework cloud upload error:', err);
         showToast('Cloud upload failed. Please check internet connection and try again.', 'error');
@@ -6322,9 +6208,6 @@
               </span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <button class="btn-whatsapp btn-sm" onclick="openWhatsAppModal('${hw.id}')" title="Broadcast to Class WhatsApp Group">
-                <span>📲</span> <span>WhatsApp</span>
-              </button>
               <span class="badge badge-primary">${escapeHtml(hw.hwClass)} - ${escapeHtml(secLabel)}</span>
             </div>
           </div>
@@ -6709,9 +6592,6 @@
               <button class="btn btn-primary btn-sm" onclick="openCallModal('${s.id}')" style="display:inline-flex; align-items:center; gap:5px; padding:6px 12px; font-weight:700;">
                 <span>📞</span> Call
               </button>
-              <button class="btn btn-whatsapp btn-sm" onclick="sendDirectParentWhatsApp('${escapeHtml(phone)}', '${escapeHtml(s.name)}', '${escapeHtml(classDisplay)}')" style="display:inline-flex; align-items:center; gap:5px; padding:6px 12px; font-weight:700;">
-                <span>💬</span> WhatsApp
-              </button>
             </div>
           </td>
         `;
@@ -6756,34 +6636,6 @@
 
       showToast(`Opening phone dialer for ${phone}... 📞`, 'info');
       window.location.href = `tel:${phone}`;
-    }
-
-    function triggerModalParentWhatsApp() {
-      if (!currentCallSession.student) return;
-      const s = currentCallSession.student;
-      const phone = s.parentPhone || '9876543210';
-      const secLabel = normalizeSection(s.section);
-      sendDirectParentWhatsApp(phone, s.name, `${s.studentClass} - ${secLabel}`);
-    }
-
-    function sendCallSummaryWhatsAppToParent() {
-      if (!currentCallSession.student) return;
-      const s = currentCallSession.student;
-      const secLabel = normalizeSection(s.section);
-      const phone = s.parentPhone || '9876543210';
-      const cleanPhone = phone.replace(/[^0-9]/g, '');
-      const finalPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
-      const remarks = document.getElementById('callRemarksInput').value.trim() || 'Parent telephonic discussion regarding student performance and regular study routine.';
-      const outcome = document.getElementById('callOutcomeSelect').value || 'Connected';
-      const duration = document.getElementById('callDurationInput').value.trim() || '2 mins';
-      const teacherSession = getStoredData(DB_KEYS.TEACHER_SESSION, null);
-      const teacherName = teacherSession?.name || 'Mrs. Sunita Sharma';
-
-      const text = `*Sanskar Valley International School - Parent Communication*\n\nDear Parent of *${s.name}* (${s.studentClass} - ${secLabel}),\n\nThank you for discussing your child's academic progress with faculty.\n\n*Call Summary:*\n• Status: ${outcome}\n• Duration: ${duration}\n• Discussion Remarks: ${remarks}\n• Faculty: ${teacherName}\n\nWarm regards,\n*Sanskar Valley International School*`;
-
-      const url = `https://api.whatsapp.com/send?phone=${finalPhone}&text=${encodeURIComponent(text)}`;
-      window.open(url, '_blank');
-      showToast(`Opening WhatsApp with discussion summary for parent (${phone})... 📲`, 'success');
     }
 
     function toggleCallTimer() {
@@ -6862,7 +6714,7 @@
         return;
       }
 
-      const teacherSession = getStoredData(DB_KEYS.TEACHER_SESSION, null);
+      const teacherSession = getTeacherSession();
       const teacherId = teacherSession?.id || 'TCH-101';
       const teacherName = teacherSession?.name || 'Mrs. Sunita Sharma';
 
@@ -6916,7 +6768,7 @@
       const tbody = document.getElementById('teacherCallHistoryTableBody');
       if (!tbody) return;
 
-      const teacherSession = getStoredData(DB_KEYS.TEACHER_SESSION, null);
+      const teacherSession = getTeacherSession();
       const allLogs = getStoredData(DB_KEYS.CALL_LOGS, DEFAULT_CALL_LOGS);
 
       const teacherLogs = teacherSession ? allLogs.filter(l => l.teacherId === teacherSession.id) : allLogs;
@@ -6946,22 +6798,6 @@
         `;
         tbody.appendChild(tr);
       });
-    }
-
-    // ==========================================================================
-    // DIRECT PARENT WHATSAPP MESSAGING (ONE-CLICK CHAT WITH PARENTS)
-    // ==========================================================================
-    function sendDirectParentWhatsApp(phone, studentName, studentClass) {
-      if (!phone) {
-        showToast('No parent phone number provided!', 'error');
-        return;
-      }
-      const clean = phone.replace(/[^0-9]/g, '');
-      const finalPhone = clean.length === 10 ? '91' + clean : clean;
-      const text = `*Sanskar Valley International School*\n\nNamaste,\nRegarding student *${studentName}* (${studentClass}):\nPlease check the school app portal for today's homework assignments, lesson plans, and attendance.\n\nWarm regards,\n*Sanskar Valley International School*`;
-      const url = `https://api.whatsapp.com/send?phone=${finalPhone}&text=${encodeURIComponent(text)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-      showToast(`Opening WhatsApp chat for ${studentName}'s parent (${phone})... 💬📲`, 'success');
     }
 
     // ==========================================================================
@@ -7702,9 +7538,6 @@
       if (tab === 'manage-students') {
         renderMgmtStudentRoster();
       }
-      if (tab === 'wa-groups') {
-        renderMgmtWaGroups();
-      }
       if (tab === 'school-logo') {
         renderMgmtLogoPreview();
       }
@@ -7766,7 +7599,6 @@
       renderMgmtSyllabusAudit();
       renderMgmtTeacherList(teachers);
       renderMgmtStudentRoster();
-      renderMgmtWaGroups();
       renderMgmtBookIndexAudit();
       renderMgmtAttendanceAudit();
       renderSchoolLogoEverywhere();
@@ -8537,72 +8369,6 @@
     }
 
     // ==========================================================================
-    // MANAGEMENT WHATSAPP CLASS GROUPS DIRECTORY (CLASS + SECTION)
-    // ==========================================================================
-    function renderMgmtWaGroups() {
-      const tbody = document.getElementById('mgmtWaGroupsTableBody');
-      if (!tbody) return;
-
-      const waGroups = getStoredData(DB_KEYS.WA_GROUPS, DEFAULT_WA_GROUPS);
-      tbody.innerHTML = '';
-
-      ALL_CLASSES.forEach(cls => {
-        ALL_SECTIONS.forEach(sec => {
-          const csKey = makeClassSectionKey(cls, sec);
-          const url = waGroups[csKey] || (sec === 'Section A' ? (waGroups[cls] || '') : '');
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td><strong>${escapeHtml(cls)} - ${escapeHtml(sec)}</strong></td>
-            <td style="max-width:320px; word-break:break-all;">
-              ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:#059669; font-weight:600; font-size:0.86rem;">${escapeHtml(url)}</a>` : `<span style="color:#94a3b8; font-style:italic;">No link configured</span>`}
-            </td>
-            <td>
-              ${url ? `
-                <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; font-size:0.8rem;">
-                  <span>📲</span> <span>Test Open</span>
-                </a>
-              ` : `<span style="color:#94a3b8; font-size:0.8rem;">Not active</span>`}
-            </td>
-            <td>
-              <button class="btn btn-secondary btn-sm" onclick="prefillMgmtWaGroup('${escapeHtml(cls)}', '${escapeHtml(sec)}', '${escapeHtml(url)}')" style="padding:4px 10px; font-size:0.8rem;">
-                ✏️ Edit Link
-              </button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-      });
-    }
-
-    function prefillMgmtWaGroup(cls, sec, url) {
-      const classSelect = document.getElementById('mgmtWaGroupClass');
-      const secSelect = document.getElementById('mgmtWaGroupSection');
-      const urlInput = document.getElementById('mgmtWaGroupUrl');
-      if (classSelect) classSelect.value = cls;
-      if (secSelect) secSelect.value = normalizeSection(sec);
-      if (urlInput) {
-        urlInput.value = url || '';
-        urlInput.focus();
-      }
-      showToast(`Editing WhatsApp group for ${cls} - ${normalizeSection(sec)}`, 'info');
-    }
-
-    function handleMgmtSaveWaGroup(e) {
-      e.preventDefault();
-      const cls = document.getElementById('mgmtWaGroupClass').value;
-      const sec = normalizeSection(document.getElementById('mgmtWaGroupSection') ? document.getElementById('mgmtWaGroupSection').value : 'Section A');
-      const url = document.getElementById('mgmtWaGroupUrl').value.trim();
-
-      const waGroups = getStoredData(DB_KEYS.WA_GROUPS, DEFAULT_WA_GROUPS);
-      const csKey = makeClassSectionKey(cls, sec);
-      waGroups[csKey] = url;
-      setStoredData(DB_KEYS.WA_GROUPS, waGroups);
-      showToast(`WhatsApp invite link for ${cls} - ${sec} updated! 💬✅`, 'success');
-      document.getElementById('mgmtWaGroupUrl').value = '';
-      renderMgmtWaGroups();
-    }
-
-    // ==========================================================================
     // MANAGEMENT SYLLABUS AUDIT & OVERDUE WARNING ENGINE
     // ==========================================================================
     function renderMgmtSyllabusAudit() {
@@ -8680,7 +8446,7 @@
                   ${teacherSummaryText}
                 </p>
                 <div style="font-size: 0.82rem; color: #991b1b; font-weight: 700;">
-                  📌 Management Directive: Review faculty syllabus targets below and send immediate WhatsApp alerts to concerned teachers.
+                  📌 Management Directive: Review incomplete faculty syllabus targets below in Tab 5.
                 </div>
               </div>
             </div>
@@ -8702,7 +8468,7 @@
                   Management Audit: Incomplete Syllabus Detected (${overdueChapters.length} Chapters Overdue)
                 </h4>
                 <p style="font-size: 0.88rem; color: #7f1d1d; line-height: 1.5; margin: 0;">
-                  Teachers have not completed the required chapters for <strong>November 2026</strong>. Click "📱 WhatsApp Alert" in the matrix below to instantly issue an official directive.
+                  Teachers have not completed the required chapters for <strong>November 2026</strong>. Review the overdue chapters in the matrix below.
                 </p>
               </div>
             </div>
@@ -8749,7 +8515,7 @@
 
         const groups = Object.values(groupMap);
         if (groups.length === 0) {
-          matrixTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#94a3b8; padding:22px;">No syllabus records match filter selection.</td></tr>`;
+          matrixTbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:22px;">No syllabus records match filter selection.</td></tr>`;
         } else {
           groups.forEach(g => {
             const total = g.chapters.length;
@@ -8800,15 +8566,6 @@
                   <span class="badge badge-success">🟢 Compliant</span>
                 ` : `
                   <span class="badge badge-danger">⚠️ Action Needed</span>
-                `}
-              </td>
-              <td>
-                ${incompleteCount > 0 ? `
-                  <button type="button" class="btn btn-whatsapp btn-sm" onclick="sendMgmtSyllabusWarningWhatsApp('${escapeHtml(g.teacherName)}', '${escapeHtml(g.subject)}', '${escapeHtml(g.targetClass)} - ${escapeHtml(g.section)}', '${escapeHtml(g.month)}', ${incompleteCount}, '${escapeHtml(incompleteChapterNames)}')" title="Send official incomplete syllabus notice to teacher via WhatsApp" style="white-space:nowrap;">
-                    <span>📱</span> WhatsApp Alert
-                  </button>
-                ` : `
-                  <span style="color:#059669; font-weight:700; font-size:0.82rem;">✅ Verified</span>
                 `}
               </td>
             `;
@@ -8881,14 +8638,6 @@
           });
         }
       }
-    }
-
-    function sendMgmtSyllabusWarningWhatsApp(teacherName, teacherSubject, targetClass, month, incompleteCount, incompleteChaptersText) {
-      const msg = `*Sanskar Valley International School - Academic Directorate*\n\n*URGENT SYLLABUS AUDIT DIRECTIVE*\nTo: *${teacherName}* (${teacherSubject})\nClass: *${targetClass}*\nAcademic Target Month: *${month}*\n\nOur institutional syllabus audit indicates that *${incompleteCount} Chapter(s)* are currently *INCOMPLETE / OVERDUE*:\n👉 ${incompleteChaptersText}\n\nPlease take immediate remedial steps to complete this curriculum target and update the syllabus portal promptly.\n\n- Academic Principal & Management`;
-
-      const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-      showToast(`Opening WhatsApp with syllabus directive for ${teacherName}... 📱⚠️`, 'success');
     }
 
     function renderMgmtFacultyMatrix(teachers, homework, plans, callLogs) {
@@ -9104,9 +8853,6 @@
               ` : ''}
             </div>
             <div style="display:flex; gap:8px; align-items:center;">
-              <button class="btn-whatsapp btn-sm" onclick="openWhatsAppModal('${hw.id}')" title="Forward homework to Class WhatsApp Group">
-                <span>📲</span> <span>Forward to WhatsApp</span>
-              </button>
               <button class="btn btn-danger btn-sm" onclick="deleteHomework('${hw.id}')" title="Delete this homework">
                 🗑️ Delete
               </button>
@@ -9335,8 +9081,8 @@
                 <button class="btn btn-secondary btn-sm" onclick="openTeacherRecordModal('${escapeHtml(t.id)}')" title="View complete work history of this teacher" style="padding:4px 8px; font-size:0.8rem;">
                   📋 Record
                 </button>
-                <button class="btn btn-secondary btn-sm" onclick="openEditTeacherClassesModal('${escapeHtml(t.id)}')" title="Change Class & Section access for this teacher" style="padding:4px 8px; font-size:0.8rem;">
-                  ✏️ Edit Classes
+                <button class="btn btn-secondary btn-sm" onclick="openEditTeacherClassesModal('${escapeHtml(t.id)}')" title="Edit Teacher Name, Subject, Password & Allotted Classes" style="padding:4px 8px; font-size:0.8rem;">
+                  ✏️ Edit Teacher
                 </button>
                 <button class="btn btn-danger btn-sm" onclick="deleteTeacher('${escapeHtml(t.id)}')" title="Remove teacher access from today (previous records stay saved)" style="padding:4px 8px; font-size:0.8rem;">
                   🗑️ Delete
@@ -9425,6 +9171,7 @@
               </div>
               <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">
                 📅 Assigned: ${escapeHtml(formatReadableDate(h.assignedDate))}
+                ${h.teacherName && h.teacherName !== teacher.name ? ` • 👤 Recorded as: ${escapeHtml(h.teacherName)}` : ''}
                 ${h.pdfName ? ` • 📎 ${escapeHtml(h.pdfName)}` : ''}
                 ${h.photoName ? ` • 🖼️ ${escapeHtml(h.photoName)}` : ''}
               </div>
@@ -9550,9 +9297,17 @@
       }
 
       editingTeacherIdForClasses = teacherId;
-      document.getElementById('mgmtEditClassesTeacherTag').innerText = `ID: ${teacher.id} • ${teacher.subject}`;
-      document.getElementById('mgmtEditClassesTeacherName').innerText = teacher.name;
-      document.getElementById('mgmtEditClassesTeacherDept').innerText = `Teacher ID: ${teacher.id} • Department / Subject: ${teacher.subject}`;
+      const tagEl = document.getElementById('mgmtEditClassesTeacherTag');
+      if (tagEl) tagEl.innerText = `Editing ID: ${teacher.id} • ${teacher.name}`;
+      const deptEl = document.getElementById('mgmtEditClassesTeacherDept');
+      if (deptEl) deptEl.innerText = `Teacher ID: ${teacher.id} (Permanent Record ID)`;
+
+      const nameInput = document.getElementById('mgmtEditTeacherNameInput');
+      const subjectInput = document.getElementById('mgmtEditTeacherSubjectInput');
+      const passInput = document.getElementById('mgmtEditTeacherPasswordInput');
+      if (nameInput) nameInput.value = teacher.name || '';
+      if (subjectInput) subjectInput.value = teacher.subject || '';
+      if (passInput) passInput.value = teacher.password || '';
 
       const currentlyAssigned = expandTeacherClassSections(teacher);
       const grid = document.getElementById('mgmtEditModalCheckboxGrid');
@@ -9579,12 +9334,36 @@
     function saveEditedTeacherClasses() {
       if (!editingTeacherIdForClasses) return;
 
+      const nameInput = document.getElementById('mgmtEditTeacherNameInput');
+      const subjectInput = document.getElementById('mgmtEditTeacherSubjectInput');
+      const passInput = document.getElementById('mgmtEditTeacherPasswordInput');
+
+      const newName = nameInput ? nameInput.value.trim() : '';
+      const newSubject = subjectInput ? subjectInput.value.trim() : '';
+      const newPassword = passInput ? passInput.value.trim() : '';
+
+      if (!newName) {
+        showToast('Please enter Teacher Full Name!', 'error');
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      if (!newSubject) {
+        showToast('Please enter Subject / Department!', 'error');
+        if (subjectInput) subjectInput.focus();
+        return;
+      }
+      if (!newPassword) {
+        showToast('Please enter Login Password!', 'error');
+        if (passInput) passInput.focus();
+        return;
+      }
+
       const checkedCheckboxes = document.querySelectorAll('input[name="mEditClassSecCheckbox"]:checked');
       let newAssignedSections = Array.from(checkedCheckboxes).map(cb => cb.value);
 
       if (newAssignedSections.length === 0) {
-        if (!confirm("No Class-Sections selected. Grant access to ALL Classes & Sections?")) return;
-        newAssignedSections = [...ALL_CLASS_SECTIONS];
+        showToast('Please select at least 1 Class-Section for this teacher!', 'error');
+        return;
       }
 
       const newAssignedClasses = ALL_CLASSES.filter(cls =>
@@ -9595,33 +9374,75 @@
       const teacher = teachers.find(t => t.id === editingTeacherIdForClasses);
       if (!teacher) return;
 
+      // Update teacher profile & classes ONLY — all previous homework, plans, syllabus, calls & attendance records stay untouched
+      teacher.name = newName;
+      teacher.subject = newSubject;
+      teacher.password = newPassword;
       teacher.assignedClassSections = newAssignedSections;
       teacher.assignedClasses = newAssignedClasses;
       setStoredData(DB_KEYS.TEACHERS, teachers);
 
-      const activeSession = getStoredData(DB_KEYS.TEACHER_SESSION, null);
-      if (activeSession && activeSession.id === editingTeacherIdForClasses) {
-        activeSession.assignedClassSections = newAssignedSections;
-        activeSession.assignedClasses = newAssignedClasses;
-        setStoredData(DB_KEYS.TEACHER_SESSION, activeSession);
-        renderTeacherSection();
+      // Update local active teacher session if this teacher is logged in on this device
+      const rawSession = localStorage.getItem(DB_KEYS.TEACHER_SESSION);
+      if (rawSession) {
+        try {
+          const activeSession = JSON.parse(rawSession);
+          if (activeSession && activeSession.id === editingTeacherIdForClasses) {
+            activeSession.name = newName;
+            activeSession.subject = newSubject;
+            activeSession.password = newPassword;
+            activeSession.assignedClassSections = newAssignedSections;
+            activeSession.assignedClasses = newAssignedClasses;
+            localStorage.setItem(DB_KEYS.TEACHER_SESSION, JSON.stringify(activeSession));
+          }
+        } catch (e) {}
       }
 
-      showToast(`Class & Section access updated for ${teacher.name}! 🔐✨`, 'success');
+      showToast(`Teacher "${newName}" details & ${newAssignedSections.length} Class-Section(s) updated! Previous records remain saved. ✅`, 'success');
       closeEditClassesModal();
       refreshManagementData();
     }
+
+    let pendingDeleteTeacherId = null;
 
     function deleteTeacher(id) {
       const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
       const target = teachers.find(t => t.id === id);
       if (!target) return;
 
-      const todayStr = getFormattedDate(0);
-      if (!confirm(`Delete / Deactivate teacher "${target.name}" (${target.id})?\n\n• Aaj (${formatReadableDate(todayStr)}) ke baad yeh teacher login ya kaam nahi kar payega.\n• Unka ab tak ka poora record (Homework, Lesson Plans, Syllabus, Calls, Attendance) hamesha ke liye SAVE rahega.`)) {
+      pendingDeleteTeacherId = id;
+      const subEl = document.getElementById('mgmtDelTeacherSub');
+      const nameBox = document.getElementById('mgmtDelTeacherNameBox');
+      if (subEl) subEl.innerText = `Teacher ID: ${target.id} • ${target.subject}`;
+      if (nameBox) nameBox.innerText = `👨‍🏫 ${target.name} (${target.id}) — Remove access from today (${formatReadableDate(getFormattedDate(0))})?`;
+
+      const modal = document.getElementById('mgmtDeleteTeacherConfirmModal');
+      if (modal) modal.classList.add('active');
+    }
+
+    function closeDeleteTeacherModal() {
+      pendingDeleteTeacherId = null;
+      const modal = document.getElementById('mgmtDeleteTeacherConfirmModal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function handleDeleteTeacherModalBackdrop(e) {
+      if (e.target.id === 'mgmtDeleteTeacherConfirmModal') {
+        closeDeleteTeacherModal();
+      }
+    }
+
+    function confirmDeleteTeacherAction() {
+      if (!pendingDeleteTeacherId) return;
+      const id = pendingDeleteTeacherId;
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
+      const target = teachers.find(t => t.id === id);
+      if (!target) {
+        closeDeleteTeacherModal();
         return;
       }
 
+      const todayStr = getFormattedDate(0);
       target.status = 'deleted';
       target.deletedAt = todayStr;
       setStoredData(DB_KEYS.TEACHERS, teachers);
@@ -9637,6 +9458,7 @@
         } catch (e) {}
       }
 
+      closeDeleteTeacherModal();
       showToast(`${target.name} removed! Access blocked from today; all previous records are safely preserved. 🗄️✅`, 'success');
       refreshManagementData();
     }
@@ -9663,146 +9485,26 @@
     }
 
     // ==========================================================================
-    // WHATSAPP CLASS GROUP BROADCAST ENGINE (CLASS + SECTION)
+    // HOMEWORK CLIPBOARD COPY HELPERS
     // ==========================================================================
-    let currentWaHw = null;
-    let currentWaMessageText = '';
-    let currentWaTargetGroupUrl = '';
-
-    function generateWhatsAppHomeworkMessage(hw) {
+    function formatHomeworkCopyText(hw) {
       const secLabel = normalizeSection(hw.section);
-      let msg = `*Class:* ${hw.hwClass} - ${secLabel}\n`;
-      msg += `*Subject:* ${hw.subject}\n`;
-      msg += `*Topic:* ${hw.title}\n`;
+      let msg = `Class: ${hw.hwClass} - ${secLabel}\n`;
+      msg += `Subject: ${hw.subject}\n`;
+      msg += `Topic: ${hw.title}\n`;
       if (hw.assignedDate) {
-        msg += `*Date:* ${formatReadableDate(hw.assignedDate)}\n`;
+        msg += `Date: ${formatReadableDate(hw.assignedDate)}\n`;
       }
       if (hw.dueDate) {
-        msg += `*Due Date:* ${formatReadableDate(hw.dueDate)}\n`;
+        msg += `Due Date: ${formatReadableDate(hw.dueDate)}\n`;
       }
       if (hw.textInstructions && hw.textInstructions.trim()) {
-        msg += `\n*Homework:*\n${hw.textInstructions.trim()}\n`;
+        msg += `\nHomework:\n${hw.textInstructions.trim()}\n`;
       }
       if (hw.pdfName) {
-        msg += `\n*Attachment:* ${hw.pdfName}\n`;
+        msg += `\nAttachment: ${hw.pdfName}\n`;
       }
       return msg.trim();
-    }
-
-    function openWhatsAppModal(hwId, autoPrompt = false) {
-      const allHw = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
-      const hw = allHw.find(h => h.id === hwId);
-      if (!hw) {
-        showToast('Homework not found!', 'error');
-        return;
-      }
-
-      currentWaHw = hw;
-      currentWaMessageText = generateWhatsAppHomeworkMessage(hw);
-
-      const secLabel = normalizeSection(hw.section);
-      const csKey = makeClassSectionKey(hw.hwClass, secLabel);
-      const waGroups = getStoredData(DB_KEYS.WA_GROUPS, DEFAULT_WA_GROUPS);
-      currentWaTargetGroupUrl = waGroups[csKey] || waGroups[hw.hwClass] || '';
-
-      document.getElementById('waModalClassTag').innerText = `${hw.hwClass} - ${secLabel} • ${hw.subject} • Due: ${hw.dueDate}`;
-      document.getElementById('waPreviewBubble').innerText = currentWaMessageText;
-
-      const directRow = document.getElementById('waGroupDirectRow');
-      if (currentWaTargetGroupUrl && currentWaTargetGroupUrl.trim().length > 0) {
-        directRow.style.display = 'flex';
-        document.getElementById('waGroupLinkName').innerText = currentWaTargetGroupUrl;
-      } else {
-        directRow.style.display = 'none';
-      }
-
-      document.getElementById('waCopyBtnText').innerText = 'Copy Message';
-      document.getElementById('waModal').classList.add('active');
-
-      if (autoPrompt) {
-        showToast(`Ready to share ${hw.hwClass} - ${secLabel} homework to WhatsApp!`, 'info');
-      }
-    }
-
-    function closeWaModal() {
-      document.getElementById('waModal').classList.remove('active');
-    }
-
-    function handleWaModalBackdrop(e) {
-      if (e.target.id === 'waModal') {
-        closeWaModal();
-      }
-    }
-
-    async function executeWaShare() {
-      if (!currentWaMessageText || !currentWaHw) return;
-
-      const encodedText = encodeURIComponent(currentWaMessageText);
-      const universalWaUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
-
-      if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        try {
-          const shareData = {
-            title: `${currentWaHw.subject} - ${currentWaHw.title}`,
-            text: currentWaMessageText
-          };
-
-          if (currentWaHw.photoUrl && currentWaHw.photoUrl.startsWith('data:image')) {
-            try {
-              const res = await fetch(currentWaHw.photoUrl);
-              const blob = await res.blob();
-              const ext = blob.type.split('/')[1] || 'jpg';
-              const file = new File([blob], `homework_${currentWaHw.hwClass.replace(/\s+/g, '_')}.${ext}`, { type: blob.type });
-              if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                shareData.files = [file];
-              }
-            } catch (fe) {
-              console.log('File attach fallback', fe);
-            }
-          } else if (currentWaHw.pdfUrl && currentWaHw.pdfUrl.startsWith('data:application/pdf')) {
-            try {
-              const res = await fetch(currentWaHw.pdfUrl);
-              const blob = await res.blob();
-              const file = new File([blob], currentWaHw.pdfName || 'homework_worksheet.pdf', { type: 'application/pdf' });
-              if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                shareData.files = [file];
-              }
-            } catch (fe) {
-              console.log('PDF attach fallback', fe);
-            }
-          }
-
-          await navigator.share(shareData);
-          showToast('Shared to WhatsApp successfully! 🚀', 'success');
-          return;
-        } catch (err) {
-          if (err.name === 'AbortError') {
-            return;
-          }
-        }
-      }
-
-      window.open(universalWaUrl, '_blank', 'noopener,noreferrer');
-      showToast('Opening WhatsApp... 📲', 'success');
-    }
-
-    function copyWaText() {
-      if (!currentWaMessageText) return;
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(currentWaMessageText).then(() => {
-          document.getElementById('waCopyBtnText').innerText = '✅ Copied!';
-          showToast('Message copied to clipboard! You can paste in WhatsApp group.', 'success');
-          setTimeout(() => {
-            const btn = document.getElementById('waCopyBtnText');
-            if (btn) btn.innerText = 'Copy Message';
-          }, 3000);
-        }).catch(() => {
-          fallbackCopyText(currentWaMessageText);
-        });
-      } else {
-        fallbackCopyText(currentWaMessageText);
-      }
     }
 
     function fallbackCopyText(text) {
@@ -9814,83 +9516,11 @@
       textarea.select();
       try {
         document.execCommand('copy');
-        document.getElementById('waCopyBtnText').innerText = '✅ Copied!';
-        showToast('Message copied to clipboard!', 'success');
+        showToast('Assignment copied to clipboard! 📋', 'success');
       } catch (e) {
-        showToast('Please select and copy text from preview.', 'info');
+        showToast('Could not copy text automatically.', 'info');
       }
       document.body.removeChild(textarea);
-    }
-
-    function openClassGroupDirect() {
-      if (!currentWaTargetGroupUrl) return;
-
-      copyWaText();
-
-      window.open(currentWaTargetGroupUrl, '_blank', 'noopener,noreferrer');
-      showToast('Opened Class Group! Message copied to clipboard, just paste & send! 📋✨', 'success');
-    }
-
-    // WhatsApp Group Directory Management (Legacy safe guard)
-    function renderTeacherWaGroupSettings() {
-      const tbody = document.getElementById('waGroupTableBody');
-      if (!tbody) return;
-
-      const groups = getStoredData(DB_KEYS.WA_GROUPS, DEFAULT_WA_GROUPS);
-      tbody.innerHTML = '';
-
-      ALL_CLASSES.forEach((className, i) => {
-        const currentLink = groups[className] || '';
-        const isLinked = Boolean(currentLink && currentLink.trim().length > 0);
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${className}</strong></td>
-          <td>
-            <input type="url" id="waLinkInput_${i}" class="form-input" 
-                   value="${escapeHtml(currentLink)}" 
-                   placeholder="https://chat.whatsapp.com/..." 
-                   style="padding: 7px 12px; font-size: 0.85rem; width: 100%;">
-          </td>
-          <td>
-            <span class="badge ${isLinked ? 'badge-success' : 'badge-gold'}">
-              ${isLinked ? '🟢 Connected' : '⚪ Not Set'}
-            </span>
-          </td>
-          <td>
-            <div style="display: flex; gap: 6px;">
-              <button class="btn btn-primary btn-sm" onclick="saveWaGroupLink('${className}', ${i})">
-                💾 Save Link
-              </button>
-              ${isLinked ? `
-                <button class="btn btn-whatsapp btn-sm" onclick="testWaGroupLink('${escapeHtml(currentLink)}')">
-                  🚀 Open
-                </button>
-              ` : ''}
-            </div>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function saveWaGroupLink(className, classIdx) {
-      const input = document.getElementById(`waLinkInput_${classIdx}`);
-      if (!input) return;
-
-      const val = input.value.trim();
-      const groups = getStoredData(DB_KEYS.WA_GROUPS, DEFAULT_WA_GROUPS);
-      groups[className] = val;
-      setStoredData(DB_KEYS.WA_GROUPS, groups);
-
-      showToast(`WhatsApp Group link for ${className} saved!`, 'success');
-      renderTeacherWaGroupSettings();
-      renderMgmtWaGroups();
-    }
-
-    function testWaGroupLink(url) {
-      if (!url) return;
-      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     function populateClassDropdowns() {
@@ -9900,7 +9530,6 @@
         document.getElementById('studClassSelect'),
         document.getElementById('mgmtStudClass'),
         document.getElementById('mgmtStudentClassFilter'),
-        document.getElementById('mgmtWaGroupClass'),
         document.getElementById('mgmtBookIdxClassFilter'),
         document.getElementById('mgmtAttRegClass')
       ];
@@ -9930,7 +9559,6 @@
       const globalSectionDirect = [
         document.getElementById('studSectionSelect'),
         document.getElementById('mgmtStudSection'),
-        document.getElementById('mgmtWaGroupSection'),
         document.getElementById('mgmtAttRegSection')
       ];
       globalSectionDirect.forEach(select => {
