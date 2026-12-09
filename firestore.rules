@@ -224,15 +224,56 @@ service cloud.firestore {
         isOptStr(data, 'remarks', 3000);
     }
 
+    function isValidParentTeacherNote(data) {
+      return data.keys().hasAll([
+          'id', 'schoolId', 'studentId', 'studentName', 'studentClass', 'section',
+          'teacherId', 'teacherName', 'initiatedBy', 'category', 'priority',
+          'subjectTitle', 'message', 'status', 'unreadForParent', 'unreadForTeacher',
+          'createdDate', 'updatedAt', 'replies'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'schoolId', 'studentId', 'studentName', 'studentRoll', 'studentClass', 'section',
+          'parentName', 'parentPhone', 'teacherId', 'teacherName', 'initiatedBy',
+          'category', 'priority', 'subjectTitle', 'message', 'status',
+          'unreadForParent', 'unreadForTeacher', 'createdDate', 'createdAt', 'updatedAt', 'replies'
+        ]) &&
+        isValidId(data.id) &&
+        isValidSchool(data) &&
+        isReqStr(data, 'studentId', 1, 128) &&
+        isReqStr(data, 'studentName', 1, 120) &&
+        isOptStr(data, 'studentRoll', 40) &&
+        isReqStr(data, 'studentClass', 1, 30) &&
+        isValidSection(data.section) &&
+        isOptStr(data, 'parentName', 120) &&
+        isOptStr(data, 'parentPhone', 20) &&
+        isReqStr(data, 'teacherId', 1, 128) &&
+        isReqStr(data, 'teacherName', 1, 120) &&
+        data.initiatedBy in ['teacher', 'parent'] &&
+        isReqStr(data, 'category', 1, 80) &&
+        data.priority in ['Urgent', 'General', 'Good'] &&
+        isReqStr(data, 'subjectTitle', 1, 200) &&
+        isReqStr(data, 'message', 1, 3000) &&
+        data.status in ['Open', 'Replied', 'Resolved'] &&
+        data.unreadForParent is bool &&
+        data.unreadForTeacher is bool &&
+        isReqStr(data, 'createdDate', 8, 20) &&
+        isOptStr(data, 'createdAt', 80) &&
+        isReqStr(data, 'updatedAt', 1, 80) &&
+        (data.replies is list) &&
+        data.replies.size() <= 30 &&
+        (data.replies.size() == 0 || data.replies[0] is map);
+    }
+
     function isValidSchoolConfig(data) {
       return data.keys().hasAll(['configKey', 'schoolId']) &&
-        data.keys().hasOnly(['configKey', 'schoolId', 'subjects', 'waGroups', 'logoUrl', 'logoFileId', 'initialized', 'updatedAt']) &&
+        data.keys().hasOnly(['configKey', 'schoolId', 'subjects', 'waGroups', 'logoUrl', 'logoFileId', 'mgmtPassHash', 'initialized', 'updatedAt']) &&
         isReqStr(data, 'configKey', 1, 64) &&
         isValidSchool(data) &&
         (!('subjects' in data) || (data.subjects is list && data.subjects.size() <= 100 && (data.subjects.size() == 0 || data.subjects[0] is string))) &&
         (!('waGroups' in data) || (data.waGroups is map && data.waGroups.size() <= 100)) &&
         isOptStr(data, 'logoUrl', 700000) &&
         isOptStr(data, 'logoFileId', 128) &&
+        isOptStr(data, 'mgmtPassHash', 128) &&
         (!('initialized' in data) || data.initialized is bool) &&
         isOptStr(data, 'updatedAt', 60);
     }
@@ -267,7 +308,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // COLLECTION MATCH BLOCKS (Query-Provable schoolId Scoping)
+    // COLLECTION MATCH BLOCKS (Query-Provable schoolId Scoping + Strict Schema)
     // =========================================================================
     match /test/{docId} {
       allow get: if isValidId(docId);
@@ -331,7 +372,12 @@ service cloud.firestore {
       allow get: if isValidId(attKey);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(attKey) && isValidAttendanceDay(incoming());
-      allow update: if isValidId(attKey) && isValidAttendanceDay(incoming()) && incoming().key == existing().key && preservesSchoolId();
+      allow update: if isValidId(attKey) && isValidAttendanceDay(incoming()) &&
+        incoming().key == existing().key &&
+        incoming().date == existing().date &&
+        incoming().targetClass == existing().targetClass &&
+        incoming().section == existing().section &&
+        preservesSchoolId();
       allow delete: if isValidId(attKey) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
@@ -343,12 +389,20 @@ service cloud.firestore {
       allow delete: if isValidId(callId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
     }
 
+    match /parent_teacher_notes/{noteId} {
+      allow get: if isValidId(noteId);
+      allow list: if existing().schoolId == 'svis_main';
+      allow create: if isValidId(noteId) && isValidParentTeacherNote(incoming()) && incoming().id == noteId;
+      allow update: if isValidId(noteId) && isValidParentTeacherNote(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(noteId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
+    }
+
     match /school_config/{configId} {
       allow get: if isValidId(configId);
       allow list: if existing().schoolId == 'svis_main';
       allow create: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == configId;
       allow update: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == existing().configKey && preservesSchoolId();
-      allow delete: if isValidId(configId) && (isAdmin() || !('schoolId' in existing()) || existing().schoolId == 'svis_main');
+      allow delete: if isValidId(configId) && isAdmin();
     }
 
     match /cloud_files/{fileId} {

@@ -174,6 +174,7 @@
         "waGroups": { "type": "object" },
         "logoUrl": { "type": "string", "maxLength": 700000 },
         "logoFileId": { "type": "string", "maxLength": 128 },
+        "mgmtPassHash": { "type": "string", "maxLength": 128 },
         "initialized": { "type": "boolean" },
         "updatedAt": { "type": "string", "maxLength": 60 }
       },
@@ -207,6 +208,42 @@
         "data": { "type": "string", "minLength": 1, "maxLength": 480000 }
       },
       "required": ["id", "schoolId", "fileId", "index", "data"]
+    },
+    "ParentTeacherNote": {
+      "title": "ParentTeacherNote",
+      "description": "Two-way Teacher-Parent communication, complaint, remark, and appreciation thread monitored by Management.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentRoll": { "type": "string", "maxLength": 40 },
+        "studentClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "parentName": { "type": "string", "maxLength": 120 },
+        "parentPhone": { "type": "string", "maxLength": 20 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "initiatedBy": { "type": "string", "enum": ["teacher", "parent"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "priority": { "type": "string", "enum": ["Urgent", "General", "Good"] },
+        "subjectTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["Open", "Replied", "Resolved"] },
+        "unreadForParent": { "type": "boolean" },
+        "unreadForTeacher": { "type": "boolean" },
+        "createdDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "createdAt": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "maxLength": 80 },
+        "replies": { "type": "array" }
+      },
+      "required": [
+        "id", "schoolId", "studentId", "studentName", "studentClass", "section",
+        "teacherId", "teacherName", "initiatedBy", "category", "priority",
+        "subjectTitle", "message", "status", "unreadForParent", "unreadForTeacher",
+        "createdDate", "updatedAt", "replies"
+      ]
     }
   },
   "firestore": {
@@ -253,6 +290,10 @@
     "/cloud_file_chunks/{chunkId}": {
       "schema": { "$ref": "#/entities/CloudFileChunk" },
       "description": "Chunked payload documents for cloud-hosted files"
+    },
+    "/parent_teacher_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/ParentTeacherNote" },
+      "description": "Teacher-Parent communication notes, complaints, appreciation remarks, and replies monitored by Management"
     }
   }
 }

@@ -1698,6 +1698,149 @@
       width: 14px;
       height: 14px;
     }
+
+    /* Parent-Teacher Connect / Diary System */
+    .pt-alert-banner {
+      background: linear-gradient(135deg, #fff1f2 0%, #fef3c7 100%);
+      border: 2px solid #f43f5e;
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(244, 63, 94, 0.14);
+    }
+    .pt-alert-banner-teacher {
+      background: linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 100%);
+      border: 2px solid #0ea5e9;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.14);
+    }
+    .pt-unread-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+    }
+    .pt-cat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pt-cat-chip {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pt-cat-chip:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .pt-cat-chip.active {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(29, 78, 216, 0.25);
+    }
+    .pt-student-profile-box {
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border: 1.5px solid #93c5fd;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .pt-thread-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      transition: border-color 0.2s ease;
+    }
+    .pt-thread-card.pt-card-unread {
+      border: 2px solid #f43f5e;
+      background: #fffafb;
+    }
+    .pt-thread-card.pt-card-good {
+      border-left: 5px solid #10b981;
+    }
+    .pt-thread-card.pt-card-urgent {
+      border-left: 5px solid #ef4444;
+    }
+    .pt-thread-card.pt-card-general {
+      border-left: 5px solid #3b82f6;
+    }
+    .pt-replies-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1.5px dashed #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pt-bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      max-width: 92%;
+    }
+    .pt-bubble-teacher {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #064e3b;
+      align-self: flex-start;
+    }
+    .pt-bubble-parent {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      align-self: flex-end;
+    }
+    .pt-bubble-management {
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #4c1d95;
+      align-self: center;
+      width: 100%;
+      max-width: 100%;
+    }
+    .pt-reply-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .pt-reply-form textarea {
+      flex: 1;
+      min-width: 200px;
+      min-height: 44px;
+      resize: vertical;
+    }
   </style>
 </head>
 <body>
@@ -1824,6 +1967,48 @@
           <button type="button" class="btn btn-secondary btn-sm" onclick="closeDeleteTeacherModal()">Cancel</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteTeacherAction()">🗑️ Confirm Delete Teacher</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Management Change Password Modal -->
+  <div class="wa-modal-overlay" id="mgmtChangePassModal" onclick="handleChangeMgmtPassBackdrop(event)">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 460px;">
+      <div class="wa-modal-header" style="background: linear-gradient(135deg, #1e1b4b, #4338ca);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="background: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+            🔑
+          </div>
+          <div>
+            <h3 style="font-size: 1.12rem; font-weight: 800; line-height: 1.15; font-family: var(--font-heading); color: white;">Change Management Password</h3>
+            <span style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #e0e7ff;">Instantly syncs across all devices</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeChangeMgmtPassModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
+      </div>
+      <div style="padding: 20px;">
+        <form onsubmit="handleSaveNewMgmtPassword(event)">
+          <div class="form-group">
+            <label class="form-label" for="mgmtCurPassInput">Current Management Password *</label>
+            <input type="password" id="mgmtCurPassInput" class="form-input" placeholder="Enter current password" autocomplete="off" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mgmtNewPassInput">New Management Password *</label>
+            <input type="text" id="mgmtNewPassInput" class="form-input" placeholder="e.g. #SAM2027 (min 5 chars)" minlength="5" maxlength="50" autocomplete="off" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mgmtConfirmPassInput">Confirm New Password *</label>
+            <input type="text" id="mgmtConfirmPassInput" class="form-input" placeholder="Re-enter new password" minlength="5" maxlength="50" autocomplete="off" required>
+          </div>
+          <div id="mgmtChangePassErr" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:8px; padding:10px 12px; font-size:0.82rem; font-weight:600; margin-bottom:14px;"></div>
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px; font-size:0.8rem; color:#1e40af; margin-bottom:14px; line-height:1.45;">
+            🔒 Naya password save hote hi purana password sabhi phones se band ho jayega aur naya password turant active ho jayega.
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeChangeMgmtPassModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">💾 Update Password</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -1956,7 +2141,10 @@
           </div>
         </div>
 
-        <!-- 5 Systematic Navigation Cards: 1. Homework, 2. Lesson Planner, 3. Syllabus Tracker, 4. Book Index, 5. My Attendance -->
+        <!-- LIVE NOTIFICATION ALERT BANNER FOR UNREAD TEACHER NOTES / COMPLAINTS -->
+        <div id="studPtNoteAlertBanner" style="display: none;"></div>
+
+        <!-- 6 Systematic Navigation Cards: 1. Homework, 2. Lesson Planner, 3. Syllabus Tracker, 4. Book Index, 5. My Attendance, 6. Parent-Teacher Diary -->
         <div class="stack-nav-menu">
           <div class="stack-nav-header">
             <span class="stack-nav-title">
@@ -2018,6 +2206,17 @@
                 <div class="stack-nav-text">
                   <span class="stack-nav-name">5. My Attendance (मेरी उपस्थिति)</span>
                   <span class="stack-nav-desc">Today & monthly Present/Absent sheet</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+
+            <button class="stack-nav-btn" id="tabBtnStudPtConnect" onclick="switchStudentTab('pt-connect')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">💬</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">6. Teacher Notes &amp; Diary (शिक्षक संवाद)<span id="studPtUnreadBadge" class="pt-unread-pill" style="display:none;">0</span></span>
+                  <span class="stack-nav-desc">Complaints, remarks, fee notes &amp; parent replies</span>
                 </div>
               </div>
               <div class="stack-nav-indicator">Open →</div>
@@ -2192,6 +2391,71 @@
           </div>
         </div>
 
+        <!-- 6. STUDENT / PARENT TEACHER NOTES, COMPLAINTS & REPLY PANE -->
+        <div id="paneStudPtConnect" style="display:none;">
+          <div class="portal-action-bar" style="padding: 16px 18px; margin-bottom: 16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; width:100%;">
+              <div>
+                <h3 style="font-size: 1.25rem; font-family: var(--font-heading); color: #1e3a8a; margin: 0;">💬 Parent–Teacher Diary &amp; Complaints</h3>
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 2px;">
+                  Teacher remarks, notebook/homework alerts, fee reminders, appreciations &amp; direct parent replies.
+                </p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <select id="studPtStatusFilter" class="form-select" style="width:auto; padding:6px 12px; font-size:0.84rem;" onchange="renderStudentPtNotes()">
+                  <option value="all">All Messages</option>
+                  <option value="Open">Needs Parent Reply</option>
+                  <option value="Replied">Replied / Active</option>
+                  <option value="Resolved">Resolved</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" onclick="toggleParentNewNoteBox()">
+                  ✍️ Message Teacher
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Parent-Initiated Note / Query Form -->
+          <div id="parentNewNoteBox" class="glass-card" style="display:none; margin-bottom: 18px; border: 2px solid #93c5fd;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+              <h4 style="font-family: var(--font-heading); color: #1e3a8a; font-size: 1.05rem;">✍️ Send a Message / Query to Child's Teacher</h4>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="toggleParentNewNoteBox(false)">✕ Close</button>
+            </div>
+            <form onsubmit="handleParentSendNewNote(event)">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Select Teacher *</label>
+                  <select id="parentNewNoteTeacherSelect" class="form-select" required></select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Topic / Category *</label>
+                  <select id="parentNewNoteCategory" class="form-select" required>
+                    <option value="Parent Query / Request">💬 Parent Query / Request</option>
+                    <option value="Leave / Absence Note">🏥 Leave / Absence Note</option>
+                    <option value="PTM / Meeting Request">🤝 PTM / Meeting Request</option>
+                    <option value="Homework / Study Doubt">📚 Homework / Study Doubt</option>
+                    <option value="Parent Complaint / Feedback">⚠️ Complaint / Feedback</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:10px;">
+                <label class="form-label">Short Subject *</label>
+                <input type="text" id="parentNewNoteTitle" class="form-input" maxlength="200" placeholder="e.g. Request for leave tomorrow / Regarding homework copy" required>
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label class="form-label">Your Message (पेरेंट्स का संदेश) *</label>
+                <textarea id="parentNewNoteMsg" class="form-textarea" rows="3" maxlength="2500" placeholder="Write your message clearly for the teacher..." required></textarea>
+              </div>
+              <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleParentNewNoteBox(false)">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">📨 Send to Teacher &amp; Management</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="studPtNotesFeed"></div>
+        </div>
+
       </div>
 
       <!-- Footer for Student Portal -->
@@ -2278,7 +2542,10 @@
           </div>
         </div>
 
-        <!-- Teacher Navigation Menu (8 Systematic Cards: Clean Grid on Desktop, Stacked on Mobile) -->
+        <!-- LIVE NOTIFICATION BANNER FOR UNREAD PARENT REPLIES -->
+        <div id="teacherPtUnreadBanner" style="display: none;"></div>
+
+        <!-- Teacher Navigation Menu (9 Systematic Cards: Clean Grid on Desktop, Stacked on Mobile) -->
         <div class="stack-nav-menu">
           <div class="stack-nav-header">
             <span class="stack-nav-title">
@@ -2381,6 +2648,18 @@
                 <div class="stack-nav-text">
                   <span class="stack-nav-name">8. Attendance (उपस्थिति रजिस्टर)</span>
                   <span class="stack-nav-desc">Daily P/A/L & monthly Excel sheet</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+
+            <!-- Tab 9 -->
+            <button class="stack-nav-btn" onclick="switchTeacherSubTab('pt-connect')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">💬</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">9. Parent–Teacher Diary (शिकायत व संवाद)<span id="teacherPtUnreadBadge" class="pt-unread-pill" style="display:none;">0</span></span>
+                  <span class="stack-nav-desc">Send student complaints, notes &amp; view parent replies</span>
                 </div>
               </div>
               <div class="stack-nav-indicator">Open →</div>
@@ -3019,6 +3298,104 @@
           </div>
         </div>
 
+        <!-- TEACHER TAB 9: PARENT-TEACHER DIARY / COMPLAINT & COMMUNICATION HUB -->
+        <div id="teacher-pane-pt-connect" class="teacher-pane" style="display:none;">
+          <div class="glass-card" style="margin-bottom: 22px; border: 1.5px solid #93c5fd;">
+            <div style="margin-bottom: 14px;">
+              <h3 style="display:flex; align-items:center; gap:8px; font-size:1.22rem; font-family: var(--font-heading); color: #064e3b;">
+                <span>💬</span> Send Student Note / Complaint / Appreciation to Parents
+              </h3>
+              <p style="font-size: 0.85rem; color: #64748b; margin-top: 2px;">
+                Select student from your allotted classes — note appears instantly as a notification on the Student Portal &amp; Management Monitor.
+              </p>
+            </div>
+
+            <form onsubmit="handleTeacherSendPtNote(event)" style="background:#f8fafc; padding:18px; border-radius:var(--radius-md); border:1.5px solid #e2e8f0;">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:14px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Class *</label>
+                  <select id="ptClassSelect" class="form-select" onchange="syncTeacherSectionSelect('ptClassSelect', 'ptSectionSelect', populateTeacherPtStudentSelect)" required></select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Section *</label>
+                  <select id="ptSectionSelect" class="form-select" onchange="populateTeacherPtStudentSelect()" required></select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Select Student *</label>
+                  <select id="ptStudentSelect" class="form-select" onchange="renderTeacherPtStudentProfile()" required></select>
+                </div>
+              </div>
+
+              <!-- Live Selected Student Profile Card -->
+              <div id="teacherPtStudentProfileCard" style="display:none;"></div>
+
+              <!-- Quick Issue / Remark Category Chips -->
+              <div class="form-group" style="margin-bottom: 10px;">
+                <label class="form-label">Quick Note / Complaint Type (एक टैप में चुनें) *</label>
+                <div class="pt-cat-chips" id="teacherPtCategoryChips">
+                  <button type="button" class="pt-cat-chip active" data-cat="Notebook / Copy Missing" data-prio="Urgent" onclick="selectTeacherPtCategory(this)">📓 Copy Missing</button>
+                  <button type="button" class="pt-cat-chip" data-cat="Homework Incomplete" data-prio="Urgent" onclick="selectTeacherPtCategory(this)">📝 Homework Incomplete</button>
+                  <button type="button" class="pt-cat-chip" data-cat="Copy Not Checked" data-prio="General" onclick="selectTeacherPtCategory(this)">❌ Copy Not Checked</button>
+                  <button type="button" class="pt-cat-chip" data-cat="Fee Pending Reminder" data-prio="Urgent" onclick="selectTeacherPtCategory(this)">💰 Fee Pending</button>
+                  <button type="button" class="pt-cat-chip" data-cat="Discipline / Behavior" data-prio="Urgent" onclick="selectTeacherPtCategory(this)">⚠️ Discipline / Complaint</button>
+                  <button type="button" class="pt-cat-chip" data-cat="Uniform / Late Arrival" data-prio="General" onclick="selectTeacherPtCategory(this)">👔 Uniform / Late</button>
+                  <button type="button" class="pt-cat-chip" data-cat="Appreciation / Good Work" data-prio="Good" onclick="selectTeacherPtCategory(this)">🌟 Good Work / Appreciation</button>
+                  <button type="button" class="pt-cat-chip" data-cat="PTM / Meeting Request" data-prio="General" onclick="selectTeacherPtCategory(this)">🤝 PTM / Meeting</button>
+                  <button type="button" class="pt-cat-chip" data-cat="General Note" data-prio="General" onclick="selectTeacherPtCategory(this)">💬 General Note</button>
+                </div>
+                <input type="hidden" id="ptCategoryInput" value="Notebook / Copy Missing">
+              </div>
+
+              <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px; margin-bottom:12px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Heading / Short Subject *</label>
+                  <input type="text" id="ptSubjectTitleInput" class="form-input" maxlength="200" placeholder="e.g. Aaj Math ki copy nahi laaye / Fee pending alert" required>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Alert Priority *</label>
+                  <select id="ptPrioritySelect" class="form-select" required>
+                    <option value="Urgent">🔴 Urgent / Complaint</option>
+                    <option value="General">🔵 General Notice</option>
+                    <option value="Good">🟢 Good / Appreciation</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom:14px;">
+                <label class="form-label">Detailed Remark for Parents (पेरेंट्स के लिए पूरा विवरण) *</label>
+                <textarea id="ptMessageInput" class="form-textarea" rows="3" maxlength="2800" placeholder="Jaise: Aaj baccha class me copy nahi laya aur homework incomplete tha. Kripya dhyan dein aur reply karein..." required></textarea>
+              </div>
+
+              <div style="display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary" style="padding: 11px 24px;">
+                  📨 Send Alert to Parent Portal
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Teacher Sent Notes & Parent Replies Feed -->
+          <div class="glass-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+              <div>
+                <h3 style="font-size:1.18rem; font-family: var(--font-heading); color: #1e1b4b;">📬 Sent Notes &amp; Parent Replies</h3>
+                <p style="font-size:0.84rem; color:#64748b;">Track parent responses, reply back directly, and mark resolved once addressed.</p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <select id="teacherPtStatusFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderTeacherPtNotes()">
+                  <option value="all">All Status</option>
+                  <option value="unread">🔔 Unread Parent Replies</option>
+                  <option value="Open">⏳ Waiting for Parent</option>
+                  <option value="Replied">💬 Parent Replied</option>
+                  <option value="Resolved">✅ Resolved</option>
+                </select>
+                <input type="text" id="teacherPtSearchInput" class="form-input" style="width:190px; padding:6px 12px; font-size:0.84rem;" placeholder="🔍 Search student..." oninput="renderTeacherPtNotes()">
+              </div>
+            </div>
+            <div id="teacherPtNotesFeed"></div>
+          </div>
+        </div>
+
       </div>
 
       <!-- ====================================================================
@@ -3113,6 +3490,48 @@
          Full Access to All Features, Teacher Passwords & Live Audit Logs
          ==================================================================== -->
     <section id="screen-management" class="screen">
+      <!-- Management Password Security Lock Gate -->
+      <div id="mgmtAuthGate" style="max-width: 480px; margin: 28px auto;">
+        <div class="glass-card" style="padding: 32px 26px; text-align: center; border: 2px solid #c7d2fe;">
+          <div style="width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(135deg, #1e1b4b, #4338ca); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 30px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(67,56,202,0.25);">
+            🔐
+          </div>
+          <h2 style="font-family: var(--font-heading); font-size: 1.48rem; color: #1e1b4b; margin-bottom: 6px;">
+            Management Portal Login
+          </h2>
+          <p style="font-size: 0.9rem; color: #475569; line-height: 1.55; margin-bottom: 18px;">
+            Management Dashboard kholne ke liye apna <strong>Management Password</strong> darj karein.
+          </p>
+
+          <form onsubmit="handleMgmtPasswordUnlock(event)" style="text-align: left;">
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label class="form-label" for="mgmtPassLoginInput">Management Password *</label>
+              <div style="position: relative; display: flex; align-items: center;">
+                <input type="password" id="mgmtPassLoginInput" class="form-input" placeholder="Enter Management Password" autocomplete="off" style="padding-right: 44px;" required>
+                <button type="button" onclick="toggleMgmtLoginPassVis()" title="Show / Hide Password" style="position: absolute; right: 8px; background: transparent; border: none; font-size: 1.1rem; cursor: pointer; padding: 4px 6px;">
+                  👁️
+                </button>
+              </div>
+            </div>
+
+            <div id="mgmtAuthErrorBox" style="display:none; background:#fef2f2; border:1.5px solid #fecaca; color:#991b1b; border-radius:10px; padding:10px 14px; font-size:0.84rem; font-weight:600; margin-bottom:14px; line-height:1.45;"></div>
+
+            <button type="submit" id="mgmtUnlockBtn" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 13px 20px; font-size: 0.98rem; font-weight: 800; border-radius: 12px; gap: 8px;">
+              <span>🔓</span>
+              <span>Unlock Management Portal</span>
+            </button>
+          </form>
+
+          <div style="margin-top: 18px; padding-top: 14px; border-top: 1px dashed #e2e8f0; display: flex; justify-content: center;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="navTo('main')">
+              ← Back to Home
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Protected Management Dashboard (Unlocked via Management Password) -->
+      <div id="mgmtProtectedContent" style="display:none;">
       <!-- Executive Management Leadership Banner (Midnight Obsidian & Royal Amethyst) -->
       <div class="mgmt-welcome-banner">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
@@ -3121,7 +3540,10 @@
               <img id="mgmtBannerLogoImg" src="" alt="School Logo" class="school-logo-banner-img">
             </div>
             <div>
-              <span class="badge" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff; border: 1px solid #fbbf24; font-weight: 800; font-size: 0.78rem;">🏛️ Administrative Access (#9876)</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="badge" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff; border: 1px solid #fbbf24; font-weight: 800; font-size: 0.78rem;">🏛️ Management Access</span>
+                <span id="mgmtVerifiedEmailBadge" class="badge" style="background: rgba(16,185,129,0.22); color: #d1fae5; border: 1px solid rgba(52,211,153,0.45); font-weight: 700; font-size: 0.76rem;">🔐 Password Protected</span>
+              </div>
               <h2 style="margin-top: 6px; font-family: var(--font-heading); font-size: 1.65rem; color: #ffffff;">Management Leadership Portal</h2>
               <p style="color: #cbd5e1; font-size: 0.88rem; margin-top: 2px;">Faculty Accountability Tracker • Live Syllabus Completion Audits • Parent Calling Reports</p>
             </div>
@@ -3129,6 +3551,12 @@
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn btn-gold btn-sm" onclick="switchMgmtTab('school-logo')" title="Upload official school logo to show across all portals">
               🖼️ Upload School Logo
+            </button>
+            <button class="btn btn-secondary btn-sm" style="background: rgba(99,102,241,0.35); color: #ffffff; border: 1px solid rgba(165,180,252,0.5);" onclick="openChangeMgmtPassModal()" title="Change Management Portal Password anytime">
+              🔑 Change Password
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="handleMgmtAdminSignOut()" title="Lock Management Portal">
+              🔒 Lock Portal
             </button>
             <button class="btn btn-secondary btn-sm" style="background: rgba(255,255,255,0.15); color: #ffffff; border: 1px solid rgba(255,255,255,0.25);" onclick="navTo('main')">
               ← Main Page
@@ -3170,6 +3598,10 @@
         <div class="mgmt-kpi-card kpi-indigo" style="cursor: pointer; transition: transform 0.15s ease;" onclick="switchMgmtTab('book-index-audit')" title="Click to view Book Index Overview">
           <div style="font-size: 0.76rem; color: #4338ca; font-weight: 800; letter-spacing: 0.05em;">BOOK CHAPTERS</div>
           <div style="font-size: 1.7rem; font-weight: 800; color: #312e81; margin-top: 4px;" id="mgmtCountBookIndex">0</div>
+        </div>
+        <div class="mgmt-kpi-card kpi-rose" style="cursor: pointer; transition: transform 0.15s ease;" onclick="switchMgmtTab('pt-connect')" title="Click to monitor all Teacher-Parent complaints & replies">
+          <div style="font-size: 0.76rem; color: #be185d; font-weight: 800; letter-spacing: 0.05em;">💬 PARENT–TEACHER NOTES</div>
+          <div style="font-size: 1.7rem; font-weight: 800; color: #9f1239; margin-top: 4px;" id="mgmtCountPtNotes">0</div>
         </div>
       </div>
 
@@ -3303,6 +3735,18 @@
               <div class="stack-nav-text">
                 <span class="stack-nav-name">10. Attendance Audit (उपस्थिति ऑडिट)</span>
                 <span class="stack-nav-desc">Teacher ✔️/❌ tracker & monthly Excel</span>
+              </div>
+            </div>
+            <div class="stack-nav-indicator">Open →</div>
+          </button>
+
+          <!-- Tab 11 -->
+          <button class="stack-nav-btn" onclick="switchMgmtTab('pt-connect')">
+            <div class="stack-nav-left">
+              <div class="stack-nav-icon">💬</div>
+              <div class="stack-nav-text">
+                <span class="stack-nav-name">11. Parent–Teacher Connect (शिकायत व संवाद ऑडिट)<span id="mgmtPtOpenBadge" class="pt-unread-pill" style="display:none;">0</span></span>
+                <span class="stack-nav-desc">Monitor every teacher note, complaint &amp; parent reply</span>
               </div>
             </div>
             <div class="stack-nav-indicator">Open →</div>
@@ -3913,10 +4357,81 @@
         </div>
       </div>
 
+      <!-- MGMT TAB 11: PARENT-TEACHER COMMUNICATION & COMPLAINT MONITOR -->
+      <div id="mgmt-pane-pt-connect" class="mgmt-pane" style="display: none;">
+        <div class="glass-card" style="margin-bottom: 24px; border: 2px solid #f472b6;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <div>
+              <h3 style="display:flex; align-items:center; gap:8px; font-size:1.25rem; font-family: var(--font-heading); color:#1e1b4b;">
+                <span>💬</span> Live Parent–Teacher Communication &amp; Complaint Monitor
+              </h3>
+              <p style="font-size:0.85rem; color:#64748b; margin-top:2px;">
+                Real-time visibility of every teacher note, student complaint, fee reminder, appreciation, and parent response across all classes.
+              </p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="downloadMgmtPtNotesCSV()" style="background:#f8fafc; border:1.5px solid #cbd5e1; font-weight:700; color:#1e293b;">
+              📥 Export Diary CSV
+            </button>
+          </div>
+
+          <!-- 4 Live Summary Cards -->
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap:12px; margin-bottom:18px;">
+            <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:12px 14px;">
+              <div style="font-size:0.74rem; font-weight:800; color:#475569;">TOTAL THREADS</div>
+              <div style="font-size:1.5rem; font-weight:800; color:#0f172a; margin-top:2px;" id="mgmtPtStatTotal">0</div>
+            </div>
+            <div style="background:#fff7ed; border:1.5px solid #fed7aa; border-radius:12px; padding:12px 14px;">
+              <div style="font-size:0.74rem; font-weight:800; color:#c2410c;">⏳ AWAITING REPLY</div>
+              <div style="font-size:1.5rem; font-weight:800; color:#9a3412; margin-top:2px;" id="mgmtPtStatOpen">0</div>
+            </div>
+            <div style="background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:12px; padding:12px 14px;">
+              <div style="font-size:0.74rem; font-weight:800; color:#1d4ed8;">💬 PARENT REPLIED</div>
+              <div style="font-size:1.5rem; font-weight:800; color:#1e3a8a; margin-top:2px;" id="mgmtPtStatReplied">0</div>
+            </div>
+            <div style="background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:12px 14px;">
+              <div style="font-size:0.74rem; font-weight:800; color:#047857;">✅ RESOLVED</div>
+              <div style="font-size:1.5rem; font-weight:800; color:#065f46; margin-top:2px;" id="mgmtPtStatResolved">0</div>
+            </div>
+          </div>
+
+          <!-- Comprehensive Filter Bar -->
+          <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:var(--radius-md); padding:12px 14px; margin-bottom:18px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <select id="mgmtPtClassFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()"></select>
+            <select id="mgmtPtSectionFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()"></select>
+            <select id="mgmtPtTeacherFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()">
+              <option value="all">All Teachers</option>
+            </select>
+            <select id="mgmtPtCategoryFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()">
+              <option value="all">All Categories</option>
+              <option value="Notebook / Copy Missing">📓 Copy Missing</option>
+              <option value="Homework Incomplete">📝 Homework Incomplete</option>
+              <option value="Copy Not Checked">❌ Copy Not Checked</option>
+              <option value="Fee Pending Reminder">💰 Fee Pending</option>
+              <option value="Discipline / Behavior">⚠️ Discipline / Complaint</option>
+              <option value="Uniform / Late Arrival">👔 Uniform / Late</option>
+              <option value="Appreciation / Good Work">🌟 Good Work</option>
+              <option value="PTM / Meeting Request">🤝 PTM / Meeting</option>
+              <option value="General Note">💬 General Note</option>
+              <option value="Parent Query / Request">👪 Parent Query</option>
+            </select>
+            <select id="mgmtPtStatusFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()">
+              <option value="all">All Status</option>
+              <option value="Open">⏳ Open / Unreplied</option>
+              <option value="Replied">💬 Replied</option>
+              <option value="Resolved">✅ Resolved</option>
+            </select>
+            <input type="text" id="mgmtPtSearchInput" class="form-input" style="width:190px; padding:6px 12px; font-size:0.84rem;" placeholder="🔍 Student, parent or note..." oninput="renderMgmtPtNotes()">
+          </div>
+
+          <div id="mgmtPtNotesFeed"></div>
+        </div>
+      </div>
+
       <!-- Footer for Management Portal -->
       <footer class="app-footer">
         <p>✨ Developed By :- Shubham Chaurasia</p>
       </footer>
+      </div>
 
     </section>
 
@@ -3945,8 +4460,15 @@
       SYLLABUS: 'svis_live_permanent_syllabus_v4',
       SCHOOL_LOGO: 'svis_live_permanent_school_logo_v1',
       BOOK_INDEX: 'svis_live_permanent_book_index_v1',
-      ATTENDANCE: 'svis_live_permanent_attendance_v1'
+      ATTENDANCE: 'svis_live_permanent_attendance_v1',
+      MGMT_PASS_HASH: 'svis_live_permanent_mgmt_pass_hash_v1',
+      PT_NOTES: 'svis_live_permanent_pt_notes_v1'
     };
+
+    const DEFAULT_PT_NOTES = [];
+
+    // Default Management Portal password hash (salted SHA-256; changeable anytime inside Management Portal)
+    const DEFAULT_MGMT_PASS_HASH = '3ec49496274cb53f3e81462396c5487b10f8ebe1827a0e70dfeb8c10fcf25a9f';
 
     // Master Class Roster: Nursery, LKG, UKG and Class 1 to 12
     const ALL_CLASSES = [
@@ -4928,7 +5450,7 @@
         } else if (screenId === 'teacher') {
           renderTeacherSection();
         } else if (screenId === 'management') {
-          refreshManagementData();
+          syncManagementAuthGate();
         }
         renderSchoolLogoEverywhere();
         notifyAndroidAdEvent(`portal_${screenId}`);
@@ -4958,21 +5480,248 @@
     }
 
     function checkSecretAccess(val) {
-      const clean = val.toLowerCase();
+      const trimmed = (val || '').trim();
+      const clean = trimmed.toLowerCase();
       if (clean === '#2025') {
         document.getElementById('portalSearchInput').value = '';
         renderTeacherSection();
         navTo('teacher');
         return true;
       }
-      if (clean === '#9876') {
+      if (verifyMgmtPassword(trimmed)) {
         document.getElementById('portalSearchInput').value = '';
-        showToast('🏛️ Management Authenticated', 'success');
-        refreshManagementData();
+        mgmtPasswordUnlocked = true;
+        showToast('🏛️ Management Portal Unlocked', 'success');
         navTo('management');
         return true;
       }
+      if (clean === '#9876') {
+        document.getElementById('portalSearchInput').value = '';
+        navTo('management');
+        syncManagementAuthGate();
+        return true;
+      }
       return false;
+    }
+
+    // ==========================================================================
+    // MANAGEMENT PORTAL CHANGEABLE PASSWORD SECURITY GATE (SHA-256 HASHED)
+    // ==========================================================================
+    let mgmtPasswordUnlocked = false;
+
+    // Compact pure-JS SHA-256 (works synchronously on HTTPS, HTTP, and Android WebView)
+    function sha256Hex(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      let result = '';
+      const words = [];
+      const asciiBitLength = ascii.length * 8;
+      let hash = sha256Hex.h = sha256Hex.h || [];
+      const k = sha256Hex.k = sha256Hex.k || [];
+      let primeCounter = k.length;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      hash = hash.slice(0, 8);
+      ascii += '\x80';
+      while (ascii.length % 64 - 56) ascii += '\x00';
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        if (j >> 8) return '';
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = ((asciiBitLength / maxWord) | 0);
+      words[words.length] = (asciiBitLength);
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16);
+        const oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7]
+            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6]))
+            + k[i]
+            + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function hashMgmtPassword(raw) {
+      const s = unescape(encodeURIComponent('svis_mgmt_salt_v1:' + String(raw || '').trim()));
+      return sha256Hex(s);
+    }
+
+    function getActiveMgmtPassHash() {
+      const stored = getStoredData(DB_KEYS.MGMT_PASS_HASH, DEFAULT_MGMT_PASS_HASH);
+      return (typeof stored === 'string' && stored.length === 64) ? stored : DEFAULT_MGMT_PASS_HASH;
+    }
+
+    function verifyMgmtPassword(candidate) {
+      const trimmed = String(candidate || '').trim();
+      if (!trimmed) return false;
+      return hashMgmtPassword(trimmed) === getActiveMgmtPassHash();
+    }
+
+    function isMgmtAdminVerified() {
+      return mgmtPasswordUnlocked === true;
+    }
+
+    function syncManagementAuthGate() {
+      const gateEl = document.getElementById('mgmtAuthGate');
+      const protectedEl = document.getElementById('mgmtProtectedContent');
+      if (!gateEl || !protectedEl) return;
+
+      if (isMgmtAdminVerified()) {
+        gateEl.style.display = 'none';
+        protectedEl.style.display = 'block';
+        refreshManagementData();
+      } else {
+        gateEl.style.display = 'block';
+        protectedEl.style.display = 'none';
+        const inp = document.getElementById('mgmtPassLoginInput');
+        if (inp) inp.value = '';
+      }
+    }
+
+    function toggleMgmtLoginPassVis() {
+      const inp = document.getElementById('mgmtPassLoginInput');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function handleMgmtPasswordUnlock(e) {
+      e.preventDefault();
+      const inp = document.getElementById('mgmtPassLoginInput');
+      const errBox = document.getElementById('mgmtAuthErrorBox');
+      if (errBox) {
+        errBox.style.display = 'none';
+        errBox.innerText = '';
+      }
+      const entered = inp ? inp.value.trim() : '';
+      if (!verifyMgmtPassword(entered)) {
+        if (errBox) {
+          errBox.innerText = '❌ Galat Management Password! Kripya sahi password darj karein.';
+          errBox.style.display = 'block';
+        }
+        showToast('Invalid Management Password!', 'error');
+        if (inp) inp.focus();
+        return;
+      }
+      mgmtPasswordUnlocked = true;
+      if (inp) inp.value = '';
+      showToast('🏛️ Management Portal Unlocked!', 'success');
+      syncManagementAuthGate();
+    }
+
+    function handleMgmtAdminSignOut() {
+      mgmtPasswordUnlocked = false;
+      syncManagementAuthGate();
+      showToast('🔒 Management Portal locked.', 'info');
+      navTo('main');
+    }
+
+    function openChangeMgmtPassModal() {
+      if (!isMgmtAdminVerified()) {
+        showToast('Please unlock Management Portal first!', 'error');
+        return;
+      }
+      const curEl = document.getElementById('mgmtCurPassInput');
+      const newEl = document.getElementById('mgmtNewPassInput');
+      const confEl = document.getElementById('mgmtConfirmPassInput');
+      const errEl = document.getElementById('mgmtChangePassErr');
+      if (curEl) curEl.value = '';
+      if (newEl) newEl.value = '';
+      if (confEl) confEl.value = '';
+      if (errEl) {
+        errEl.style.display = 'none';
+        errEl.innerText = '';
+      }
+      const modal = document.getElementById('mgmtChangePassModal');
+      if (modal) modal.classList.add('active');
+    }
+
+    function closeChangeMgmtPassModal() {
+      const modal = document.getElementById('mgmtChangePassModal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function handleChangeMgmtPassBackdrop(e) {
+      if (e.target.id === 'mgmtChangePassModal') {
+        closeChangeMgmtPassModal();
+      }
+    }
+
+    function handleSaveNewMgmtPassword(e) {
+      e.preventDefault();
+      const curPass = (document.getElementById('mgmtCurPassInput')?.value || '').trim();
+      const newPass = (document.getElementById('mgmtNewPassInput')?.value || '').trim();
+      const confPass = (document.getElementById('mgmtConfirmPassInput')?.value || '').trim();
+      const errEl = document.getElementById('mgmtChangePassErr');
+      if (errEl) {
+        errEl.style.display = 'none';
+        errEl.innerText = '';
+      }
+
+      if (!verifyMgmtPassword(curPass)) {
+        if (errEl) {
+          errEl.innerText = '❌ Current password galat hai!';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      if (newPass.length < 5) {
+        if (errEl) {
+          errEl.innerText = '⚠️ Naya password kam se kam 5 characters ka hona chahiye.';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      if (newPass.toLowerCase() === '#2025') {
+        if (errEl) {
+          errEl.innerText = '⚠️ Teacher portal code (#2025) Management password ke roop me use nahi kar sakte.';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      if (newPass !== confPass) {
+        if (errEl) {
+          errEl.innerText = '❌ New Password aur Confirm Password match nahi kar rahe.';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+
+      const newHash = hashMgmtPassword(newPass);
+      setStoredData(DB_KEYS.MGMT_PASS_HASH, newHash);
+      closeChangeMgmtPassModal();
+      showToast('🔑 Management Password successfully updated & synced across all devices! ✅', 'success');
     }
 
     // ==========================================================================
@@ -5069,6 +5818,7 @@
       renderStudentSyllabus();
       renderStudentBookIndex();
       renderStudentAttendance();
+      renderStudentPtNotes();
       if (!skipNav) navTo('main', true);
     }
 
@@ -5078,7 +5828,8 @@
         { key: 'planner', btn: 'tabBtnStudPlanner', pane: 'paneStudPlanner' },
         { key: 'syllabus', btn: 'tabBtnStudSyllabus', pane: 'paneStudSyllabus' },
         { key: 'book-index', btn: 'tabBtnStudBookIndex', pane: 'paneStudBookIndex' },
-        { key: 'attendance', btn: 'tabBtnStudAttendance', pane: 'paneStudAttendance' }
+        { key: 'attendance', btn: 'tabBtnStudAttendance', pane: 'paneStudAttendance' },
+        { key: 'pt-connect', btn: 'tabBtnStudPtConnect', pane: 'paneStudPtConnect' }
       ];
       tabs.forEach(t => {
         const b = document.getElementById(t.btn);
@@ -5097,6 +5848,7 @@
       if (tab === 'syllabus') renderStudentSyllabus();
       if (tab === 'book-index') renderStudentBookIndex();
       if (tab === 'attendance') renderStudentAttendance();
+      if (tab === 'pt-connect') renderStudentPtNotes();
       notifyAndroidAdEvent(`student_tab_${tab}`);
     }
 
@@ -5969,6 +6721,10 @@
         loadTeacherDailyAttendanceList();
         renderTeacherMonthlyRegister();
       }
+      if (tab === 'pt-connect') {
+        populateTeacherPtStudentSelect();
+        renderTeacherPtNotes();
+      }
       notifyAndroidAdEvent(`teacher_tab_${tab}`);
     }
 
@@ -5985,6 +6741,8 @@
       renderTeacherBookIndex();
       loadTeacherDailyAttendanceList();
       renderTeacherMonthlyRegister();
+      populateTeacherPtStudentSelect();
+      renderTeacherPtNotes();
     }
 
     function handlePhotoUploadPreview(e) {
@@ -7547,6 +8305,9 @@
       if (tab === 'attendance-audit') {
         renderMgmtAttendanceAudit();
       }
+      if (tab === 'pt-connect') {
+        renderMgmtPtNotes();
+      }
       notifyAndroidAdEvent(`mgmt_tab_${tab}`);
     }
 
@@ -7558,6 +8319,7 @@
       const callLogs = getStoredData(DB_KEYS.CALL_LOGS, DEFAULT_CALL_LOGS);
       const bookIndexList = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
       const attStore = getStoredData(DB_KEYS.ATTENDANCE, DEFAULT_ATTENDANCE);
+      const ptNotes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
       const todayStr = getFormattedDate(0);
 
       const activeTeachersCount = teachers.filter(t => !isTeacherDeleted(t)).length;
@@ -7570,6 +8332,9 @@
       }
       if (document.getElementById('mgmtCountBookIndex')) {
         document.getElementById('mgmtCountBookIndex').innerText = bookIndexList.length;
+      }
+      if (document.getElementById('mgmtCountPtNotes')) {
+        document.getElementById('mgmtCountPtNotes').innerText = ptNotes.length;
       }
 
       // Compute Today's Attendance Marked vs Active Student Class-Sections
@@ -7601,6 +8366,7 @@
       renderMgmtStudentRoster();
       renderMgmtBookIndexAudit();
       renderMgmtAttendanceAudit();
+      renderMgmtPtNotes();
       renderSchoolLogoEverywhere();
 
       if (typeof window.refreshCallingChart === 'function') {
@@ -9525,12 +10291,13 @@
 
     function populateClassDropdowns() {
       // 1. Global Class Selects: All classes (Nursery, LKG, UKG, Class 1 to 12)
-      const globalClassFilterIds = new Set(['mgmtStudentClassFilter', 'mgmtBookIdxClassFilter']);
+      const globalClassFilterIds = new Set(['mgmtStudentClassFilter', 'mgmtBookIdxClassFilter', 'mgmtPtClassFilter']);
       const globalSelects = [
         document.getElementById('studClassSelect'),
         document.getElementById('mgmtStudClass'),
         document.getElementById('mgmtStudentClassFilter'),
         document.getElementById('mgmtBookIdxClassFilter'),
+        document.getElementById('mgmtPtClassFilter'),
         document.getElementById('mgmtAttRegClass')
       ];
 
@@ -9579,7 +10346,8 @@
       // Global Section Filters (with 'all')
       const globalSectionFilters = [
         document.getElementById('mgmtStudentSectionFilter'),
-        document.getElementById('mgmtBookIdxSectionFilter')
+        document.getElementById('mgmtBookIdxSectionFilter'),
+        document.getElementById('mgmtPtSectionFilter')
       ];
       globalSectionFilters.forEach(select => {
         if (!select) return;
@@ -9607,7 +10375,8 @@
         ['genStudClass', 'genStudSection'],
         ['bookIdxClassSelect', 'bookIdxSectionSelect'],
         ['attClassSelect', 'attSectionSelect'],
-        ['attRegClassSelect', 'attRegSectionSelect']
+        ['attRegClassSelect', 'attRegSectionSelect'],
+        ['ptClassSelect', 'ptSectionSelect']
       ];
 
       teacherClassPairs.forEach(([clsId, secId]) => {
@@ -9727,6 +10496,877 @@
         .replace(/'/g, '&#039;');
     }
 
+    // ==========================================================================
+    // PARENT-TEACHER DIARY / COMPLAINT & LIVE COMMUNICATION ENGINE
+    // ==========================================================================
+    function getPtCategoryStyle(category) {
+      const c = String(category || '').toLowerCase();
+      if (c.includes('appreciation') || c.includes('good')) {
+        return { bg: '#dcfce7', color: '#166534', border: '#86efac', icon: '🌟' };
+      }
+      if (c.includes('fee')) {
+        return { bg: '#fef3c7', color: '#92400e', border: '#fcd34d', icon: '💰' };
+      }
+      if (c.includes('copy') || c.includes('notebook') || c.includes('homework') || c.includes('discipline') || c.includes('complaint')) {
+        return { bg: '#fee2e2', color: '#991b1b', border: '#fca5a5', icon: '⚠️' };
+      }
+      if (c.includes('ptm') || c.includes('meeting')) {
+        return { bg: '#ede9fe', color: '#5b21b6', border: '#c4b5fd', icon: '🤝' };
+      }
+      return { bg: '#e0f2fe', color: '#075985', border: '#7dd3fc', icon: '💬' };
+    }
+
+    function getPtStatusBadgeHtml(status) {
+      if (status === 'Resolved') {
+        return '<span class="badge" style="background:#dcfce7; color:#166534; border:1px solid #86efac;">✅ Resolved</span>';
+      }
+      if (status === 'Replied') {
+        return '<span class="badge" style="background:#dbeafe; color:#1e40af; border:1px solid #93c5fd;">💬 Replied</span>';
+      }
+      return '<span class="badge" style="background:#ffedd5; color:#9a3412; border:1px solid #fdba74;">⏳ Awaiting Reply</span>';
+    }
+
+    function getPtPriorityBadgeHtml(priority) {
+      if (priority === 'Urgent') {
+        return '<span class="badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;">🔴 Urgent</span>';
+      }
+      if (priority === 'Good') {
+        return '<span class="badge" style="background:#d1fae5; color:#065f46; border:1px solid #6ee7b7;">🟢 Appreciation</span>';
+      }
+      return '<span class="badge" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;">🔵 General</span>';
+    }
+
+    function formatPtNowDisplay() {
+      const now = new Date();
+      return now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) +
+        ' • ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function buildPtRepliesHtml(note) {
+      const replies = Array.isArray(note.replies) ? note.replies : [];
+      if (replies.length === 0) {
+        return `<div style="font-size:0.82rem; color:#64748b; font-style:italic; margin-top:8px;">No replies yet.</div>`;
+      }
+      const itemsHtml = replies.map(r => {
+        const role = r.senderRole || 'parent';
+        const cls = role === 'teacher'
+          ? 'pt-bubble pt-bubble-teacher'
+          : role === 'management'
+            ? 'pt-bubble pt-bubble-management'
+            : 'pt-bubble pt-bubble-parent';
+        const roleLabel = role === 'teacher'
+          ? '👨‍🏫 Teacher'
+          : role === 'management'
+            ? '🏛️ School Management (Official Note)'
+            : '👪 Parent Reply';
+        return `
+          <div class="${cls}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:4px; font-size:0.75rem; font-weight:800; opacity:0.9;">
+              <span>${roleLabel} — ${escapeHtml(r.senderName || '')}</span>
+              <span style="font-weight:600; opacity:0.8;">${escapeHtml(r.timestamp || '')}</span>
+            </div>
+            <div style="white-space:pre-wrap; word-break:break-word;">${escapeHtml(r.text || '')}</div>
+          </div>
+        `;
+      }).join('');
+      return `<div class="pt-replies-wrap">${itemsHtml}</div>`;
+    }
+
+    // ---------- TEACHER SIDE ----------
+    function selectTeacherPtCategory(btn) {
+      if (!btn) return;
+      document.querySelectorAll('#teacherPtCategoryChips .pt-cat-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cat = btn.dataset.cat || 'General Note';
+      const prio = btn.dataset.prio || 'General';
+      const catInput = document.getElementById('ptCategoryInput');
+      const prioSel = document.getElementById('ptPrioritySelect');
+      if (catInput) catInput.value = cat;
+      if (prioSel) prioSel.value = prio;
+    }
+
+    function populateTeacherPtStudentSelect() {
+      const clsEl = document.getElementById('ptClassSelect');
+      const secEl = document.getElementById('ptSectionSelect');
+      const studEl = document.getElementById('ptStudentSelect');
+      if (!clsEl || !secEl || !studEl) return;
+
+      const cls = clsEl.value;
+      const sec = normalizeSection(secEl.value);
+      const prevStud = studEl.value;
+      const allStudents = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const list = allStudents
+        .filter(s => s.studentClass === cls && normalizeSection(s.section) === sec)
+        .sort((a, b) => String(a.roll || '').localeCompare(String(b.roll || ''), undefined, { numeric: true }));
+
+      studEl.innerHTML = '';
+      if (list.length === 0) {
+        studEl.innerHTML = '<option value="">No students enrolled in this section</option>';
+      } else {
+        list.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = `Roll ${s.roll} — ${s.name}`;
+          studEl.appendChild(opt);
+        });
+        if (prevStud && list.some(s => s.id === prevStud)) {
+          studEl.value = prevStud;
+        }
+      }
+      renderTeacherPtStudentProfile();
+    }
+
+    function renderTeacherPtStudentProfile() {
+      const studEl = document.getElementById('ptStudentSelect');
+      const card = document.getElementById('teacherPtStudentProfileCard');
+      if (!studEl || !card) return;
+      const studId = studEl.value;
+      if (!studId) {
+        card.style.display = 'none';
+        return;
+      }
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const student = students.find(s => s.id === studId);
+      if (!student) {
+        card.style.display = 'none';
+        return;
+      }
+      const allNotes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const prevCount = allNotes.filter(n => n.studentId === student.id).length;
+
+      card.style.display = 'block';
+      card.innerHTML = `
+        <div class="pt-student-profile-box">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:44px; height:44px; border-radius:12px; background:#1d4ed8; color:#ffffff; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; flex-shrink:0;">
+              🎓
+            </div>
+            <div>
+              <div style="font-weight:800; font-size:1rem; color:#0f172a;">
+                ${escapeHtml(student.name)} <span style="font-size:0.8rem; color:#2563eb; font-weight:700;">(Roll #${escapeHtml(student.roll)})</span>
+              </div>
+              <div style="font-size:0.82rem; color:#475569; margin-top:2px;">
+                <strong>${escapeHtml(student.studentClass)} - ${escapeHtml(normalizeSection(student.section))}</strong>
+                &nbsp;•&nbsp; Parent: <strong>${escapeHtml(student.parentName || 'Guardian')}</strong>
+                ${student.parentPhone ? `&nbsp;•&nbsp; 📞 ${escapeHtml(student.parentPhone)}` : ''}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="badge badge-primary">📋 ${prevCount} Previous Diary Note${prevCount === 1 ? '' : 's'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleTeacherSendPtNote(e) {
+      e.preventDefault();
+      const teacher = getTeacherSession();
+      if (!teacher) {
+        showToast('Please sign in as a teacher first.', 'error');
+        return;
+      }
+      const studId = document.getElementById('ptStudentSelect')?.value;
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const student = students.find(s => s.id === studId);
+      if (!student) {
+        showToast('Please select a valid student first.', 'error');
+        return;
+      }
+      const category = (document.getElementById('ptCategoryInput')?.value || 'General Note').trim();
+      const priority = document.getElementById('ptPrioritySelect')?.value || 'General';
+      const subjectTitle = (document.getElementById('ptSubjectTitleInput')?.value || '').trim();
+      const message = (document.getElementById('ptMessageInput')?.value || '').trim();
+      if (!subjectTitle || !message) {
+        showToast('Please enter heading and detailed message.', 'error');
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const newNote = {
+        id: 'ptn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        schoolId: 'svis_main',
+        studentId: student.id,
+        studentName: student.name,
+        studentRoll: student.roll || '',
+        studentClass: student.studentClass,
+        section: normalizeSection(student.section),
+        parentName: student.parentName || 'Parent',
+        parentPhone: student.parentPhone || '',
+        teacherId: teacher.id,
+        teacherName: teacher.name,
+        initiatedBy: 'teacher',
+        category,
+        priority,
+        subjectTitle,
+        message,
+        status: 'Open',
+        unreadForParent: true,
+        unreadForTeacher: false,
+        createdDate: getFormattedDate(0),
+        createdAt: formatPtNowDisplay(),
+        updatedAt: nowIso,
+        replies: []
+      };
+
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      notes.unshift(newNote);
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+
+      document.getElementById('ptSubjectTitleInput').value = '';
+      document.getElementById('ptMessageInput').value = '';
+      showToast(`📨 Note sent to ${student.name}'s Parent Portal & Management Monitor!`, 'success');
+      renderTeacherPtStudentProfile();
+      renderTeacherPtNotes();
+    }
+
+    function renderTeacherPtNotes() {
+      const teacher = getTeacherSession();
+      const feed = document.getElementById('teacherPtNotesFeed');
+      const badge = document.getElementById('teacherPtUnreadBadge');
+      const banner = document.getElementById('teacherPtUnreadBanner');
+      if (!teacher) return;
+
+      const allNotes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const myNotes = allNotes
+        .filter(n => n.teacherId === teacher.id)
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+
+      const unreadList = myNotes.filter(n => n.unreadForTeacher);
+      if (badge) {
+        if (unreadList.length > 0) {
+          badge.style.display = 'inline-flex';
+          badge.innerText = unreadList.length;
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+      if (banner) {
+        if (unreadList.length > 0) {
+          const latest = unreadList[0];
+          banner.style.display = 'block';
+          banner.innerHTML = `
+            <div class="pt-alert-banner pt-alert-banner-teacher">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div style="font-size:1.7rem;">🔔</div>
+                <div>
+                  <div style="font-weight:800; color:#0c4a6e; font-size:0.96rem;">
+                    ${unreadList.length} New Parent ${unreadList.length === 1 ? 'Reply / Message' : 'Replies / Messages'} Received!
+                  </div>
+                  <div style="font-size:0.82rem; color:#0369a1; margin-top:2px;">
+                    Latest: <strong>${escapeHtml(latest.studentName)}</strong> (${escapeHtml(latest.studentClass)} - ${escapeHtml(normalizeSection(latest.section))}) — ${escapeHtml(latest.subjectTitle)}
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="switchTeacherSubTab('pt-connect')">
+                💬 View &amp; Respond →
+              </button>
+            </div>
+          `;
+        } else {
+          banner.style.display = 'none';
+          banner.innerHTML = '';
+        }
+      }
+
+      if (!feed) return;
+      const statusFilter = document.getElementById('teacherPtStatusFilter')?.value || 'all';
+      const searchQ = (document.getElementById('teacherPtSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = myNotes.filter(n => {
+        if (statusFilter === 'unread' && !n.unreadForTeacher) return false;
+        if (statusFilter !== 'all' && statusFilter !== 'unread' && n.status !== statusFilter) return false;
+        if (searchQ) {
+          const blob = `${n.studentName} ${n.studentRoll} ${n.parentName} ${n.category} ${n.subjectTitle} ${n.message}`.toLowerCase();
+          if (!blob.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        feed.innerHTML = `
+          <div style="text-align:center; padding:32px 16px; color:#64748b; background:#f8fafc; border-radius:14px; border:1.5px dashed #cbd5e1;">
+            <div style="font-size:2rem; margin-bottom:8px;">💬</div>
+            <div style="font-weight:700; color:#334155;">No Parent–Teacher Diary notes found.</div>
+            <div style="font-size:0.84rem; margin-top:4px;">Use the form above to send a complaint, fee alert, or appreciation note to any student's parents.</div>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = filtered.map(n => {
+        const catStyle = getPtCategoryStyle(n.category);
+        const prioClass = n.priority === 'Urgent' ? 'pt-card-urgent' : n.priority === 'Good' ? 'pt-card-good' : 'pt-card-general';
+        const unreadClass = n.unreadForTeacher ? 'pt-card-unread' : '';
+        const safeId = escapeHtml(n.id);
+        return `
+          <div class="pt-thread-card ${prioClass} ${unreadClass}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                  <span class="badge" style="background:${catStyle.bg}; color:${catStyle.color}; border:1px solid ${catStyle.border};">${catStyle.icon} ${escapeHtml(n.category)}</span>
+                  ${getPtPriorityBadgeHtml(n.priority)}
+                  ${getPtStatusBadgeHtml(n.status)}
+                  ${n.unreadForTeacher ? '<span class="badge" style="background:#ef4444; color:#fff;">🔔 New Parent Reply</span>' : ''}
+                  ${n.initiatedBy === 'parent' ? '<span class="badge" style="background:#e0e7ff; color:#3730a3;">👪 Sent by Parent</span>' : ''}
+                </div>
+                <h4 style="font-size:1.05rem; font-family:var(--font-heading); color:#0f172a; margin:0;">${escapeHtml(n.subjectTitle)}</h4>
+              </div>
+              <div style="text-align:right; font-size:0.78rem; color:#64748b; font-weight:600;">
+                <div>📅 ${escapeHtml(n.createdAt || n.createdDate)}</div>
+              </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px; margin-bottom:10px; font-size:0.83rem; color:#334155; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
+              <span>🎓 <strong>${escapeHtml(n.studentName)}</strong> (Roll #${escapeHtml(n.studentRoll || '-')}) • <strong>${escapeHtml(n.studentClass)} - ${escapeHtml(normalizeSection(n.section))}</strong></span>
+              <span>👪 ${escapeHtml(n.parentName || 'Parent')}${n.parentPhone ? ` • 📞 ${escapeHtml(n.parentPhone)}` : ''}</span>
+            </div>
+
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px; font-size:0.9rem; color:#1e293b; white-space:pre-wrap; line-height:1.5;">
+              ${escapeHtml(n.message)}
+            </div>
+
+            ${buildPtRepliesHtml(n)}
+
+            <form class="pt-reply-form" onsubmit="handleTeacherReplyPtNote(event, '${safeId}')">
+              <textarea id="tPtReply_${safeId}" class="form-textarea" rows="2" maxlength="1500" placeholder="Write a follow-up reply to parent..." required></textarea>
+              <button type="submit" class="btn btn-primary btn-sm" style="height:44px;">📤 Send Reply</button>
+            </form>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px; flex-wrap:wrap;">
+              ${n.unreadForTeacher ? `<button type="button" class="btn btn-secondary btn-sm" onclick="markTeacherPtNoteRead('${safeId}')">✓ Mark Read</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="togglePtNoteResolved('${safeId}', 'teacher')" style="background:${n.status === 'Resolved' ? '#fff7ed' : '#ecfdf5'}; color:${n.status === 'Resolved' ? '#9a3412' : '#065f46'}; border:1px solid ${n.status === 'Resolved' ? '#fdba74' : '#6ee7b7'}; font-weight:700;">
+                ${n.status === 'Resolved' ? '🔄 Reopen Thread' : '✅ Mark Resolved'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleTeacherReplyPtNote(e, noteId) {
+      e.preventDefault();
+      const teacher = getTeacherSession();
+      if (!teacher) return;
+      const input = document.getElementById(`tPtReply_${noteId}`);
+      const text = (input?.value || '').trim();
+      if (!text) return;
+
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const target = notes.find(n => n.id === noteId);
+      if (!target) return;
+
+      if (!Array.isArray(target.replies)) target.replies = [];
+      if (target.replies.length >= 30) {
+        showToast('Maximum 30 replies reached for this thread. Please create a new note.', 'error');
+        return;
+      }
+
+      target.replies.push({
+        id: 'rep_' + Date.now(),
+        senderRole: 'teacher',
+        senderName: teacher.name,
+        text,
+        timestamp: formatPtNowDisplay()
+      });
+      target.unreadForParent = true;
+      target.unreadForTeacher = false;
+      if (target.status === 'Resolved') target.status = 'Replied';
+      target.updatedAt = new Date().toISOString();
+
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+      showToast('Reply sent to Parent Portal! ✅', 'success');
+      renderTeacherPtNotes();
+    }
+
+    function markTeacherPtNoteRead(noteId) {
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const target = notes.find(n => n.id === noteId);
+      if (!target) return;
+      target.unreadForTeacher = false;
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+      renderTeacherPtNotes();
+    }
+
+    function togglePtNoteResolved(noteId, portal) {
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const target = notes.find(n => n.id === noteId);
+      if (!target) return;
+
+      if (target.status === 'Resolved') {
+        target.status = (Array.isArray(target.replies) && target.replies.length > 0) ? 'Replied' : 'Open';
+      } else {
+        target.status = 'Resolved';
+        target.unreadForTeacher = false;
+      }
+      target.updatedAt = new Date().toISOString();
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+      showToast(target.status === 'Resolved' ? 'Marked as Resolved ✅' : 'Thread Reopened 🔄', 'success');
+      if (portal === 'teacher') renderTeacherPtNotes();
+      if (portal === 'management') renderMgmtPtNotes();
+    }
+
+    // ---------- STUDENT / PARENT SIDE ----------
+    function toggleParentNewNoteBox(forceState) {
+      const box = document.getElementById('parentNewNoteBox');
+      if (!box) return;
+      const shouldShow = typeof forceState === 'boolean' ? forceState : box.style.display === 'none';
+      box.style.display = shouldShow ? 'block' : 'none';
+      if (shouldShow) {
+        populateParentTeacherSelect();
+      }
+    }
+
+    function populateParentTeacherSelect() {
+      const sel = document.getElementById('parentNewNoteTeacherSelect');
+      const session = getStudentSession();
+      if (!sel || !session) return;
+
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS).filter(t => !isTeacherDeleted(t));
+      const studSecKey = makeClassSectionKey(session.studentClass, normalizeSection(session.section));
+      let matched = teachers.filter(t => {
+        const secs = expandTeacherClassSections(t);
+        return secs.includes(studSecKey) || (Array.isArray(t.assignedClasses) && t.assignedClasses.includes(session.studentClass));
+      });
+      if (matched.length === 0) matched = teachers;
+
+      sel.innerHTML = '';
+      if (matched.length === 0) {
+        sel.innerHTML = '<option value="">No active teacher found</option>';
+        return;
+      }
+      matched.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = `${t.name} (${t.subject})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function handleParentSendNewNote(e) {
+      e.preventDefault();
+      const session = getStudentSession();
+      if (!session) return;
+      const teacherId = document.getElementById('parentNewNoteTeacherSelect')?.value;
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
+      const teacher = teachers.find(t => t.id === teacherId);
+      if (!teacher) {
+        showToast('Please select a teacher.', 'error');
+        return;
+      }
+      const category = document.getElementById('parentNewNoteCategory')?.value || 'Parent Query / Request';
+      const subjectTitle = (document.getElementById('parentNewNoteTitle')?.value || '').trim();
+      const message = (document.getElementById('parentNewNoteMsg')?.value || '').trim();
+      if (!subjectTitle || !message) return;
+
+      const nowIso = new Date().toISOString();
+      const newNote = {
+        id: 'ptn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        schoolId: 'svis_main',
+        studentId: session.id,
+        studentName: session.name,
+        studentRoll: session.roll || '',
+        studentClass: session.studentClass,
+        section: normalizeSection(session.section),
+        parentName: session.parentName || `${session.name}'s Parent`,
+        parentPhone: session.parentPhone || '',
+        teacherId: teacher.id,
+        teacherName: teacher.name,
+        initiatedBy: 'parent',
+        category,
+        priority: category.includes('Complaint') ? 'Urgent' : 'General',
+        subjectTitle,
+        message,
+        status: 'Open',
+        unreadForParent: false,
+        unreadForTeacher: true,
+        createdDate: getFormattedDate(0),
+        createdAt: formatPtNowDisplay(),
+        updatedAt: nowIso,
+        replies: []
+      };
+
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      notes.unshift(newNote);
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+
+      document.getElementById('parentNewNoteTitle').value = '';
+      document.getElementById('parentNewNoteMsg').value = '';
+      toggleParentNewNoteBox(false);
+      showToast(`📨 Your message has been sent to ${teacher.name} & School Management!`, 'success');
+      renderStudentPtNotes();
+    }
+
+    function renderStudentPtNotes() {
+      const session = getStudentSession();
+      const feed = document.getElementById('studPtNotesFeed');
+      const alertBanner = document.getElementById('studPtNoteAlertBanner');
+      const unreadBadge = document.getElementById('studPtUnreadBadge');
+      if (!session) return;
+
+      const allNotes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const myNotes = allNotes
+        .filter(n => n.studentId === session.id || (
+          n.studentClass === session.studentClass &&
+          normalizeSection(n.section) === normalizeSection(session.section) &&
+          String(n.studentRoll || '').trim() === String(session.roll || '').trim()
+        ))
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+
+      const unreadNotes = myNotes.filter(n => n.unreadForParent);
+      if (unreadBadge) {
+        if (unreadNotes.length > 0) {
+          unreadBadge.style.display = 'inline-flex';
+          unreadBadge.innerText = unreadNotes.length;
+        } else {
+          unreadBadge.style.display = 'none';
+        }
+      }
+
+      if (alertBanner) {
+        if (unreadNotes.length > 0) {
+          const latest = unreadNotes[0];
+          const catStyle = getPtCategoryStyle(latest.category);
+          alertBanner.style.display = 'block';
+          alertBanner.innerHTML = `
+            <div class="pt-alert-banner">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div style="font-size:1.85rem; line-height:1;">🔔</div>
+                <div>
+                  <div style="font-weight:800; color:#9f1239; font-size:0.98rem;">
+                    ${unreadNotes.length} New Teacher ${unreadNotes.length === 1 ? 'Note / Alert' : 'Notes / Alerts'} for ${escapeHtml(session.name)}!
+                  </div>
+                  <div style="font-size:0.84rem; color:#881337; margin-top:3px;">
+                    <strong>${catStyle.icon} ${escapeHtml(latest.category)}:</strong> ${escapeHtml(latest.subjectTitle)}
+                    <span style="opacity:0.8;"> (by ${escapeHtml(latest.teacherName)})</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" onclick="switchStudentTab('pt-connect')" style="font-weight:800; padding:8px 16px;">
+                📩 View &amp; Reply Now →
+              </button>
+            </div>
+          `;
+        } else {
+          alertBanner.style.display = 'none';
+          alertBanner.innerHTML = '';
+        }
+      }
+
+      if (!feed) return;
+      const statusFilter = document.getElementById('studPtStatusFilter')?.value || 'all';
+      const filtered = myNotes.filter(n => statusFilter === 'all' || n.status === statusFilter);
+
+      if (filtered.length === 0) {
+        feed.innerHTML = `
+          <div class="glass-card" style="text-align:center; padding:34px 18px; color:#64748b;">
+            <div style="font-size:2.2rem; margin-bottom:8px;">📬</div>
+            <div style="font-weight:800; color:#1e293b; font-size:1rem;">No Teacher Notes or Complaints Right Now!</div>
+            <div style="font-size:0.86rem; margin-top:4px;">When a teacher posts a remark, notebook/homework alert, fee reminder, or appreciation for ${escapeHtml(session.name)}, it will appear right here.</div>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = filtered.map(n => {
+        const catStyle = getPtCategoryStyle(n.category);
+        const prioClass = n.priority === 'Urgent' ? 'pt-card-urgent' : n.priority === 'Good' ? 'pt-card-good' : 'pt-card-general';
+        const unreadClass = n.unreadForParent ? 'pt-card-unread' : '';
+        const safeId = escapeHtml(n.id);
+        return `
+          <div class="pt-thread-card ${prioClass} ${unreadClass}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                  <span class="badge" style="background:${catStyle.bg}; color:${catStyle.color}; border:1px solid ${catStyle.border};">${catStyle.icon} ${escapeHtml(n.category)}</span>
+                  ${getPtPriorityBadgeHtml(n.priority)}
+                  ${getPtStatusBadgeHtml(n.status)}
+                  ${n.unreadForParent ? '<span class="badge" style="background:#ef4444; color:#fff;">🔔 New Alert</span>' : ''}
+                </div>
+                <h4 style="font-size:1.08rem; font-family:var(--font-heading); color:#0f172a; margin:0;">${escapeHtml(n.subjectTitle)}</h4>
+                <div style="font-size:0.82rem; color:#475569; margin-top:3px;">
+                  👨‍🏫 Teacher: <strong>${escapeHtml(n.teacherName)}</strong> &nbsp;•&nbsp; 📅 ${escapeHtml(n.createdAt || n.createdDate)}
+                </div>
+              </div>
+              ${n.unreadForParent ? `<button type="button" class="btn btn-secondary btn-sm" onclick="markParentPtNoteRead('${safeId}')">✓ Mark as Read</button>` : ''}
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; font-size:0.92rem; color:#1e293b; white-space:pre-wrap; line-height:1.55;">
+              ${escapeHtml(n.message)}
+            </div>
+
+            ${buildPtRepliesHtml(n)}
+
+            <form class="pt-reply-form" onsubmit="handleParentReplyPtNote(event, '${safeId}')">
+              <textarea id="pPtReply_${safeId}" class="form-textarea" rows="2" maxlength="1500" placeholder="पेरेंट्स का रिप्लाई लिखें (Write your response for the teacher &amp; school management)..." required></textarea>
+              <button type="submit" class="btn btn-primary btn-sm" style="height:44px;">📤 Send Parent Reply</button>
+            </form>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function markParentPtNoteRead(noteId) {
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const target = notes.find(n => n.id === noteId);
+      if (!target) return;
+      target.unreadForParent = false;
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+      renderStudentPtNotes();
+    }
+
+    function handleParentReplyPtNote(e, noteId) {
+      e.preventDefault();
+      const session = getStudentSession();
+      if (!session) return;
+      const input = document.getElementById(`pPtReply_${noteId}`);
+      const text = (input?.value || '').trim();
+      if (!text) return;
+
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const target = notes.find(n => n.id === noteId);
+      if (!target) return;
+
+      if (!Array.isArray(target.replies)) target.replies = [];
+      if (target.replies.length >= 30) {
+        showToast('Reply limit reached for this thread. Please start a new message.', 'error');
+        return;
+      }
+
+      const parentDisplay = session.parentName
+        ? `${session.parentName} (Parent of ${session.name})`
+        : `Parent of ${session.name}`;
+
+      target.replies.push({
+        id: 'rep_' + Date.now(),
+        senderRole: 'parent',
+        senderName: parentDisplay,
+        text,
+        timestamp: formatPtNowDisplay()
+      });
+      target.status = 'Replied';
+      target.unreadForParent = false;
+      target.unreadForTeacher = true;
+      target.updatedAt = new Date().toISOString();
+
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+      showToast('📤 Your reply has been sent to the Teacher & School Management! ✅', 'success');
+      renderStudentPtNotes();
+    }
+
+    // ---------- MANAGEMENT SIDE ----------
+    function renderMgmtPtNotes() {
+      const allNotes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES)
+        .slice()
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
+      const teacherMap = new Map(teachers.map(t => [t.id, t]));
+
+      // Populate Teacher Filter dropdown (include both active and archived teachers who have notes)
+      const tFilter = document.getElementById('mgmtPtTeacherFilter');
+      if (tFilter) {
+        const prevVal = tFilter.value || 'all';
+        const seen = new Map();
+        teachers.forEach(t => seen.set(t.id, t.name + (isTeacherDeleted(t) ? ' (Archived)' : '')));
+        allNotes.forEach(n => {
+          if (n.teacherId && !seen.has(n.teacherId)) seen.set(n.teacherId, n.teacherName || n.teacherId);
+        });
+        tFilter.innerHTML = '<option value="all">All Teachers</option>';
+        for (const [tid, label] of seen.entries()) {
+          const opt = document.createElement('option');
+          opt.value = tid;
+          opt.textContent = label;
+          tFilter.appendChild(opt);
+        }
+        if (prevVal === 'all' || seen.has(prevVal)) tFilter.value = prevVal;
+      }
+
+      const openCount = allNotes.filter(n => n.status === 'Open').length;
+      const repliedCount = allNotes.filter(n => n.status === 'Replied').length;
+      const resolvedCount = allNotes.filter(n => n.status === 'Resolved').length;
+
+      if (document.getElementById('mgmtPtStatTotal')) document.getElementById('mgmtPtStatTotal').innerText = allNotes.length;
+      if (document.getElementById('mgmtPtStatOpen')) document.getElementById('mgmtPtStatOpen').innerText = openCount;
+      if (document.getElementById('mgmtPtStatReplied')) document.getElementById('mgmtPtStatReplied').innerText = repliedCount;
+      if (document.getElementById('mgmtPtStatResolved')) document.getElementById('mgmtPtStatResolved').innerText = resolvedCount;
+      if (document.getElementById('mgmtCountPtNotes')) document.getElementById('mgmtCountPtNotes').innerText = allNotes.length;
+
+      const openBadge = document.getElementById('mgmtPtOpenBadge');
+      const activeTotal = openCount + repliedCount;
+      if (openBadge) {
+        if (activeTotal > 0) {
+          openBadge.style.display = 'inline-flex';
+          openBadge.innerText = activeTotal;
+        } else {
+          openBadge.style.display = 'none';
+        }
+      }
+
+      const feed = document.getElementById('mgmtPtNotesFeed');
+      if (!feed) return;
+
+      const clsVal = document.getElementById('mgmtPtClassFilter')?.value || 'all';
+      const secVal = document.getElementById('mgmtPtSectionFilter')?.value || 'all';
+      const tchVal = document.getElementById('mgmtPtTeacherFilter')?.value || 'all';
+      const catVal = document.getElementById('mgmtPtCategoryFilter')?.value || 'all';
+      const statusVal = document.getElementById('mgmtPtStatusFilter')?.value || 'all';
+      const q = (document.getElementById('mgmtPtSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = allNotes.filter(n => {
+        if (clsVal !== 'all' && n.studentClass !== clsVal) return false;
+        if (secVal !== 'all' && normalizeSection(n.section) !== secVal) return false;
+        if (tchVal !== 'all' && n.teacherId !== tchVal) return false;
+        if (catVal !== 'all' && n.category !== catVal) return false;
+        if (statusVal !== 'all' && n.status !== statusVal) return false;
+        if (q) {
+          const repliesText = (Array.isArray(n.replies) ? n.replies.map(r => r.text).join(' ') : '');
+          const blob = `${n.studentName} ${n.studentRoll} ${n.parentName} ${n.teacherName} ${n.category} ${n.subjectTitle} ${n.message} ${repliesText}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        feed.innerHTML = `
+          <div style="text-align:center; padding:34px 16px; color:#64748b; background:#f8fafc; border-radius:14px; border:1.5px dashed #cbd5e1;">
+            <div style="font-size:2.1rem; margin-bottom:8px;">💬</div>
+            <div style="font-weight:700; color:#334155;">No Parent–Teacher Communication Threads Match Your Filter.</div>
+            <div style="font-size:0.84rem; margin-top:4px;">As soon as any teacher sends a student note/complaint or a parent replies, it appears live here.</div>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = filtered.map(n => {
+        const catStyle = getPtCategoryStyle(n.category);
+        const prioClass = n.priority === 'Urgent' ? 'pt-card-urgent' : n.priority === 'Good' ? 'pt-card-good' : 'pt-card-general';
+        const safeId = escapeHtml(n.id);
+        const tObj = teacherMap.get(n.teacherId);
+        const archivedTag = (tObj && isTeacherDeleted(tObj))
+          ? ' <span class="badge" style="background:#f1f5f9; color:#475569;">🗄️ Former Teacher</span>'
+          : '';
+        return `
+          <div class="pt-thread-card ${prioClass}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                  <span class="badge" style="background:${catStyle.bg}; color:${catStyle.color}; border:1px solid ${catStyle.border};">${catStyle.icon} ${escapeHtml(n.category)}</span>
+                  ${getPtPriorityBadgeHtml(n.priority)}
+                  ${getPtStatusBadgeHtml(n.status)}
+                  ${n.initiatedBy === 'parent' ? '<span class="badge" style="background:#e0e7ff; color:#3730a3;">👪 Initiated by Parent</span>' : '<span class="badge" style="background:#ecfdf5; color:#065f46;">👨‍🏫 Sent by Teacher</span>'}
+                </div>
+                <h4 style="font-size:1.06rem; font-family:var(--font-heading); color:#0f172a; margin:0;">${escapeHtml(n.subjectTitle)}</h4>
+              </div>
+              <div style="text-align:right; font-size:0.78rem; color:#64748b; font-weight:600;">
+                <div>📅 ${escapeHtml(n.createdAt || n.createdDate)}</div>
+                <div style="margin-top:2px;">💬 ${(n.replies || []).length} ${(n.replies || []).length === 1 ? 'Reply' : 'Replies'}</div>
+              </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.83rem; color:#334155; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+              <div>🎓 <strong>${escapeHtml(n.studentName)}</strong> (Roll #${escapeHtml(n.studentRoll || '-')}) • <strong>${escapeHtml(n.studentClass)} - ${escapeHtml(normalizeSection(n.section))}</strong></div>
+              <div>👪 Parent: <strong>${escapeHtml(n.parentName || 'Parent')}</strong>${n.parentPhone ? ` • 📞 ${escapeHtml(n.parentPhone)}` : ''}</div>
+              <div>👨‍🏫 Teacher: <strong>${escapeHtml(n.teacherName)}</strong> (${escapeHtml(n.teacherId)})${archivedTag}</div>
+            </div>
+
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px; font-size:0.9rem; color:#1e293b; white-space:pre-wrap; line-height:1.5;">
+              ${escapeHtml(n.message)}
+            </div>
+
+            ${buildPtRepliesHtml(n)}
+
+            <form class="pt-reply-form" onsubmit="handleMgmtReplyPtNote(event, '${safeId}')">
+              <textarea id="mPtReply_${safeId}" class="form-textarea" rows="2" maxlength="1500" placeholder="Add official School Management / Principal remark (visible to both Teacher &amp; Parent)..." required></textarea>
+              <button type="submit" class="btn btn-primary btn-sm" style="height:44px; background:linear-gradient(135deg,#4f46e5,#7c3aed);">🏛️ Post Official Note</button>
+            </form>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="togglePtNoteResolved('${safeId}', 'management')" style="background:${n.status === 'Resolved' ? '#fff7ed' : '#ecfdf5'}; color:${n.status === 'Resolved' ? '#9a3412' : '#065f46'}; border:1px solid ${n.status === 'Resolved' ? '#fdba74' : '#6ee7b7'}; font-weight:700;">
+                ${n.status === 'Resolved' ? '🔄 Reopen' : '✅ Mark Resolved'}
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteMgmtPtNote('${safeId}')">🗑️ Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleMgmtReplyPtNote(e, noteId) {
+      e.preventDefault();
+      if (!isMgmtAdminVerified()) {
+        showToast('Please unlock Management Portal first.', 'error');
+        return;
+      }
+      const input = document.getElementById(`mPtReply_${noteId}`);
+      const text = (input?.value || '').trim();
+      if (!text) return;
+
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      const target = notes.find(n => n.id === noteId);
+      if (!target) return;
+
+      if (!Array.isArray(target.replies)) target.replies = [];
+      if (target.replies.length >= 30) {
+        showToast('Maximum 30 replies reached for this thread.', 'error');
+        return;
+      }
+
+      target.replies.push({
+        id: 'rep_' + Date.now(),
+        senderRole: 'management',
+        senderName: 'School Management',
+        text,
+        timestamp: formatPtNowDisplay()
+      });
+      target.unreadForParent = true;
+      target.unreadForTeacher = true;
+      if (target.status === 'Open') target.status = 'Replied';
+      target.updatedAt = new Date().toISOString();
+
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+      showToast('🏛️ Official Management remark posted to both Teacher & Parent!', 'success');
+      renderMgmtPtNotes();
+    }
+
+    function deleteMgmtPtNote(noteId) {
+      if (!isMgmtAdminVerified()) return;
+      if (!confirm('Delete this Parent–Teacher Diary thread permanently?')) return;
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES).filter(n => n.id !== noteId);
+      setStoredData(DB_KEYS.PT_NOTES, notes);
+      showToast('Thread deleted.', 'info');
+      renderMgmtPtNotes();
+    }
+
+    function downloadMgmtPtNotesCSV() {
+      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
+      if (!notes.length) {
+        showToast('No Parent–Teacher notes to export yet.', 'info');
+        return;
+      }
+      const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Date', 'Student Name', 'Roll', 'Class', 'Section', 'Parent Name', 'Parent Phone', 'Teacher', 'Category', 'Priority', 'Status', 'Subject', 'Message', 'Replies'];
+      const rows = notes.map(n => {
+        const repStr = (Array.isArray(n.replies) ? n.replies : [])
+          .map(r => `[${r.senderRole.toUpperCase()} - ${r.senderName} (${r.timestamp})]: ${r.text}`)
+          .join(' | ');
+        return [
+          n.createdDate, n.studentName, n.studentRoll, n.studentClass, normalizeSection(n.section),
+          n.parentName, n.parentPhone, `${n.teacherName} (${n.teacherId})`,
+          n.category, n.priority, n.status, n.subjectTitle, n.message, repStr
+        ].map(csvEsc).join(',');
+      });
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Parent_Teacher_Diary_${getFormattedDate(0)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('📥 Parent–Teacher Diary CSV exported!', 'success');
+    }
+
     let __svisCloudRefreshTimer = null;
     window.__SVIS_BRIDGE = {
       DB_KEYS,
@@ -9740,7 +11380,9 @@
         CALL_LOGS: DEFAULT_CALL_LOGS,
         ATTENDANCE: DEFAULT_ATTENDANCE,
         SUBJECTS: DEFAULT_SUBJECTS,
-        WA_GROUPS: DEFAULT_WA_GROUPS
+        WA_GROUPS: DEFAULT_WA_GROUPS,
+        MGMT_PASS_HASH: DEFAULT_MGMT_PASS_HASH,
+        PT_NOTES: DEFAULT_PT_NOTES
       },
       applyCloudSnapshot(storageKey, value) {
         // Store live Firestore cloud data strictly in RAM (never in mobile localStorage)
@@ -9771,7 +11413,11 @@
             } else if (activePortal === 'teacher') {
               renderTeacherSection();
             } else if (activePortal === 'management') {
-              refreshManagementData();
+              if (isMgmtAdminVerified()) {
+                refreshManagementData();
+              } else {
+                syncManagementAuthGate();
+              }
             }
 
             updateHeaderForPortal(activePortal);

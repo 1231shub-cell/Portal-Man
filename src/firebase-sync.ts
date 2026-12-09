@@ -1,10 +1,18 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+  type User,
+} from 'firebase/auth';
 import {
   getFirestore,
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   setDoc,
   deleteDoc,
@@ -22,6 +30,7 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
 const SCHOOL_ID = 'svis_main';
+const BOOTSTRAP_ADMIN_EMAIL = '1231shub@gmail.com';
 const CLOUD_FILE_CHUNK_SIZE = 400000; // 400KB per chunk (safely below Firestore 1MB doc limit)
 const MAX_CLOUD_FILE_CHUNKS = 25;     // Up to ~10MB base64 (~7MB raw binary file)
 
@@ -275,6 +284,56 @@ function sanitizeCallLog(raw: Record<string, unknown>, idx = 0) {
   };
 }
 
+function sanitizeParentTeacherNote(raw: Record<string, unknown>, idx = 0) {
+  const id = toSafeId(raw.id || `ptn_${idx}`, 'ptn');
+  const initiatedBy = raw.initiatedBy === 'parent' ? 'parent' : 'teacher';
+  const priorityRaw = String(raw.priority || 'General');
+  const priority = ['Urgent', 'General', 'Good'].includes(priorityRaw) ? priorityRaw : 'General';
+  const statusRaw = String(raw.status || 'Open');
+  const status = ['Open', 'Replied', 'Resolved'].includes(statusRaw) ? statusRaw : 'Open';
+  const rawReplies = Array.isArray(raw.replies) ? raw.replies.slice(0, 30) : [];
+  const replies = rawReplies
+    .filter((r) => r && typeof r === 'object')
+    .map((r, rIdx) => {
+      const rec = r as Record<string, unknown>;
+      const roleRaw = String(rec.senderRole || 'parent');
+      const senderRole = ['teacher', 'parent', 'management'].includes(roleRaw) ? roleRaw : 'parent';
+      return {
+        id: toSafeId(rec.id || `rep_${rIdx}`, 'rep'),
+        senderRole,
+        senderName: clampReqStr(rec.senderName, 1, 120, 'User'),
+        text: clampReqStr(rec.text, 1, 1500, '-'),
+        timestamp: clampStr(rec.timestamp, 80),
+      };
+    });
+  const nowIso = new Date().toISOString();
+  return {
+    id,
+    schoolId: SCHOOL_ID,
+    studentId: clampReqStr(raw.studentId, 1, 128, 's1'),
+    studentName: clampReqStr(raw.studentName, 1, 120, 'Student'),
+    studentRoll: clampStr(raw.studentRoll, 40),
+    studentClass: clampReqStr(raw.studentClass, 1, 30, 'Class 5'),
+    section: normSection(raw.section),
+    parentName: clampStr(raw.parentName, 120),
+    parentPhone: clampStr(raw.parentPhone, 20),
+    teacherId: clampReqStr(raw.teacherId, 1, 128, 'TCH-101'),
+    teacherName: clampReqStr(raw.teacherName, 1, 120, 'Faculty'),
+    initiatedBy,
+    category: clampReqStr(raw.category, 1, 80, 'General Note'),
+    priority,
+    subjectTitle: clampReqStr(raw.subjectTitle, 1, 200, 'Student Update'),
+    message: clampReqStr(raw.message, 1, 3000, '-'),
+    status,
+    unreadForParent: Boolean(raw.unreadForParent),
+    unreadForTeacher: Boolean(raw.unreadForTeacher),
+    createdDate: clampReqStr(raw.createdDate, 8, 20, nowIso.split('T')[0]),
+    createdAt: clampStr(raw.createdAt, 80),
+    updatedAt: clampReqStr(raw.updatedAt, 1, 80, nowIso),
+    replies,
+  };
+}
+
 function sanitizeAttendanceDay(key: string, raw: Record<string, unknown>) {
   const safeRecords: Record<string, string> = {};
   if (raw.records && typeof raw.records === 'object') {
@@ -327,6 +386,14 @@ function sortSnapshotItems(bridgeKey: string, items: Record<string, unknown>[]):
   if (bridgeKey === 'TEACHERS') {
     return items.sort((a, b) => String(a.id || '').localeCompare(String(b.id || '')));
   }
+  if (bridgeKey === 'PT_NOTES') {
+    return items.sort((a, b) => {
+      const ua = String(a.updatedAt || '');
+      const ub = String(b.updatedAt || '');
+      if (ub !== ua) return ub.localeCompare(ua);
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    });
+  }
   return items;
 }
 
@@ -369,9 +436,12 @@ declare global {
     __svisDownloadCloudFile?: (fileId: string, fallbackName?: string) => Promise<boolean>;
     __svisDeleteCloudFile?: (fileId: string) => Promise<void>;
     __svisCloudAuth?: {
-      signInAdminWithGoogle: () => Promise<void>;
+      signInAdminWithGoogle: () => Promise<{ ok: boolean; email: string; displayName: string }>;
       signOutAdmin: () => Promise<void>;
       getCurrentEmail: () => string | null;
+      isAdminVerified: () => boolean;
+      isAuthReady: () => boolean;
+      onAuthChange: (cb: (state: { ready: boolean; isAdmin: boolean; email: string | null }) => void) => () => void;
     };
     AndroidAdBridge?: {
       onPortalAction?: (eventName: string) => void;
@@ -392,6 +462,7 @@ const ARRAY_COLLECTION_MAP: Array<{
   { bridgeKey: 'SYLLABUS', colName: 'syllabus', sanitize: sanitizeSyllabus },
   { bridgeKey: 'BOOK_INDEX', colName: 'book_index', sanitize: sanitizeBookIndex },
   { bridgeKey: 'CALL_LOGS', colName: 'call_logs', sanitize: sanitizeCallLog },
+  { bridgeKey: 'PT_NOTES', colName: 'parent_teacher_notes', sanitize: sanitizeParentTeacherNote },
 ];
 
 const lastSyncedArrayDocs = new Map<string, Map<string, string>>();
@@ -903,6 +974,11 @@ function attachListeners(bridge: SvisCloudBridge): void {
               updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
             }
           }
+        } else if (docSnap.id === 'mgmt_auth' && typeof data.mgmtPassHash === 'string' && bridge.DB_KEYS.MGMT_PASS_HASH) {
+          if (!hasPendingWrite(bridge.DB_KEYS.MGMT_PASS_HASH)) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.MGMT_PASS_HASH, data.mgmtPassHash);
+            updatedKeys.push(bridge.DB_KEYS.MGMT_PASS_HASH);
+          }
         }
       });
       if (updatedKeys.length > 0) {
@@ -982,6 +1058,9 @@ async function forceRefreshFromCloud(force = false): Promise<void> {
               bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
               updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
             }
+          } else if (docSnap.id === 'mgmt_auth' && typeof data.mgmtPassHash === 'string' && bridge.DB_KEYS.MGMT_PASS_HASH) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.MGMT_PASS_HASH, data.mgmtPassHash);
+            updatedKeys.push(bridge.DB_KEYS.MGMT_PASS_HASH);
           }
         });
         if (updatedKeys.length > 0) {
@@ -1175,6 +1254,22 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'school_config/logo');
       }
+      return;
+    }
+
+    if (bridge.DB_KEYS.MGMT_PASS_HASH === key) {
+      const mgmtPassHash = clampReqStr(val, 32, 128, '');
+      if (!mgmtPassHash) return;
+      try {
+        await setDoc(doc(db, 'school_config', 'mgmt_auth'), {
+          configKey: 'mgmt_auth',
+          schoolId: SCHOOL_ID,
+          mgmtPassHash,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'school_config/mgmt_auth');
+      }
     }
   } finally {
     endPendingWrite(key);
@@ -1204,16 +1299,108 @@ window.__svisLoadCloudFile = loadCloudFile;
 window.__svisDownloadCloudFile = downloadCloudFile;
 window.__svisDeleteCloudFile = deleteCloudFile;
 
+let authStateReady = false;
+let adminAuthVerified = false;
+let adminAuthEmail: string | null = null;
+const authChangeListeners = new Set<(state: { ready: boolean; isAdmin: boolean; email: string | null }) => void>();
+
+function notifyAuthListeners(): void {
+  const payload = {
+    ready: authStateReady,
+    isAdmin: adminAuthVerified,
+    email: adminAuthEmail,
+  };
+  authChangeListeners.forEach((cb) => {
+    try {
+      cb(payload);
+    } catch {
+      // Ignore subscriber UI error
+    }
+  });
+}
+
+async function checkIsAuthorizedAdmin(user: User | null): Promise<boolean> {
+  if (!user) return false;
+  const email = (user.email || '').trim().toLowerCase();
+  if (user.emailVerified === true && email === BOOTSTRAP_ADMIN_EMAIL) {
+    return true;
+  }
+  try {
+    const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+    return adminSnap.exists();
+  } catch {
+    return false;
+  }
+}
+
+onAuthStateChanged(auth, (user) => {
+  void (async () => {
+    const verified = await checkIsAuthorizedAdmin(user);
+    authStateReady = true;
+    adminAuthVerified = verified;
+    adminAuthEmail = verified && user?.email ? user.email : null;
+    notifyAuthListeners();
+  })();
+});
+
 window.__svisCloudAuth = {
   signInAdminWithGoogle: async () => {
     const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    const verified = await checkIsAuthorizedAdmin(user);
+    if (!verified) {
+      const attemptedEmail = user?.email || 'this account';
+      await signOut(auth);
+      adminAuthVerified = false;
+      adminAuthEmail = null;
+      notifyAuthListeners();
+      throw new Error(
+        `Access Denied: "${attemptedEmail}" is not an authorized School Admin account. Please sign in with ${BOOTSTRAP_ADMIN_EMAIL}.`
+      );
+    }
+    authStateReady = true;
+    adminAuthVerified = true;
+    adminAuthEmail = user.email || BOOTSTRAP_ADMIN_EMAIL;
+    notifyAuthListeners();
+    return {
+      ok: true,
+      email: adminAuthEmail,
+      displayName: user.displayName || 'School Administrator',
+    };
   },
   signOutAdmin: async () => {
     await signOut(auth);
+    adminAuthVerified = false;
+    adminAuthEmail = null;
+    notifyAuthListeners();
   },
-  getCurrentEmail: () => auth.currentUser?.email || null,
+  getCurrentEmail: () => adminAuthEmail,
+  isAdminVerified: () => adminAuthVerified,
+  isAuthReady: () => authStateReady,
+  onAuthChange: (cb) => {
+    authChangeListeners.add(cb);
+    cb({
+      ready: authStateReady,
+      isAdmin: adminAuthVerified,
+      email: adminAuthEmail,
+    });
+    return () => {
+      authChangeListeners.delete(cb);
+    };
+  },
 };
+
+async function testConnection(): Promise<void> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
 
 async function initFirebaseSync(): Promise<void> {
   const bridge = window.__SVIS_BRIDGE;
@@ -1224,6 +1411,7 @@ async function initFirebaseSync(): Promise<void> {
   purgeLegacyLocalSchoolData(bridge);
   bridge.onSyncStatusChange?.('connecting');
   try {
+    void testConnection();
     await seedDefaultsIfFresh(bridge);
     attachListeners(bridge);
     isBootstrapped = true;
