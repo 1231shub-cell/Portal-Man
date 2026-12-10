@@ -149,7 +149,9 @@ function sanitizeStudent(raw: Record<string, unknown>, idx = 0) {
     section: normSection(raw.section),
     dob: normDob(raw.dob),
     parentName: clampStr(raw.parentName, 120),
+    motherName: clampStr(raw.motherName, 120),
     parentPhone: clampStr(raw.parentPhone, 20),
+    parentPhone2: clampStr(raw.parentPhone2, 20),
   };
 }
 
@@ -435,6 +437,7 @@ declare global {
     __svisLoadCloudFile?: (fileId: string) => Promise<CloudFileLoadResult | null>;
     __svisDownloadCloudFile?: (fileId: string, fallbackName?: string) => Promise<boolean>;
     __svisDeleteCloudFile?: (fileId: string) => Promise<void>;
+    __svisDeleteCloudDoc?: (colName: string, docId: string, storageKey?: string) => Promise<void>;
     __svisCloudAuth?: {
       signInAdminWithGoogle: () => Promise<{ ok: boolean; email: string; displayName: string }>;
       signOutAdmin: () => Promise<void>;
@@ -469,6 +472,7 @@ const lastSyncedArrayDocs = new Map<string, Map<string, string>>();
 const lastSyncedAttDocs = new Map<string, string>();
 const pendingWritesByKey = new Map<string, number>();
 const syncQueuesByKey = new Map<string, Promise<void>>();
+const recentlyBatchDeletedByKey = new Map<string, Set<string>>();
 // Bounded LRU RAM cache for downloaded cloud attachments (max 8 files to protect low-RAM Android devices)
 const MAX_RAM_CACHED_FILES = 8;
 const cloudFileRamCache = new Map<string, CloudFileLoadResult>();
@@ -1109,10 +1113,12 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
           }
         }
 
+        const deletedInThisBatch = new Set<string>();
         if (isBootstrapped) {
           for (const oldId of prevMap.keys()) {
             if (!nextMap.has(oldId)) {
               batchOps.push({ type: 'delete', docId: oldId });
+              deletedInThisBatch.add(oldId);
             }
           }
         }
@@ -1133,6 +1139,12 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
           } catch (err) {
             handleFirestoreError(err, OperationType.WRITE, cfg.colName);
           }
+        }
+
+        if (deletedInThisBatch.size > 0) {
+          const existingDeleted = recentlyBatchDeletedByKey.get(key) || new Set<string>();
+          deletedInThisBatch.forEach((id) => existingDeleted.add(id));
+          recentlyBatchDeletedByKey.set(key, existingDeleted);
         }
 
         lastSyncedArrayDocs.set(key, nextMap);
@@ -1292,12 +1304,68 @@ function enqueueSyncKeyToCloud(key: string, val: unknown): Promise<void> {
   return next;
 }
 
+async function performDeleteCloudDoc(colName: string, docId: string, storageKey?: string): Promise<void> {
+  if (!colName || !docId) return;
+  await bootstrapReadyPromise;
+  const safeId = toSafeId(docId);
+
+  if (storageKey) {
+    const recentlyDeleted = recentlyBatchDeletedByKey.get(storageKey);
+    if (recentlyDeleted && (recentlyDeleted.has(safeId) || recentlyDeleted.has(docId))) {
+      recentlyDeleted.delete(safeId);
+      recentlyDeleted.delete(docId);
+      return;
+    }
+    beginPendingWrite(storageKey);
+  }
+  try {
+    const ref = doc(db, colName, safeId);
+    await deleteDoc(ref);
+    if (safeId !== docId) {
+      try {
+        await deleteDoc(doc(db, colName, docId));
+      } catch {
+        // Ignore if raw docId did not exist
+      }
+    }
+    if (storageKey) {
+      const prevMap = lastSyncedArrayDocs.get(storageKey);
+      if (prevMap) {
+        prevMap.delete(safeId);
+        prevMap.delete(docId);
+      }
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `${colName}/${safeId}`);
+  } finally {
+    if (storageKey) {
+      endPendingWrite(storageKey);
+    }
+  }
+}
+
+function deleteCloudDoc(colName: string, docId: string, storageKey?: string): Promise<void> {
+  if (!storageKey) {
+    return performDeleteCloudDoc(colName, docId);
+  }
+  const prev = syncQueuesByKey.get(storageKey) || Promise.resolve();
+  const next = prev
+    .catch(() => undefined)
+    .then(() => performDeleteCloudDoc(colName, docId, storageKey))
+    .catch((err) => {
+      console.error('Cloud doc delete failed:', colName, docId, err);
+    });
+  syncQueuesByKey.set(storageKey, next);
+  return next;
+}
+
 window.__svisSyncToCloud = enqueueSyncKeyToCloud;
 window.__svisForceRefreshFromCloud = forceRefreshFromCloud;
 window.__svisUploadCloudFile = uploadCloudFile;
 window.__svisLoadCloudFile = loadCloudFile;
 window.__svisDownloadCloudFile = downloadCloudFile;
 window.__svisDeleteCloudFile = deleteCloudFile;
+window.__svisDeleteCloudDoc = deleteCloudDoc;
 
 let authStateReady = false;
 let adminAuthVerified = false;

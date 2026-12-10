@@ -13,7 +13,9 @@
         "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
         "dob": { "type": "string", "minLength": 8, "maxLength": 8, "pattern": "^\\d{8}$" },
         "parentName": { "type": "string", "maxLength": 120 },
-        "parentPhone": { "type": "string", "maxLength": 20 }
+        "motherName": { "type": "string", "maxLength": 120 },
+        "parentPhone": { "type": "string", "maxLength": 20 },
+        "parentPhone2": { "type": "string", "maxLength": 20 }
       },
       "required": ["id", "schoolId", "roll", "name", "studentClass", "section", "dob", "parentName", "parentPhone"]
     },

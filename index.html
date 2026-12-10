@@ -2013,6 +2013,113 @@
     </div>
   </div>
 
+  <!-- Shared Edit Student Details Modal (Teacher & Management Portals) -->
+  <div class="wa-modal-overlay" id="editStudentModal" onclick="handleEditStudentModalBackdrop(event)">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 560px; max-height: 92vh; overflow-y: auto;">
+      <div class="wa-modal-header" style="background: linear-gradient(135deg, #0f172a, #2563eb);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="background: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+            ✏️
+          </div>
+          <div>
+            <h3 style="font-size: 1.12rem; font-weight: 800; line-height: 1.15; font-family: var(--font-heading); color: white;">Edit Student Profile &amp; Contact</h3>
+            <span id="editStudModalSubtitle" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #dbeafe;">Live Cloud Sync to Student, Teacher &amp; Management Portals</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeEditStudentModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
+      </div>
+      <div style="padding: 20px;">
+        <form onsubmit="handleSaveEditedStudent(event)">
+          <input type="hidden" id="editStudId">
+          <input type="hidden" id="editStudMode">
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudClass">Class *</label>
+              <select id="editStudClass" class="form-select" onchange="handleEditStudClassChange()" required></select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudSection">Section *</label>
+              <select id="editStudSection" class="form-select" required></select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudRoll">Scholar No. / Roll No.</label>
+              <input type="text" id="editStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudDob">Date of Birth (DDMMYYYY) *</label>
+              <input type="text" id="editStudDob" class="form-input" placeholder="e.g. 06112021" maxlength="8" pattern="\d{8}" required>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label" for="editStudName">Student Full Name *</label>
+            <input type="text" id="editStudName" class="form-input" placeholder="e.g. SHAHZADI SADAF KHAN" maxlength="120" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudFather">Father's / Guardian Name *</label>
+              <input type="text" id="editStudFather" class="form-input" placeholder="e.g. SAMEEM KHAN" maxlength="120" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudMother">Mother's Name</label>
+              <input type="text" id="editStudMother" class="form-input" placeholder="e.g. BITTI (optional)" maxlength="120">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudPhone1">Primary Phone No. 1</label>
+              <input type="tel" id="editStudPhone1" class="form-input" placeholder="e.g. 6261461194" maxlength="20">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="editStudPhone2">Secondary Phone No. 2 (Optional)</label>
+              <input type="tel" id="editStudPhone2" class="form-input" placeholder="e.g. 9753677494" maxlength="20">
+            </div>
+          </div>
+
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px; font-size:0.79rem; color:#1e40af; margin-bottom:14px; line-height:1.45;">
+            ℹ️ Changes save to Firebase Cloud immediately and update the Student Portal, Teacher Portal &amp; Management Portal automatically.
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditStudentModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">💾 Save Updated Details</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable In-App Confirmation Modal (Replaces blocked window.confirm in WebViews/iFrames) -->
+  <div class="wa-modal-overlay" id="svisConfirmModal" onclick="handleSvisConfirmBackdrop(event)">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 440px;">
+      <div class="wa-modal-header" id="svisConfirmHeader" style="background: linear-gradient(135deg, #991b1b, #dc2626);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div id="svisConfirmIcon" style="background: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+            🗑️
+          </div>
+          <div>
+            <h3 id="svisConfirmTitle" style="font-size: 1.1rem; font-weight: 800; line-height: 1.15; font-family: var(--font-heading); color: white;">Confirm Action</h3>
+            <span id="svisConfirmSubtitle" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #fee2e2;">Changes sync instantly to Cloud</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeSvisConfirmModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
+      </div>
+      <div style="padding: 20px;">
+        <div id="svisConfirmMessage" style="font-size: 0.92rem; color: #1e293b; line-height: 1.55; margin-bottom: 18px;"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeSvisConfirmModal()">Cancel</button>
+          <button type="button" id="svisConfirmOkBtn" class="btn btn-danger btn-sm" onclick="executeSvisConfirmAction()">🗑️ Confirm Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Navigation Header with Authentic Prestigious School Insignia -->
   <header class="glass-header app-container" style="padding-top:14px; padding-bottom:14px; margin-top:10px;">
     <div class="brand-wrap" onclick="navTo('main')">
@@ -2132,13 +2239,36 @@
               <div>
                 <span class="badge" style="background: rgba(254, 240, 138, 0.25); color: #fef08a; border: 1px solid #facc15; font-weight: 800; font-size: 0.78rem;" id="studBadgeClass">Class 5</span>
                 <h2 id="studGreetingName" style="font-size: 1.6rem; margin-top: 6px; font-family: var(--font-heading); color: #ffffff;">Welcome, Scholar! 🌟</h2>
-                <p style="color: #bfdbfe; font-size: 0.88rem; margin-top: 2px;">Academic Year 2025-2026 • Live Student Records & Daily Slate</p>
+                <p style="color: #bfdbfe; font-size: 0.88rem; margin-top: 2px;">Academic Year 2025-2026 • Live Student Records &amp; Daily Slate</p>
               </div>
             </div>
-            <button class="btn btn-danger btn-sm" onclick="handleLogout()">
-              🚪 Log Out
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="studProfileToggleBtn" onclick="toggleStudentProfileCard()" style="background: rgba(255,255,255,0.16); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.45); font-weight: 700;">
+                🪪 My Profile
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="handleLogout()">
+                🚪 Log Out
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STUDENT PROFILE / DETAILS CARD (Name, Scholar No., Parents, Contacts & DOB) -->
+        <div id="studProfileDetailsCard" class="glass-card" style="display: none; margin-bottom: 18px; border: 2px solid #93c5fd; background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1.5px dashed #bfdbfe;">
+            <div>
+              <h3 style="font-size: 1.12rem; font-family: var(--font-heading); color: #1e3a8a; margin: 0;">
+                🪪 Student Profile &amp; Parent Details (मेरा प्रोफ़ाइल विवरण)
+              </h3>
+              <p style="font-size: 0.78rem; color: #475569; margin-top: 2px;">
+                Official school record synced live — contact your Class Teacher or School Office for any corrections.
+              </p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleStudentProfileCard(false)" style="padding: 5px 12px;">
+              ✕ Hide
             </button>
           </div>
+          <div id="studProfileDetailsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;"></div>
         </div>
 
         <!-- LIVE NOTIFICATION ALERT BANNER FOR UNREAD TEACHER NOTES / COMPLAINTS -->
@@ -2999,8 +3129,12 @@
                   <select id="genStudSection" class="form-select" required></select>
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Scholar No. / Roll No.</label>
+                  <input type="text" id="genStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Student Full Name *</label>
-                  <input type="text" id="genStudName" class="form-input" placeholder="e.g. Aarav Sharma" required>
+                  <input type="text" id="genStudName" class="form-input" placeholder="e.g. Aarav Sharma" maxlength="120" required>
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Date of Birth (DDMMYYYY) *</label>
@@ -3011,22 +3145,26 @@
 
               <div class="form-grid-spaced">
                 <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Roll Number</label>
-                  <input type="text" id="genStudRoll" class="form-input" placeholder="e.g. 503">
+                  <label class="form-label">Father's / Guardian Name</label>
+                  <input type="text" id="genStudParentName" class="form-input" placeholder="e.g. Mr. Mukesh Sharma" maxlength="120">
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Parent / Guardian Name</label>
-                  <input type="text" id="genStudParentName" class="form-input" placeholder="e.g. Mr. Mukesh Sharma">
+                  <label class="form-label">Mother's Name (Optional)</label>
+                  <input type="text" id="genStudMother" class="form-input" placeholder="e.g. Mrs. Sunita Sharma" maxlength="120">
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Parent Phone (Calling) *</label>
-                  <input type="tel" id="genStudPhone" class="form-input" placeholder="e.g. 9876543210" pattern="[0-9]{10}" required>
+                  <label class="form-label">Primary Phone No. 1 *</label>
+                  <input type="tel" id="genStudPhone" class="form-input" placeholder="e.g. 9876543210" maxlength="20" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Secondary Phone No. 2 (Optional)</label>
+                  <input type="tel" id="genStudPhone2" class="form-input" placeholder="e.g. 9753677494" maxlength="20">
                 </div>
               </div>
 
               <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: flex-end;">
                 <button type="submit" class="btn btn-primary" style="padding: 12px 28px; font-weight: 700;">
-                  ➕ Generate Student ID & Register
+                  ➕ Generate Student ID &amp; Register
                 </button>
               </div>
             </form>
@@ -3048,11 +3186,11 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Roll No</th>
+                    <th>Scholar No.</th>
                     <th>Student Name</th>
                     <th>Class</th>
                     <th>DOB (Passcode)</th>
-                    <th>Parent Contact</th>
+                    <th>Parents &amp; Contact</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -3093,10 +3231,10 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Roll No</th>
-                    <th>Student Name</th>
-                    <th>Class & Section</th>
-                    <th>Parent Contact</th>
+                    <th>Scholar No.</th>
+                    <th>Student &amp; Parents</th>
+                    <th>Class &amp; Section</th>
+                    <th>Contact Phone(s)</th>
                     <th>Action</th>
                   </tr>
                 </thead>
@@ -3424,8 +3562,8 @@
                 <h4 id="callModalStudentName" style="font-size: 1.15rem; color: #1e1b4b; font-family: var(--font-heading); margin-bottom: 2px;">Student Name</h4>
                 <div id="callModalClassPhone" style="font-size: 0.85rem; color: #475569;">Class 5 • Parent: 9876543210</div>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn btn-primary" onclick="triggerNativePhoneCall()" style="padding: 8px 16px; border-radius: 9999px; font-size: 0.88rem;">
+              <div id="callModalDialBtns" style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="triggerNativePhoneCall(1)" style="padding: 8px 16px; border-radius: 9999px; font-size: 0.88rem;">
                   <span>📞</span> <span>Dial on Phone</span>
                 </button>
               </div>
@@ -4089,9 +4227,69 @@
             </div>
           </div>
 
-          <!-- Add Student by Management Form -->
+          <!-- BULK EXCEL / CSV STUDENT UPLOAD PANEL (MANAGEMENT ONLY) -->
+          <div style="background: linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%); border: 2px solid #818cf8; border-radius: var(--radius-md); padding: 18px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+              <div>
+                <h4 style="display: flex; align-items: center; gap: 8px; font-size: 1.08rem; font-family: var(--font-heading); color: #1e1b4b; margin: 0;">
+                  <span>📊</span> Bulk Upload Students via Excel / CSV (एक्सेल से सभी बच्चे एक साथ जोड़ें)
+                </h4>
+                <p style="font-size: 0.82rem; color: #475569; margin-top: 3px;">
+                  Direct upload your school Excel (<code>SL.NO</code>, <code>Scholar No.</code>, <code>Name</code>, <code>Father's Name</code>, <code>Mother's Name</code>, <code>Dob</code>, <code>Phone No.</code> — 1 or 2 numbers)!
+                </p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadMgmtBulkStudentTemplate()" style="background:#ffffff; border:1.5px solid #6366f1; color:#3730a3; font-weight:700;">
+                📄 Download Sample Excel (.xlsx)
+              </button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 12px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mgmtBulkModeSelect">Upload Mode *</label>
+                <select id="mgmtBulkModeSelect" class="form-select" onchange="reparseMgmtBulkExcel()">
+                  <option value="single">🎯 Single Class-Section (Fill selected class below)</option>
+                  <option value="multi">🏫 Auto-Detect Class Title / Multi-Class Sheet</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mgmtBulkStudClass">Default / Target Class</label>
+                <select id="mgmtBulkStudClass" class="form-select" onchange="reparseMgmtBulkExcel()"></select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mgmtBulkStudSection">Default / Target Section</label>
+                <select id="mgmtBulkStudSection" class="form-select" onchange="reparseMgmtBulkExcel()"></select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mgmtBulkDupMode">If Student Already Exists</label>
+                <select id="mgmtBulkDupMode" class="form-select" onchange="renderMgmtBulkPreview()">
+                  <option value="skip">Skip Duplicates (Safe)</option>
+                  <option value="update">Update Parents / Phones / Scholar No.</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="background: #ffffff; border: 1.5px dashed #6366f1; border-radius: 12px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+              <div style="flex: 1; min-width: 220px;">
+                <label class="form-label" for="mgmtBulkExcelFileInput" style="margin-bottom: 6px; color: #312e81;">
+                  📁 Select Excel / CSV File (.xlsx, .xls, .csv)
+                </label>
+                <input type="file" id="mgmtBulkExcelFileInput" class="form-input" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onchange="handleMgmtBulkExcelFileChange(event)" style="padding: 7px 10px; background: #f8fafc;">
+              </div>
+              <div style="font-size: 0.78rem; color: #475569; max-width: 360px; line-height: 1.45;">
+                <strong>Auto-Supported Format:</strong> Top merged class title (e.g. <code>NURSARY</code>), <code>Scholar No.</code>, <code>Name</code>, <code>Father's Name</code>, <code>Mother's Name</code>, <code>Dob</code> (<code>6-Nov-2021</code>, <code>15/08/2020</code>, or <code>DDMMYYYY</code>), and single or dual <code>Phone No.</code> (e.g. <code>6261461194, 9753677494</code>).
+              </div>
+            </div>
+
+            <!-- Live Parsed Preview Area -->
+            <div id="mgmtBulkPreviewContainer" style="display: none; margin-top: 16px;"></div>
+          </div>
+
+          <!-- Add Single Student by Management Form (Self Add Option Preserved) -->
           <form onsubmit="handleMgmtAddStudent(event)" style="background: #f8fafc; padding: 18px; border-radius: var(--radius-md); border: 1.5px solid #e2e8f0; margin-bottom: 20px;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+            <div style="font-size: 0.88rem; font-weight: 800; color: #1e293b; margin-bottom: 12px;">
+              ➕ Add Single Student Manually (एक बच्चा खुद जोड़ें)
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Class *</label>
                 <select id="mgmtStudClass" class="form-select" required></select>
@@ -4101,25 +4299,37 @@
                 <select id="mgmtStudSection" class="form-select" required></select>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Scholar No. / Roll</label>
+                <input type="text" id="mgmtStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Full Name *</label>
-                <input type="text" id="mgmtStudName" class="form-input" placeholder="e.g. Aarav Sharma" required>
+                <input type="text" id="mgmtStudName" class="form-input" placeholder="e.g. Aarav Sharma" maxlength="120" required>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">DOB (DDMMYYYY) *</label>
                 <input type="text" id="mgmtStudDob" class="form-input" placeholder="e.g. 15082012" maxlength="8" required>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label">Guardian Name *</label>
-                <input type="text" id="mgmtStudParent" class="form-input" placeholder="e.g. Mr. Mukesh Sharma" required>
+                <label class="form-label">Father's / Guardian Name *</label>
+                <input type="text" id="mgmtStudParent" class="form-input" placeholder="e.g. Mr. Mukesh Sharma" maxlength="120" required>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label">Parent Phone (10 digits) *</label>
-                <input type="tel" id="mgmtStudPhone" class="form-input" placeholder="e.g. 9876543210" required>
+                <label class="form-label">Mother's Name (Optional)</label>
+                <input type="text" id="mgmtStudMother" class="form-input" placeholder="e.g. Mrs. Sunita Sharma" maxlength="120">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Phone No. 1 *</label>
+                <input type="tel" id="mgmtStudPhone" class="form-input" placeholder="e.g. 9876543210" maxlength="20" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Phone No. 2 (Optional)</label>
+                <input type="tel" id="mgmtStudPhone2" class="form-input" placeholder="e.g. 9753677494" maxlength="20">
               </div>
             </div>
             <div style="margin-top: 14px; text-align: right;">
               <button type="submit" class="btn btn-primary btn-sm">
-                ➕ Register New Student & Issue ID
+                ➕ Register New Student &amp; Issue ID
               </button>
             </div>
           </form>
@@ -4143,12 +4353,12 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Roll / ID</th>
+                  <th>Scholar No. / ID</th>
                   <th>Student Name</th>
-                  <th>Class & Section</th>
+                  <th>Class &amp; Section</th>
                   <th>Login DOB (Password)</th>
-                  <th>Parent / Guardian</th>
-                  <th>Contact Phone</th>
+                  <th>Parents (Father / Mother)</th>
+                  <th>Contact Phone(s)</th>
                   <th>Management Actions</th>
                 </tr>
               </thead>
@@ -5780,7 +5990,11 @@
         name: match.name,
         studentClass: match.studentClass,
         section: normalizeSection(match.section),
-        dob: match.dob
+        dob: match.dob,
+        parentName: match.parentName || '',
+        motherName: match.motherName || '',
+        parentPhone: match.parentPhone || '',
+        parentPhone2: match.parentPhone2 || ''
       };
       localStorage.setItem(DB_KEYS.STUDENT_SESSION, JSON.stringify(session));
 
@@ -5788,8 +6002,86 @@
       renderStudentDashboard();
     }
 
+    function formatDobReadable(dobStr) {
+      const s = String(dobStr || '').trim();
+      if (!/^\d{8}$/.test(s)) return s || '—';
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const d = s.slice(0, 2);
+      const mIdx = parseInt(s.slice(2, 4), 10) - 1;
+      const y = s.slice(4, 8);
+      if (mIdx >= 0 && mIdx < 12) return `${d}-${months[mIdx]}-${y}`;
+      return `${d}/${s.slice(2, 4)}/${y}`;
+    }
+
+    function toggleStudentProfileCard(forceState) {
+      const card = document.getElementById('studProfileDetailsCard');
+      const btn = document.getElementById('studProfileToggleBtn');
+      if (!card) return;
+      const show = typeof forceState === 'boolean' ? forceState : card.style.display === 'none';
+      card.style.display = show ? 'block' : 'none';
+      if (btn) {
+        btn.innerHTML = show ? '🪪 Hide Profile' : '🪪 My Profile';
+      }
+    }
+
+    function renderStudentProfileCard(student) {
+      const grid = document.getElementById('studProfileDetailsGrid');
+      if (!grid || !student) return;
+
+      const phone1 = String(student.parentPhone || '').trim();
+      const phone2 = String(student.parentPhone2 || '').trim();
+      let phoneHtml = '<span style="color:#94a3b8;">Not added yet</span>';
+      if (phone1 && phone2) {
+        phoneHtml = `
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <div><span style="font-size:0.72rem; font-weight:700; color:#475569;">No. 1:</span> <a href="tel:${escapeHtml(phone1)}" style="color:#1d4ed8; font-weight:800;">📞 ${escapeHtml(phone1)}</a></div>
+            <div><span style="font-size:0.72rem; font-weight:700; color:#475569;">No. 2:</span> <a href="tel:${escapeHtml(phone2)}" style="color:#1d4ed8; font-weight:800;">📞 ${escapeHtml(phone2)}</a></div>
+          </div>
+        `;
+      } else if (phone1) {
+        phoneHtml = `<a href="tel:${escapeHtml(phone1)}" style="color:#1d4ed8; font-weight:800;">📞 ${escapeHtml(phone1)}</a>`;
+      } else if (phone2) {
+        phoneHtml = `<a href="tel:${escapeHtml(phone2)}" style="color:#1d4ed8; font-weight:800;">📞 ${escapeHtml(phone2)}</a>`;
+      }
+
+      const cardStyle = 'background:#ffffff; border:1px solid #dbeafe; border-radius:10px; padding:10px 12px;';
+      const lblStyle = 'font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px;';
+      const valStyle = 'font-size:0.95rem; font-weight:800; color:#0f172a; word-break:break-word;';
+
+      grid.innerHTML = `
+        <div style="${cardStyle}">
+          <div style="${lblStyle}">👤 Student Name</div>
+          <div style="${valStyle}">${escapeHtml(student.name || '—')}</div>
+        </div>
+        <div style="${cardStyle}">
+          <div style="${lblStyle}">🆔 Scholar No. / ID</div>
+          <div style="${valStyle}; font-family:monospace; color:#1e3a8a;">${escapeHtml(student.roll || '—')}</div>
+        </div>
+        <div style="${cardStyle}">
+          <div style="${lblStyle}">🏫 Class &amp; Section</div>
+          <div style="${valStyle}">${escapeHtml(student.studentClass || '—')} - ${escapeHtml(normalizeSection(student.section))}</div>
+        </div>
+        <div style="${cardStyle}">
+          <div style="${lblStyle}">🎂 Date of Birth</div>
+          <div style="${valStyle}">${escapeHtml(formatDobReadable(student.dob))} <span style="font-size:0.74rem; font-weight:700; color:#64748b; font-family:monospace;">(${escapeHtml(student.dob || '—')})</span></div>
+        </div>
+        <div style="${cardStyle}">
+          <div style="${lblStyle}">👨 Father's / Guardian Name</div>
+          <div style="${valStyle}">${escapeHtml(student.parentName || '—')}</div>
+        </div>
+        <div style="${cardStyle}">
+          <div style="${lblStyle}">👩 Mother's Name</div>
+          <div style="${valStyle}">${escapeHtml(student.motherName || '—')}</div>
+        </div>
+        <div style="${cardStyle}; grid-column: span 1;">
+          <div style="${lblStyle}">📞 Parent Contact Number${phone1 && phone2 ? 's (2)' : ''}</div>
+          <div style="${valStyle}">${phoneHtml}</div>
+        </div>
+      `;
+    }
+
     function renderStudentDashboard(skipNav = false) {
-      const session = getStudentSession();
+      let session = getStudentSession();
       const loginBox = document.getElementById('studentLoginContainer');
       const dashBox = document.getElementById('studentDashboardContainer');
 
@@ -5801,11 +6093,41 @@
       }
 
       session.section = normalizeSection(session.section);
+
+      // Sync live profile details from Cloud STUDENTS record so edits by Teacher/Management show instantly
+      const allStudents = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const liveMatch = allStudents.find(s => s.id === session.id) ||
+        allStudents.find(s =>
+          s.studentClass === session.studentClass &&
+          normalizeSection(s.section) === session.section &&
+          s.dob === session.dob &&
+          String(s.name || '').trim().toLowerCase() === String(session.name || '').trim().toLowerCase()
+        );
+      if (liveMatch) {
+        session = {
+          ...session,
+          id: liveMatch.id,
+          roll: liveMatch.roll || session.roll || '',
+          name: liveMatch.name || session.name,
+          studentClass: liveMatch.studentClass || session.studentClass,
+          section: normalizeSection(liveMatch.section),
+          dob: liveMatch.dob || session.dob,
+          parentName: liveMatch.parentName || '',
+          motherName: liveMatch.motherName || '',
+          parentPhone: liveMatch.parentPhone || '',
+          parentPhone2: liveMatch.parentPhone2 || ''
+        };
+        try {
+          localStorage.setItem(DB_KEYS.STUDENT_SESSION, JSON.stringify(session));
+        } catch (err) {}
+      }
+
       loginBox.style.display = 'none';
       dashBox.style.display = 'block';
 
-      document.getElementById('studBadgeClass').innerText = `${session.studentClass} - ${session.section} • Roll #${session.roll}`;
+      document.getElementById('studBadgeClass').innerText = `${session.studentClass} - ${session.section} • Scholar No: ${session.roll || 'N/A'}`;
       document.getElementById('studGreetingName').innerText = `Welcome, ${session.name}! 🌟`;
+      renderStudentProfileCard(session);
 
       const studAttMonthInput = document.getElementById('studAttMonthInput');
       if (studAttMonthInput && !studAttMonthInput.value) {
@@ -7027,20 +7349,30 @@
       const allHw = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
       const target = allHw.find(h => h.id === id);
       const title = target ? ` "${target.title}"` : '';
-      if (!confirm(`Are you sure you want to permanently delete this homework${title}?`)) return;
-
-      // Clean up associated cloud file chunks if any
-      if (target && typeof window.__svisDeleteCloudFile === 'function') {
-        if (target.photoFileId) window.__svisDeleteCloudFile(target.photoFileId);
-        if (target.pdfFileId) window.__svisDeleteCloudFile(target.pdfFileId);
-      }
-
-      const filtered = allHw.filter(h => h.id !== id);
-      setStoredData(DB_KEYS.HOMEWORK, filtered);
-      showToast('Homework & cloud attachments deleted! 🗑️', 'info');
-      renderTeacherHomeworkList();
-      renderStudentHomework();
-      refreshManagementData();
+      openSvisConfirmModal({
+        title: 'Delete Homework',
+        subtitle: 'Permanent removal from Cloud',
+        message: `Are you sure you want to permanently delete this homework${title}?`,
+        confirmText: '🗑️ Delete Homework',
+        isDanger: true,
+        onConfirm: () => {
+          const latestHw = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
+          const item = latestHw.find(h => h.id === id);
+          if (item && typeof window.__svisDeleteCloudFile === 'function') {
+            if (item.photoFileId) window.__svisDeleteCloudFile(item.photoFileId);
+            if (item.pdfFileId) window.__svisDeleteCloudFile(item.pdfFileId);
+          }
+          const filtered = latestHw.filter(h => h.id !== id);
+          setStoredData(DB_KEYS.HOMEWORK, filtered);
+          if (typeof window.__svisDeleteCloudDoc === 'function') {
+            window.__svisDeleteCloudDoc('homework', id, DB_KEYS.HOMEWORK);
+          }
+          showToast('Homework & cloud attachments deleted! 🗑️', 'info');
+          renderTeacherHomeworkList();
+          renderStudentHomework();
+          refreshManagementData();
+        }
+      });
     }
 
     function handleTeacherSubmitLessonPlan(e) {
@@ -7128,14 +7460,25 @@
     }
 
     function deleteLessonPlan(id) {
-      if (!confirm("Delete this lesson plan?")) return;
-      let allPlans = getStoredData(DB_KEYS.LESSON_PLANS, DEFAULT_LESSON_PLANS);
-      allPlans = allPlans.filter(p => p.id !== id);
-      setStoredData(DB_KEYS.LESSON_PLANS, allPlans);
-      showToast('Lesson plan deleted.', 'info');
-      renderTeacherPlannerList();
-      renderMgmtPlansAudit(allPlans);
-      refreshManagementData();
+      openSvisConfirmModal({
+        title: 'Delete Lesson Plan',
+        subtitle: 'Removes from Teacher, Student & Management portals',
+        message: 'Are you sure you want to delete this lesson plan permanently?',
+        confirmText: '🗑️ Delete Plan',
+        isDanger: true,
+        onConfirm: () => {
+          let allPlans = getStoredData(DB_KEYS.LESSON_PLANS, DEFAULT_LESSON_PLANS);
+          allPlans = allPlans.filter(p => p.id !== id);
+          setStoredData(DB_KEYS.LESSON_PLANS, allPlans);
+          if (typeof window.__svisDeleteCloudDoc === 'function') {
+            window.__svisDeleteCloudDoc('lesson_plans', id, DB_KEYS.LESSON_PLANS);
+          }
+          showToast('Lesson plan deleted.', 'info');
+          renderTeacherPlannerList();
+          renderMgmtPlansAudit(allPlans);
+          refreshManagementData();
+        }
+      });
     }
 
     function handleAddSubject(e) {
@@ -7178,13 +7521,22 @@
     }
 
     function deleteSubject(subName) {
-      if (!confirm(`Delete subject "${subName}"?`)) return;
-      let subjects = getStoredData(DB_KEYS.SUBJECTS, DEFAULT_SUBJECTS);
-      subjects = subjects.filter(s => s !== subName);
-      setStoredData(DB_KEYS.SUBJECTS, subjects);
-      populateSubjectDropdowns();
-      populateStudentSubjectFilter();
-      renderSubjectPills();
+      openSvisConfirmModal({
+        title: 'Delete Subject',
+        subtitle: 'Update institutional subjects list',
+        message: `Are you sure you want to delete subject "${subName}"?`,
+        confirmText: '🗑️ Delete Subject',
+        isDanger: true,
+        onConfirm: () => {
+          let subjects = getStoredData(DB_KEYS.SUBJECTS, DEFAULT_SUBJECTS);
+          subjects = subjects.filter(s => s !== subName);
+          setStoredData(DB_KEYS.SUBJECTS, subjects);
+          populateSubjectDropdowns();
+          populateStudentSubjectFilter();
+          renderSubjectPills();
+          showToast(`Subject "${subName}" deleted.`, 'info');
+        }
+      });
     }
 
     function handleGenerateStudent(e) {
@@ -7196,11 +7548,13 @@
         return;
       }
 
-      const name = document.getElementById('genStudName').value.trim();
+      const name = document.getElementById('genStudName').value.trim().slice(0, 120);
       const dob = document.getElementById('genStudDob').value.trim();
-      const roll = document.getElementById('genStudRoll').value.trim() || Math.floor(100 + Math.random() * 900).toString();
-      const parentName = (document.getElementById('genStudParentName')?.value || '').trim() || 'Parent / Guardian';
-      const parentPhone = (document.getElementById('genStudPhone')?.value || '').trim() || '9876543210';
+      const roll = (document.getElementById('genStudRoll')?.value || '').trim().slice(0, 40) || Math.floor(100 + Math.random() * 900).toString();
+      const parentName = ((document.getElementById('genStudParentName')?.value || '').trim() || 'Parent / Guardian').slice(0, 120);
+      const motherName = (document.getElementById('genStudMother')?.value || '').trim().slice(0, 120);
+      const parentPhone = (document.getElementById('genStudPhone')?.value || '').trim().slice(0, 20);
+      const parentPhone2 = (document.getElementById('genStudPhone2')?.value || '').trim().slice(0, 20);
 
       if (!/^\d{8}$/.test(dob)) {
         showToast('DOB must be strictly 8 digits (DDMMYYYY)', 'error');
@@ -7216,7 +7570,9 @@
         section,
         dob,
         parentName,
-        parentPhone
+        motherName,
+        parentPhone,
+        parentPhone2
       });
 
       setStoredData(DB_KEYS.STUDENTS, students);
@@ -7226,11 +7582,14 @@
       document.getElementById('genStudDob').value = '';
       document.getElementById('genStudRoll').value = '';
       if (document.getElementById('genStudParentName')) document.getElementById('genStudParentName').value = '';
+      if (document.getElementById('genStudMother')) document.getElementById('genStudMother').value = '';
       if (document.getElementById('genStudPhone')) document.getElementById('genStudPhone').value = '';
+      if (document.getElementById('genStudPhone2')) document.getElementById('genStudPhone2').value = '';
 
       renderTeacherStudentRoster();
       renderTeacherCallingList();
       loadTeacherDailyAttendanceList();
+      populateTeacherPtStudentSelect();
       refreshManagementData();
     }
 
@@ -7252,36 +7611,295 @@
       }
 
       teacherStudents.forEach(s => {
-        const phone = s.parentPhone || '9876543210';
-        const parent = s.parentName || 'Parent / Guardian';
+        const phone1 = String(s.parentPhone || '').trim();
+        const phone2 = String(s.parentPhone2 || '').trim();
+        const father = s.parentName || 'Parent / Guardian';
+        const mother = String(s.motherName || '').trim();
         const secLabel = normalizeSection(s.section);
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>#${escapeHtml(s.roll)}</strong></td>
-          <td>${escapeHtml(s.name)}</td>
+          <td><strong style="font-family:monospace;">${escapeHtml(s.roll || '—')}</strong></td>
+          <td style="font-weight:700; color:#0f172a;">${escapeHtml(s.name)}</td>
           <td><span class="badge badge-purple">${escapeHtml(s.studentClass)} - ${escapeHtml(secLabel)}</span></td>
           <td><code>${escapeHtml(s.dob)}</code></td>
           <td>
-            <div style="font-weight:600; color:#1e1b4b;">${escapeHtml(parent)}</div>
-            <a href="tel:${escapeHtml(phone)}" style="color:#2563eb; font-size:0.84rem; font-weight:700;">📞 ${escapeHtml(phone)}</a>
+            <div style="font-weight:600; color:#1e1b4b; font-size:0.84rem;">👨 ${escapeHtml(father)}</div>
+            ${mother ? `<div style="font-size:0.78rem; color:#475569;">👩 ${escapeHtml(mother)}</div>` : ''}
+            <div style="margin-top:3px; display:flex; flex-direction:column; gap:2px;">
+              ${phone1 ? `<a href="tel:${escapeHtml(phone1)}" style="color:#2563eb; font-size:0.82rem; font-weight:700;">📞 ${escapeHtml(phone1)}</a>` : '<span style="color:#94a3b8; font-size:0.78rem;">No phone</span>'}
+              ${phone2 ? `<a href="tel:${escapeHtml(phone2)}" style="color:#2563eb; font-size:0.82rem; font-weight:700;">📞 ${escapeHtml(phone2)}</a>` : ''}
+            </div>
           </td>
           <td>
-            <button class="btn btn-primary btn-sm" onclick="openCallModal('${s.id}')" title="Call Parent">📞 Call Parent</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal('${s.id}', 'teacher')" title="Edit Student Profile / Contact" style="border:1.5px solid #cbd5e1; font-weight:700;">✏️ Edit</button>
+              <button class="btn btn-primary btn-sm" onclick="openCallModal('${s.id}')" title="Call Parent">📞 Call</button>
+            </div>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
+    // ==========================================================================
+    // REUSABLE IN-APP CONFIRMATION MODAL ENGINE
+    // ==========================================================================
+    let pendingSvisConfirmCallback = null;
+
+    function openSvisConfirmModal({ title, subtitle, message, confirmText, isDanger = true, onConfirm }) {
+      pendingSvisConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+      const header = document.getElementById('svisConfirmHeader');
+      const icon = document.getElementById('svisConfirmIcon');
+      const titleEl = document.getElementById('svisConfirmTitle');
+      const subEl = document.getElementById('svisConfirmSubtitle');
+      const msgEl = document.getElementById('svisConfirmMessage');
+      const okBtn = document.getElementById('svisConfirmOkBtn');
+
+      if (header) {
+        header.style.background = isDanger
+          ? 'linear-gradient(135deg, #991b1b, #dc2626)'
+          : 'linear-gradient(135deg, #1e3a8a, #2563eb)';
+      }
+      if (icon) icon.textContent = isDanger ? '🗑️' : '✅';
+      if (titleEl) titleEl.textContent = title || 'Confirm Action';
+      if (subEl) {
+        subEl.textContent = subtitle || 'Changes sync instantly to Cloud';
+        subEl.style.color = isDanger ? '#fee2e2' : '#dbeafe';
+      }
+      if (msgEl) msgEl.textContent = message || 'Are you sure you want to continue?';
+      if (okBtn) {
+        okBtn.className = isDanger ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm';
+        okBtn.textContent = confirmText || (isDanger ? '🗑️ Confirm Delete' : '✅ Confirm');
+      }
+
+      const modal = document.getElementById('svisConfirmModal');
+      if (modal) modal.classList.add('active');
+    }
+
+    function closeSvisConfirmModal() {
+      pendingSvisConfirmCallback = null;
+      const modal = document.getElementById('svisConfirmModal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function handleSvisConfirmBackdrop(e) {
+      if (e.target && e.target.id === 'svisConfirmModal') {
+        closeSvisConfirmModal();
+      }
+    }
+
+    function executeSvisConfirmAction() {
+      const cb = pendingSvisConfirmCallback;
+      closeSvisConfirmModal();
+      if (typeof cb === 'function') {
+        cb();
+      }
+    }
+
     function deleteStudent(id) {
-      if (!confirm("Remove student?")) return;
-      let students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
-      students = students.filter(s => s.id !== id);
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const target = students.find(s => s.id === id);
+      if (!target) {
+        showToast('Student record was already removed.', 'info');
+        renderMgmtStudentRoster();
+        return;
+      }
+
+      const secLabel = normalizeSection(target.section);
+      openSvisConfirmModal({
+        title: 'Remove Student Permanently',
+        subtitle: `${target.studentClass} - ${secLabel} • Scholar No: ${target.roll || 'N/A'}`,
+        message: `Are you sure you want to remove "${target.name}" from the school roster? This student will be deleted permanently from Firebase Cloud across all portals.`,
+        confirmText: '🗑️ Yes, Remove Student',
+        isDanger: true,
+        onConfirm: () => {
+          const latest = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+          const filtered = latest.filter(s => s.id !== id);
+          setStoredData(DB_KEYS.STUDENTS, filtered);
+          if (typeof window.__svisDeleteCloudDoc === 'function') {
+            window.__svisDeleteCloudDoc('students', id, DB_KEYS.STUDENTS);
+          }
+          if (getStudentSession()?.id === id) {
+            localStorage.removeItem(DB_KEYS.STUDENT_SESSION);
+            renderStudentDashboard(true);
+          }
+          showToast(`✅ "${target.name}" removed permanently from Cloud!`, 'success');
+          renderTeacherStudentRoster();
+          renderTeacherCallingList();
+          loadTeacherDailyAttendanceList();
+          populateTeacherPtStudentSelect();
+          renderMgmtStudentRoster();
+          refreshManagementData();
+        }
+      });
+    }
+
+    // ==========================================================================
+    // SHARED EDIT STUDENT MODAL (TEACHER & MANAGEMENT PORTALS)
+    // ==========================================================================
+    function populateEditStudSectionSelect(mode, selectedClass, preferredSection) {
+      const secSel = document.getElementById('editStudSection');
+      if (!secSel) return;
+      const secs = mode === 'teacher'
+        ? getTeacherSectionsForClass(selectedClass)
+        : ALL_SECTIONS;
+      const finalSecs = secs.length > 0 ? secs : ALL_SECTIONS;
+      secSel.innerHTML = '';
+      finalSecs.forEach(sec => {
+        const opt = document.createElement('option');
+        opt.value = sec;
+        opt.textContent = sec;
+        secSel.appendChild(opt);
+      });
+      const normPref = normalizeSection(preferredSection);
+      if (finalSecs.includes(normPref)) {
+        secSel.value = normPref;
+      } else {
+        secSel.value = finalSecs[0];
+      }
+    }
+
+    function handleEditStudClassChange() {
+      const mode = document.getElementById('editStudMode')?.value || 'management';
+      const cls = document.getElementById('editStudClass')?.value || 'Nursery';
+      const curSec = document.getElementById('editStudSection')?.value || 'Section A';
+      populateEditStudSectionSelect(mode, cls, curSec);
+    }
+
+    function openEditStudentModal(studentId, mode = 'management') {
+      if (mode === 'management' && !isMgmtAdminVerified()) {
+        showToast('Please unlock Management Portal first.', 'error');
+        return;
+      }
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const student = students.find(s => s.id === studentId);
+      if (!student) {
+        showToast('Student record not found!', 'error');
+        return;
+      }
+      if (mode === 'teacher' && !teacherCanAccess(student.studentClass, normalizeSection(student.section))) {
+        showToast('You can only edit students in your allotted Class & Section.', 'error');
+        return;
+      }
+
+      const clsSel = document.getElementById('editStudClass');
+      const allowedClasses = mode === 'teacher' ? getTeacherAssignedClasses() : ALL_CLASSES;
+      const classList = allowedClasses.includes(student.studentClass)
+        ? allowedClasses
+        : [student.studentClass, ...allowedClasses];
+      clsSel.innerHTML = '';
+      classList.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        clsSel.appendChild(opt);
+      });
+      clsSel.value = student.studentClass;
+      populateEditStudSectionSelect(mode, student.studentClass, student.section);
+
+      document.getElementById('editStudId').value = student.id;
+      document.getElementById('editStudMode').value = mode;
+      document.getElementById('editStudRoll').value = student.roll || '';
+      document.getElementById('editStudName').value = student.name || '';
+      document.getElementById('editStudDob').value = student.dob || '';
+      document.getElementById('editStudFather').value = student.parentName || '';
+      document.getElementById('editStudMother').value = student.motherName || '';
+      document.getElementById('editStudPhone1').value = student.parentPhone || '';
+      document.getElementById('editStudPhone2').value = student.parentPhone2 || '';
+
+      const subtitle = document.getElementById('editStudModalSubtitle');
+      if (subtitle) {
+        subtitle.textContent = mode === 'teacher'
+          ? 'Teacher Edit • Updates live across Student, Teacher & Management Portals'
+          : 'Management Edit • Updates live across Student, Teacher & Management Portals';
+      }
+
+      document.getElementById('editStudentModal').classList.add('active');
+    }
+
+    function closeEditStudentModal() {
+      const modal = document.getElementById('editStudentModal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function handleEditStudentModalBackdrop(e) {
+      if (e.target && e.target.id === 'editStudentModal') {
+        closeEditStudentModal();
+      }
+    }
+
+    function handleSaveEditedStudent(e) {
+      e.preventDefault();
+      const id = document.getElementById('editStudId').value;
+      const mode = document.getElementById('editStudMode').value || 'management';
+
+      if (mode === 'management' && !isMgmtAdminVerified()) {
+        showToast('Please unlock Management Portal first.', 'error');
+        return;
+      }
+
+      const studentClass = document.getElementById('editStudClass').value;
+      const section = normalizeSection(document.getElementById('editStudSection').value);
+      const roll = document.getElementById('editStudRoll').value.trim().slice(0, 40);
+      const name = document.getElementById('editStudName').value.trim().slice(0, 120);
+      const dob = document.getElementById('editStudDob').value.trim();
+      const parentName = document.getElementById('editStudFather').value.trim().slice(0, 120) || 'Parent / Guardian';
+      const motherName = document.getElementById('editStudMother').value.trim().slice(0, 120);
+      const parentPhone = document.getElementById('editStudPhone1').value.trim().slice(0, 20);
+      const parentPhone2 = document.getElementById('editStudPhone2').value.trim().slice(0, 20);
+
+      if (!name) {
+        showToast('Student name is required.', 'error');
+        return;
+      }
+      if (!/^\d{8}$/.test(dob)) {
+        showToast('DOB must be strictly 8 digits (DDMMYYYY).', 'error');
+        return;
+      }
+      if (mode === 'teacher' && !teacherCanAccess(studentClass, section)) {
+        showToast(`You do not have access to ${studentClass} - ${section}.`, 'error');
+        return;
+      }
+
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const idx = students.findIndex(s => s.id === id);
+      if (idx === -1) {
+        showToast('Student record no longer exists.', 'error');
+        closeEditStudentModal();
+        return;
+      }
+
+      if (mode === 'teacher' && !teacherCanAccess(students[idx].studentClass, normalizeSection(students[idx].section))) {
+        showToast('Access denied for this student.', 'error');
+        return;
+      }
+
+      students[idx] = {
+        ...students[idx],
+        roll: roll || students[idx].roll || '',
+        name,
+        studentClass,
+        section,
+        dob,
+        parentName,
+        motherName,
+        parentPhone,
+        parentPhone2
+      };
+
       setStoredData(DB_KEYS.STUDENTS, students);
+      closeEditStudentModal();
+      showToast(`✅ Updated details for ${name} & synced to Cloud!`, 'success');
+
       renderTeacherStudentRoster();
       renderTeacherCallingList();
       loadTeacherDailyAttendanceList();
+      populateTeacherPtStudentSelect();
+      renderMgmtStudentRoster();
       refreshManagementData();
+      if (getStudentSession()?.id === id) {
+        renderStudentDashboard(true);
+      }
     }
 
     // ==========================================================================
@@ -7319,7 +7937,9 @@
           (s.name && s.name.toLowerCase().includes(query)) ||
           (s.roll && s.roll.toLowerCase().includes(query)) ||
           (s.parentName && s.parentName.toLowerCase().includes(query)) ||
-          (s.parentPhone && s.parentPhone.includes(query))
+          (s.motherName && s.motherName.toLowerCase().includes(query)) ||
+          (s.parentPhone && s.parentPhone.includes(query)) ||
+          (s.parentPhone2 && s.parentPhone2.includes(query))
         );
       }
 
@@ -7330,25 +7950,31 @@
       }
 
       list.forEach(s => {
-        const phone = s.parentPhone || '9876543210';
-        const parent = s.parentName || 'Parent / Guardian';
+        const phone1 = String(s.parentPhone || '').trim();
+        const phone2 = String(s.parentPhone2 || '').trim();
+        const father = s.parentName || 'Parent / Guardian';
+        const mother = String(s.motherName || '').trim();
         const secLabel = normalizeSection(s.section);
         const classDisplay = `${s.studentClass} - ${secLabel}`;
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>#${escapeHtml(s.roll || 'N/A')}</strong></td>
+          <td><strong style="font-family:monospace;">${escapeHtml(s.roll || 'N/A')}</strong></td>
           <td>
             <div style="font-weight:700; color:#1e1b4b;">${escapeHtml(s.name)}</div>
-            <div style="font-size:0.8rem; color:#64748b;">Guardian: ${escapeHtml(parent)}</div>
+            <div style="font-size:0.79rem; color:#475569;">👨 ${escapeHtml(father)}${mother ? ` &nbsp;•&nbsp; 👩 ${escapeHtml(mother)}` : ''}</div>
           </td>
           <td><span class="badge badge-purple">${escapeHtml(classDisplay)}</span></td>
           <td>
-            <div style="font-weight:600; color:#0f172a;">📞 ${escapeHtml(phone)}</div>
+            ${phone1 ? `<div style="font-weight:600; color:#0f172a;">📞 ${escapeHtml(phone1)}</div>` : '<div style="color:#94a3b8; font-size:0.8rem;">No phone</div>'}
+            ${phone2 ? `<div style="font-weight:600; color:#334155; font-size:0.84rem;">📞 ${escapeHtml(phone2)}</div>` : ''}
           </td>
           <td>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-primary btn-sm" onclick="openCallModal('${s.id}')" style="display:inline-flex; align-items:center; gap:5px; padding:6px 12px; font-weight:700;">
                 <span>📞</span> Call
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal('${s.id}', 'teacher')" title="Edit Phone / Details" style="border:1.5px solid #cbd5e1; padding:6px 10px; font-weight:700;">
+                ✏️ Edit
               </button>
             </div>
           </td>
@@ -7369,11 +7995,35 @@
       currentCallSession.student = student;
       const secLabel = normalizeSection(student.section);
 
-      document.getElementById('callModalStudentTag').innerText = `${student.studentClass} - ${secLabel} • Roll #${student.roll}`;
+      document.getElementById('callModalStudentTag').innerText = `${student.studentClass} - ${secLabel} • Scholar No: ${student.roll || 'N/A'}`;
       document.getElementById('callModalStudentName').innerText = `${student.name}`;
-      const parentName = student.parentName || 'Parent / Guardian';
-      const phone = student.parentPhone || '9876543210';
-      document.getElementById('callModalClassPhone').innerText = `${parentName} • 📞 ${phone}`;
+      const fatherName = student.parentName || 'Parent / Guardian';
+      const motherName = String(student.motherName || '').trim();
+      const phone1 = String(student.parentPhone || '').trim();
+      const phone2 = String(student.parentPhone2 || '').trim();
+      const parentsText = motherName ? `👨 ${fatherName} • 👩 ${motherName}` : `👨 ${fatherName}`;
+      const phonesText = [phone1, phone2].filter(Boolean).map(p => `📞 ${p}`).join(' / ') || 'No phone on file';
+      document.getElementById('callModalClassPhone').innerText = `${parentsText} • ${phonesText}`;
+
+      const dialBtnsEl = document.getElementById('callModalDialBtns');
+      if (dialBtnsEl) {
+        if (phone1 && phone2) {
+          dialBtnsEl.innerHTML = `
+            <button type="button" class="btn btn-primary btn-sm" onclick="triggerNativePhoneCall(1)" style="padding: 8px 14px; border-radius: 9999px; font-size: 0.84rem;">
+              📞 Dial No. 1 (${escapeHtml(phone1)})
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="triggerNativePhoneCall(2)" style="padding: 8px 14px; border-radius: 9999px; font-size: 0.84rem; border:1.5px solid #2563eb; color:#1d4ed8; font-weight:700;">
+              📞 Dial No. 2 (${escapeHtml(phone2)})
+            </button>
+          `;
+        } else {
+          dialBtnsEl.innerHTML = `
+            <button type="button" class="btn btn-primary" onclick="triggerNativePhoneCall(1)" style="padding: 8px 16px; border-radius: 9999px; font-size: 0.88rem;">
+              <span>📞</span> <span>Dial on Phone</span>
+            </button>
+          `;
+        }
+      }
 
       document.getElementById('callOutcomeSelect').value = 'Connected';
       document.getElementById('callDurationInput').value = '0 mins';
@@ -7381,12 +8031,20 @@
 
       document.getElementById('callLoggerModal').classList.add('active');
 
-      triggerNativePhoneCall();
+      if (phone1 || phone2) {
+        triggerNativePhoneCall(phone1 ? 1 : 2);
+      }
     }
 
-    function triggerNativePhoneCall() {
+    function triggerNativePhoneCall(slot = 1) {
       if (!currentCallSession.student) return;
-      const phone = currentCallSession.student.parentPhone || '9876543210';
+      const phone = slot === 2
+        ? (currentCallSession.student.parentPhone2 || currentCallSession.student.parentPhone || '')
+        : (currentCallSession.student.parentPhone || currentCallSession.student.parentPhone2 || '');
+      if (!phone) {
+        showToast('No phone number saved for this student. Use Edit to add one.', 'error');
+        return;
+      }
 
       if (!currentCallSession.isRunning) {
         toggleCallTimer();
@@ -7652,14 +8310,25 @@
     }
 
     function deleteSyllabusChapter(id) {
-      if (!confirm("Are you sure you want to delete this syllabus target chapter?")) return;
-      let list = getStoredData(DB_KEYS.SYLLABUS, DEFAULT_SYLLABUS);
-      list = list.filter(s => s.id !== id);
-      setStoredData(DB_KEYS.SYLLABUS, list);
-      showToast('Syllabus chapter removed.', 'info');
-      renderTeacherSyllabus();
-      renderStudentSyllabus();
-      refreshManagementData();
+      openSvisConfirmModal({
+        title: 'Delete Syllabus Chapter',
+        subtitle: 'Removes from Syllabus Tracker across portals',
+        message: 'Are you sure you want to delete this syllabus target chapter permanently?',
+        confirmText: '🗑️ Delete Chapter',
+        isDanger: true,
+        onConfirm: () => {
+          let list = getStoredData(DB_KEYS.SYLLABUS, DEFAULT_SYLLABUS);
+          list = list.filter(s => s.id !== id);
+          setStoredData(DB_KEYS.SYLLABUS, list);
+          if (typeof window.__svisDeleteCloudDoc === 'function') {
+            window.__svisDeleteCloudDoc('syllabus', id, DB_KEYS.SYLLABUS);
+          }
+          showToast('Syllabus chapter removed.', 'info');
+          renderTeacherSyllabus();
+          renderStudentSyllabus();
+          refreshManagementData();
+        }
+      });
     }
 
     function renderTeacherSyllabus() {
@@ -8490,14 +9159,25 @@
     }
 
     function deleteBookIndexChapter(id) {
-      if (!confirm('Delete this Book Index chapter entry?')) return;
-      let allIndex = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
-      allIndex = allIndex.filter(ch => ch.id !== id);
-      setStoredData(DB_KEYS.BOOK_INDEX, allIndex);
-      showToast('Book Index chapter removed.', 'info');
-      renderTeacherBookIndex();
-      renderStudentBookIndex();
-      refreshManagementData();
+      openSvisConfirmModal({
+        title: 'Delete Book Index Chapter',
+        subtitle: 'Removes chapter from Book Index',
+        message: 'Are you sure you want to delete this Book Index chapter entry?',
+        confirmText: '🗑️ Delete Chapter',
+        isDanger: true,
+        onConfirm: () => {
+          let allIndex = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
+          allIndex = allIndex.filter(ch => ch.id !== id);
+          setStoredData(DB_KEYS.BOOK_INDEX, allIndex);
+          if (typeof window.__svisDeleteCloudDoc === 'function') {
+            window.__svisDeleteCloudDoc('book_index', id, DB_KEYS.BOOK_INDEX);
+          }
+          showToast('Book Index chapter removed.', 'info');
+          renderTeacherBookIndex();
+          renderStudentBookIndex();
+          refreshManagementData();
+        }
+      });
     }
 
     function downloadMgmtBookIndexCSV() {
@@ -8838,24 +9518,32 @@
     }
 
     function removeMgmtSchoolLogo() {
-      if (!confirm('Remove the uploaded school logo from all portals?')) return;
-      CLOUD_MEMORY_STORE[DB_KEYS.SCHOOL_LOGO] = '';
-      if (typeof window.__svisSyncToCloud === 'function') {
-        window.__svisSyncToCloud(DB_KEYS.SCHOOL_LOGO, '');
-      }
-      tempPendingLogoDataUrl = '';
+      openSvisConfirmModal({
+        title: 'Remove School Logo',
+        subtitle: 'Clears logo from all portals',
+        message: 'Remove the uploaded school logo from Student, Teacher & Management portals?',
+        confirmText: '🗑️ Remove Logo',
+        isDanger: true,
+        onConfirm: () => {
+          CLOUD_MEMORY_STORE[DB_KEYS.SCHOOL_LOGO] = '';
+          if (typeof window.__svisSyncToCloud === 'function') {
+            window.__svisSyncToCloud(DB_KEYS.SCHOOL_LOGO, '');
+          }
+          tempPendingLogoDataUrl = '';
 
-      const fileInput = document.getElementById('mgmtLogoFileInput');
-      const urlInput = document.getElementById('mgmtLogoUrlInput');
-      const previewWrap = document.getElementById('mgmtPendingLogoPreviewWrap');
-      const previewImg = document.getElementById('mgmtPendingLogoPreviewImg');
-      if (fileInput) fileInput.value = '';
-      if (urlInput) urlInput.value = '';
-      if (previewWrap) previewWrap.style.display = 'none';
-      if (previewImg) previewImg.src = '';
+          const fileInput = document.getElementById('mgmtLogoFileInput');
+          const urlInput = document.getElementById('mgmtLogoUrlInput');
+          const previewWrap = document.getElementById('mgmtPendingLogoPreviewWrap');
+          const previewImg = document.getElementById('mgmtPendingLogoPreviewImg');
+          if (fileInput) fileInput.value = '';
+          if (urlInput) urlInput.value = '';
+          if (previewWrap) previewWrap.style.display = 'none';
+          if (previewImg) previewImg.src = '';
 
-      renderSchoolLogoEverywhere();
-      showToast('Uploaded school logo removed from Cloud.', 'info');
+          renderSchoolLogoEverywhere();
+          showToast('Uploaded school logo removed from Cloud.', 'info');
+        }
+      });
     }
 
     // ==========================================================================
@@ -9021,7 +9709,7 @@
       if (secFilter !== 'all') filtered = filtered.filter(s => normalizeSection(s.section) === secFilter);
 
       const rows = [
-        ['Roll / ID', 'Student Name', 'Class', 'Section', 'Date of Birth (Password)', 'Guardian Name', 'Guardian Phone']
+        ['Scholar No. / ID', 'Student Name', 'Class', 'Section', 'Date of Birth (Password)', "Father's Name", "Mother's Name", 'Phone No. 1', 'Phone No. 2']
       ];
 
       filtered.forEach(s => {
@@ -9032,7 +9720,9 @@
           normalizeSection(s.section),
           s.dob || '',
           s.parentName || 'Parent / Guardian',
-          s.parentPhone || ''
+          s.motherName || '',
+          s.parentPhone || '',
+          s.parentPhone2 || ''
         ]);
       });
 
@@ -9047,10 +9737,13 @@
       e.preventDefault();
       const studentClass = document.getElementById('mgmtStudClass').value;
       const section = normalizeSection(document.getElementById('mgmtStudSection') ? document.getElementById('mgmtStudSection').value : 'Section A');
-      const name = document.getElementById('mgmtStudName').value.trim();
+      const rollInput = (document.getElementById('mgmtStudRoll')?.value || '').trim().slice(0, 40);
+      const name = document.getElementById('mgmtStudName').value.trim().slice(0, 120);
       const dob = document.getElementById('mgmtStudDob').value.trim();
-      const parentName = document.getElementById('mgmtStudParent').value.trim();
-      const parentPhone = document.getElementById('mgmtStudPhone').value.trim();
+      const parentName = document.getElementById('mgmtStudParent').value.trim().slice(0, 120);
+      const motherName = (document.getElementById('mgmtStudMother')?.value || '').trim().slice(0, 120);
+      const parentPhone = document.getElementById('mgmtStudPhone').value.trim().slice(0, 20);
+      const parentPhone2 = (document.getElementById('mgmtStudPhone2')?.value || '').trim().slice(0, 20);
 
       if (!/^\d{8}$/.test(dob)) {
         showToast('DOB must be strictly 8 digits (DDMMYYYY)', 'error');
@@ -9058,7 +9751,7 @@
       }
 
       const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
-      const roll = (Math.floor(100 + Math.random() * 900)).toString();
+      const roll = rollInput || (Math.floor(100 + Math.random() * 900)).toString();
 
       students.push({
         id: 's_' + Date.now(),
@@ -9068,20 +9761,330 @@
         section,
         dob,
         parentName: parentName || 'Parent / Guardian',
-        parentPhone: parentPhone || '9876543210'
+        motherName,
+        parentPhone: parentPhone || '',
+        parentPhone2
       });
 
       setStoredData(DB_KEYS.STUDENTS, students);
       showToast(`Student ${name} registered in ${studentClass} - ${section}!`, 'success');
 
+      if (document.getElementById('mgmtStudRoll')) document.getElementById('mgmtStudRoll').value = '';
       document.getElementById('mgmtStudName').value = '';
       document.getElementById('mgmtStudDob').value = '';
       document.getElementById('mgmtStudParent').value = '';
+      if (document.getElementById('mgmtStudMother')) document.getElementById('mgmtStudMother').value = '';
       document.getElementById('mgmtStudPhone').value = '';
+      if (document.getElementById('mgmtStudPhone2')) document.getElementById('mgmtStudPhone2').value = '';
 
       renderTeacherStudentRoster();
       renderTeacherCallingList();
       loadTeacherDailyAttendanceList();
+      populateTeacherPtStudentSelect();
+      renderMgmtStudentRoster();
+      refreshManagementData();
+    }
+
+    // ==========================================================================
+    // MANAGEMENT BULK EXCEL / CSV STUDENT UPLOAD ENGINE
+    // ==========================================================================
+    let mgmtBulkSelectedFile = null;
+    let mgmtBulkParseResult = null;
+
+    function downloadMgmtBulkStudentTemplate() {
+      if (!window.__svisExcel || typeof window.__svisExcel.downloadSampleStudentExcel !== 'function') {
+        showToast('Excel module is still loading — please try again in a second.', 'info');
+        return;
+      }
+      const cls = document.getElementById('mgmtBulkStudClass')?.value || 'Nursery';
+      const sec = normalizeSection(document.getElementById('mgmtBulkStudSection')?.value || 'Section A');
+      window.__svisExcel.downloadSampleStudentExcel(cls, sec);
+      showToast(`📄 Sample Excel Template downloaded for ${cls} - ${sec}!`, 'success');
+    }
+
+    async function handleMgmtBulkExcelFileChange(e) {
+      const file = e.target?.files?.[0];
+      if (!file) {
+        clearMgmtBulkUpload();
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Excel file is too large (max 10 MB).', 'error');
+        e.target.value = '';
+        return;
+      }
+      mgmtBulkSelectedFile = file;
+      await reparseMgmtBulkExcel(true);
+    }
+
+    async function reparseMgmtBulkExcel(isNewFile = false) {
+      if (!mgmtBulkSelectedFile) return;
+      if (!window.__svisExcel || typeof window.__svisExcel.parseStudentExcelFile !== 'function') {
+        showToast('Excel reader module is still loading — please wait a second.', 'info');
+        return;
+      }
+      const mode = document.getElementById('mgmtBulkModeSelect')?.value || 'single';
+      const clsSelect = document.getElementById('mgmtBulkStudClass');
+      let defaultClass = clsSelect?.value || 'Nursery';
+      const defaultSection = normalizeSection(document.getElementById('mgmtBulkStudSection')?.value || 'Section A');
+
+      try {
+        mgmtBulkParseResult = await window.__svisExcel.parseStudentExcelFile(mgmtBulkSelectedFile, {
+          defaultClass,
+          defaultSection,
+          forceDefaultClassSection: mode === 'single'
+        });
+        if (isNewFile && mgmtBulkParseResult.detectedTitleClass && clsSelect && ALL_CLASSES.includes(mgmtBulkParseResult.detectedTitleClass) && mgmtBulkParseResult.detectedTitleClass !== defaultClass) {
+          clsSelect.value = mgmtBulkParseResult.detectedTitleClass;
+          defaultClass = mgmtBulkParseResult.detectedTitleClass;
+          mgmtBulkParseResult = await window.__svisExcel.parseStudentExcelFile(mgmtBulkSelectedFile, {
+            defaultClass,
+            defaultSection,
+            forceDefaultClassSection: mode === 'single'
+          });
+        }
+        renderMgmtBulkPreview();
+      } catch (err) {
+        console.error('Bulk Excel parse error:', err);
+        showToast('Could not read this Excel/CSV file. Please check the file format.', 'error');
+        clearMgmtBulkUpload();
+      }
+    }
+
+    function buildStudentDupKey(studentClass, section, name, dob) {
+      return `${String(studentClass || '').trim().toLowerCase()}|${normalizeSection(section).toLowerCase()}|${String(name || '').trim().toLowerCase()}|${String(dob || '').trim()}`;
+    }
+
+    function renderMgmtBulkPreview() {
+      const wrap = document.getElementById('mgmtBulkPreviewContainer');
+      if (!wrap) return;
+      if (!mgmtBulkParseResult) {
+        wrap.style.display = 'none';
+        wrap.innerHTML = '';
+        return;
+      }
+
+      const existingStudents = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const existingKeySet = new Set(
+        existingStudents.map(s => buildStudentDupKey(s.studentClass, s.section, s.name, s.dob))
+      );
+      const dupMode = document.getElementById('mgmtBulkDupMode')?.value || 'skip';
+
+      const seenInBatch = new Set();
+      let newCount = 0;
+      let updateCount = 0;
+      let skipDupCount = 0;
+      let invalidCount = 0;
+
+      const annotated = mgmtBulkParseResult.allRows.map(row => {
+        if (!row.valid) {
+          invalidCount++;
+          return { ...row, action: 'invalid', actionLabel: `❌ ${row.error}` };
+        }
+        const key = buildStudentDupKey(row.studentClass, row.section, row.name, row.dob);
+        if (seenInBatch.has(key)) {
+          skipDupCount++;
+          return { ...row, action: 'skip', actionLabel: '⚠️ Duplicate in Sheet' };
+        }
+        seenInBatch.add(key);
+
+        if (existingKeySet.has(key)) {
+          if (dupMode === 'update') {
+            updateCount++;
+            return { ...row, action: 'update', actionLabel: '🔄 Will Update' };
+          }
+          skipDupCount++;
+          return { ...row, action: 'skip', actionLabel: '⏭️ Already Exists' };
+        }
+        newCount++;
+        return { ...row, action: 'add', actionLabel: '✅ Ready to Add' };
+      });
+
+      const actionableCount = newCount + updateCount;
+      const previewRowsHtml = annotated.slice(0, 150).map(r => {
+        const rowBg = r.action === 'invalid' ? '#fef2f2' : r.action === 'skip' ? '#fffbeb' : r.action === 'update' ? '#eff6ff' : '#ffffff';
+        const statusColor = r.action === 'invalid' ? '#b91c1c' : r.action === 'skip' ? '#92400e' : r.action === 'update' ? '#1d4ed8' : '#166534';
+        const parentsHtml = `
+          <div style="font-weight:600; color:#0f172a;">👨 ${escapeHtml(r.parentName || '—')}</div>
+          ${r.motherName ? `<div style="font-size:0.75rem; color:#475569;">👩 ${escapeHtml(r.motherName)}</div>` : ''}
+        `;
+        const phonesHtml = `
+          <div>${r.parentPhone ? `📞 ${escapeHtml(r.parentPhone)}` : '<span style="color:#94a3b8;">—</span>'}</div>
+          ${r.parentPhone2 ? `<div style="font-size:0.76rem; color:#334155;">📞 ${escapeHtml(r.parentPhone2)}</div>` : ''}
+        `;
+        return `
+          <tr style="background:${rowBg};">
+            <td style="font-size:0.78rem; color:#64748b;">#${r.rowNum}</td>
+            <td><span class="badge badge-primary" style="font-size:0.74rem;">${escapeHtml(r.studentClass)} - ${escapeHtml(r.section)}</span></td>
+            <td style="font-family:monospace; font-weight:700;">${r.roll ? escapeHtml(r.roll) : '<span style="color:#94a3b8;">Auto</span>'}</td>
+            <td style="font-weight:700; color:#0f172a;">${escapeHtml(r.name || '—')}</td>
+            <td style="font-family:monospace; font-weight:700; color:#1d4ed8;">${escapeHtml(r.dob || r.rawDob || '—')}</td>
+            <td>${parentsHtml}</td>
+            <td>${phonesHtml}</td>
+            <td style="font-size:0.78rem; font-weight:700; color:${statusColor};">${escapeHtml(r.actionLabel)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const truncatedNote = annotated.length > 150
+        ? `<div style="font-size:0.78rem; color:#475569; margin-top:6px;">Showing first 150 rows of ${annotated.length} total rows. All valid rows will be imported.</div>`
+        : '';
+
+      const detectedBadge = mgmtBulkParseResult.detectedTitleClass
+        ? `<span class="badge" style="background:#f3e8ff; color:#6b21a8;">🏷️ Sheet Class Title: ${escapeHtml(mgmtBulkParseResult.detectedTitleClass)}</span>`
+        : '';
+
+      wrap.style.display = 'block';
+      wrap.innerHTML = `
+        <div style="background:#ffffff; border:1.5px solid #c7d2fe; border-radius:12px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span class="badge" style="background:#e0e7ff; color:#312e81;">📄 ${escapeHtml(mgmtBulkSelectedFile?.name || 'Sheet')} (${mgmtBulkParseResult.totalRows} rows)</span>
+              ${detectedBadge}
+              <span class="badge" style="background:#dcfce7; color:#166534;">✅ New: ${newCount}</span>
+              ${updateCount > 0 ? `<span class="badge" style="background:#dbeafe; color:#1e40af;">🔄 Update: ${updateCount}</span>` : ''}
+              ${skipDupCount > 0 ? `<span class="badge" style="background:#fef3c7; color:#92400e;">⏭️ Skip Dup: ${skipDupCount}</span>` : ''}
+              ${invalidCount > 0 ? `<span class="badge" style="background:#fee2e2; color:#991b1b;">⚠️ Invalid: ${invalidCount}</span>` : ''}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearMgmtBulkUpload()">✕ Cancel</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="confirmMgmtBulkStudentImport()" ${actionableCount === 0 ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>
+                ✅ Confirm &amp; Import ${actionableCount} Student${actionableCount === 1 ? '' : 's'} to Cloud
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive" style="max-height: 310px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <table class="data-table" style="font-size: 0.82rem;">
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Class &amp; Section</th>
+                  <th>Scholar No.</th>
+                  <th>Student Name</th>
+                  <th>Login DOB</th>
+                  <th>Father &amp; Mother</th>
+                  <th>Phone(s)</th>
+                  <th>Check Status</th>
+                </tr>
+              </thead>
+              <tbody>${previewRowsHtml || '<tr><td colspan="8" style="text-align:center; padding:16px; color:#64748b;">No student rows found in this file.</td></tr>'}</tbody>
+            </table>
+          </div>
+          ${truncatedNote}
+        </div>
+      `;
+    }
+
+    function clearMgmtBulkUpload() {
+      mgmtBulkSelectedFile = null;
+      mgmtBulkParseResult = null;
+      const inp = document.getElementById('mgmtBulkExcelFileInput');
+      if (inp) inp.value = '';
+      const wrap = document.getElementById('mgmtBulkPreviewContainer');
+      if (wrap) {
+        wrap.style.display = 'none';
+        wrap.innerHTML = '';
+      }
+    }
+
+    function confirmMgmtBulkStudentImport() {
+      if (!isMgmtAdminVerified()) {
+        showToast('Please unlock Management Portal first.', 'error');
+        return;
+      }
+      if (!mgmtBulkParseResult || !Array.isArray(mgmtBulkParseResult.validRows) || mgmtBulkParseResult.validRows.length === 0) {
+        showToast('No valid student rows found to import.', 'error');
+        return;
+      }
+
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const dupMode = document.getElementById('mgmtBulkDupMode')?.value || 'skip';
+      const existingByKey = new Map();
+      const maxRollByClassSec = new Map();
+
+      students.forEach(s => {
+        existingByKey.set(buildStudentDupKey(s.studentClass, s.section, s.name, s.dob), s);
+        const csKey = `${s.studentClass}|${normalizeSection(s.section)}`;
+        const numRoll = parseInt(String(s.roll || ''), 10);
+        if (Number.isFinite(numRoll)) {
+          maxRollByClassSec.set(csKey, Math.max(maxRollByClassSec.get(csKey) || 100, numRoll));
+        }
+      });
+
+      const seenInBatch = new Set();
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+      const baseTs = Date.now();
+
+      mgmtBulkParseResult.validRows.forEach((row, idx) => {
+        const sec = normalizeSection(row.section);
+        const key = buildStudentDupKey(row.studentClass, sec, row.name, row.dob);
+        if (seenInBatch.has(key)) {
+          skipped++;
+          return;
+        }
+        seenInBatch.add(key);
+
+        const existing = existingByKey.get(key);
+        if (existing) {
+          if (dupMode === 'update') {
+            if (row.parentName && row.parentName !== 'Parent / Guardian') existing.parentName = row.parentName;
+            if (row.motherName) existing.motherName = row.motherName;
+            if (row.parentPhone) existing.parentPhone = row.parentPhone;
+            if (row.parentPhone2) existing.parentPhone2 = row.parentPhone2;
+            if (row.roll) existing.roll = row.roll;
+            updated++;
+          } else {
+            skipped++;
+          }
+          return;
+        }
+
+        const csKey = `${row.studentClass}|${sec}`;
+        let finalRoll = (row.roll || '').trim();
+        if (!finalRoll) {
+          const nextNum = (maxRollByClassSec.get(csKey) || 100) + 1;
+          maxRollByClassSec.set(csKey, nextNum);
+          finalRoll = String(nextNum);
+        }
+
+        const newStudent = {
+          id: `s_${baseTs}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+          roll: finalRoll,
+          name: row.name,
+          studentClass: row.studentClass,
+          section: sec,
+          dob: row.dob,
+          parentName: row.parentName || 'Parent / Guardian',
+          motherName: row.motherName || '',
+          parentPhone: row.parentPhone || '',
+          parentPhone2: row.parentPhone2 || ''
+        };
+        students.push(newStudent);
+        existingByKey.set(key, newStudent);
+        added++;
+      });
+
+      if (added === 0 && updated === 0) {
+        showToast('All students in this file already exist (0 new records added).', 'info');
+        return;
+      }
+
+      setStoredData(DB_KEYS.STUDENTS, students);
+      clearMgmtBulkUpload();
+
+      const msgParts = [];
+      if (added > 0) msgParts.push(`${added} new student${added === 1 ? '' : 's'} added`);
+      if (updated > 0) msgParts.push(`${updated} updated`);
+      if (skipped > 0) msgParts.push(`${skipped} skipped`);
+      showToast(`🎉 Bulk Excel Import Complete: ${msgParts.join(', ')} & synced to Cloud!`, 'success');
+
+      renderTeacherStudentRoster();
+      renderTeacherCallingList();
+      loadTeacherDailyAttendanceList();
+      populateTeacherPtStudentSelect();
       renderMgmtStudentRoster();
       refreshManagementData();
     }
@@ -9111,23 +10114,34 @@
       }
 
       filtered.forEach(s => {
-        const phone = s.parentPhone || '9876543210';
-        const parent = s.parentName || 'Parent / Guardian';
+        const phone1 = String(s.parentPhone || '').trim();
+        const phone2 = String(s.parentPhone2 || '').trim();
+        const father = s.parentName || 'Parent / Guardian';
+        const mother = String(s.motherName || '').trim();
         const secLabel = normalizeSection(s.section);
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>#${escapeHtml(s.roll)}</strong></td>
+          <td><strong style="font-family:monospace;">${escapeHtml(s.roll || '—')}</strong></td>
           <td><strong>${escapeHtml(s.name)}</strong></td>
           <td><span class="badge badge-purple">${escapeHtml(s.studentClass)} - ${escapeHtml(secLabel)}</span></td>
           <td><code>${escapeHtml(s.dob)}</code></td>
-          <td>${escapeHtml(parent)}</td>
           <td>
-            <a href="tel:${escapeHtml(phone)}" style="color:#2563eb; font-weight:700;">📞 ${escapeHtml(phone)}</a>
+            <div style="font-weight:600; color:#0f172a;">👨 ${escapeHtml(father)}</div>
+            ${mother ? `<div style="font-size:0.78rem; color:#475569;">👩 ${escapeHtml(mother)}</div>` : ''}
           </td>
           <td>
-            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')" title="Delete Student Enrollment">
-              🗑️ Remove
-            </button>
+            ${phone1 ? `<div><a href="tel:${escapeHtml(phone1)}" style="color:#2563eb; font-weight:700;">📞 ${escapeHtml(phone1)}</a></div>` : '<span style="color:#94a3b8; font-size:0.8rem;">No phone</span>'}
+            ${phone2 ? `<div><a href="tel:${escapeHtml(phone2)}" style="color:#2563eb; font-weight:700; font-size:0.84rem;">📞 ${escapeHtml(phone2)}</a></div>` : ''}
+          </td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal('${s.id}', 'management')" title="Edit Student Details" style="border:1.5px solid #cbd5e1; font-weight:700;">
+                ✏️ Edit
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')" title="Delete Student Enrollment">
+                🗑️ Remove
+              </button>
+            </div>
           </td>
         `;
         tbody.appendChild(tr);
@@ -10234,12 +11248,23 @@
       const target = teachers.find(t => t.id === id);
       if (!target) return;
 
-      if (!confirm(`Restore active login access for "${target.name}" (${target.id})?`)) return;
-      target.status = 'active';
-      target.deletedAt = '';
-      setStoredData(DB_KEYS.TEACHERS, teachers);
-      showToast(`${target.name}'s access has been restored! ✅`, 'success');
-      refreshManagementData();
+      openSvisConfirmModal({
+        title: 'Restore Teacher Login',
+        subtitle: `${target.name} (${target.id})`,
+        message: `Restore active login access for "${target.name}" (${target.id})?`,
+        confirmText: '✅ Restore Access',
+        isDanger: false,
+        onConfirm: () => {
+          const latest = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
+          const t = latest.find(x => x.id === id);
+          if (!t) return;
+          t.status = 'active';
+          t.deletedAt = '';
+          setStoredData(DB_KEYS.TEACHERS, latest);
+          showToast(`${t.name}'s access has been restored! ✅`, 'success');
+          refreshManagementData();
+        }
+      });
     }
 
     function openImgModal(url) {
@@ -10295,6 +11320,7 @@
       const globalSelects = [
         document.getElementById('studClassSelect'),
         document.getElementById('mgmtStudClass'),
+        document.getElementById('mgmtBulkStudClass'),
         document.getElementById('mgmtStudentClassFilter'),
         document.getElementById('mgmtBookIdxClassFilter'),
         document.getElementById('mgmtPtClassFilter'),
@@ -10326,6 +11352,7 @@
       const globalSectionDirect = [
         document.getElementById('studSectionSelect'),
         document.getElementById('mgmtStudSection'),
+        document.getElementById('mgmtBulkStudSection'),
         document.getElementById('mgmtAttRegSection')
       ];
       globalSectionDirect.forEach(select => {
@@ -11330,11 +12357,22 @@
 
     function deleteMgmtPtNote(noteId) {
       if (!isMgmtAdminVerified()) return;
-      if (!confirm('Delete this Parent–Teacher Diary thread permanently?')) return;
-      const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES).filter(n => n.id !== noteId);
-      setStoredData(DB_KEYS.PT_NOTES, notes);
-      showToast('Thread deleted.', 'info');
-      renderMgmtPtNotes();
+      openSvisConfirmModal({
+        title: 'Delete Diary Thread',
+        subtitle: 'Removes from Student, Teacher & Management portals',
+        message: 'Delete this Parent–Teacher Diary thread permanently?',
+        confirmText: '🗑️ Delete Thread',
+        isDanger: true,
+        onConfirm: () => {
+          const notes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES).filter(n => n.id !== noteId);
+          setStoredData(DB_KEYS.PT_NOTES, notes);
+          if (typeof window.__svisDeleteCloudDoc === 'function') {
+            window.__svisDeleteCloudDoc('parent_teacher_notes', noteId, DB_KEYS.PT_NOTES);
+          }
+          showToast('Thread deleted.', 'info');
+          renderMgmtPtNotes();
+        }
+      });
     }
 
     function downloadMgmtPtNotesCSV() {
@@ -11441,8 +12479,9 @@
       renderSchoolLogoEverywhere();
     });
   </script>
-  <!-- Mount Firebase Firestore Realtime Sync & Recharts Calling Chart -->
+  <!-- Mount Firebase Firestore Realtime Sync, Excel Bulk Importer & Recharts Calling Chart -->
   <script type="module" src="/src/firebase-sync.ts"></script>
+  <script type="module" src="/src/excel-student-import.ts"></script>
   <script type="module" src="/src/calling-chart.tsx"></script>
 </body>
 </html>
