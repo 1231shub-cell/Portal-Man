@@ -58,6 +58,11 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
     body {
       font-family: var(--font-body);
       color: var(--text-main);
@@ -67,7 +72,11 @@
       flex-direction: column;
       position: relative;
       overflow-x: hidden;
+      overflow-x: clip;
       letter-spacing: -0.01em;
+    }
+    body.svis-modal-open {
+      overflow: hidden !important;
     }
 
     .ambient-glow {
@@ -389,12 +398,12 @@
 
     .screen {
       display: none;
-      animation: fadeIn 0.25s ease forwards;
+      animation: fadeIn 0.2s ease;
     }
     .screen.active { display: block; }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     /* ==========================================================================
@@ -650,10 +659,11 @@
     /* Modal for Image Preview */
     .img-modal-overlay {
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(8px);
-      z-index: 99;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      z-index: 999998;
       display: none;
       align-items: center;
       justify-content: center;
@@ -828,18 +838,24 @@
        ========================================================================== */
     .wa-modal-overlay {
       position: fixed !important;
+      inset: 0 !important;
       top: 0 !important;
       left: 0 !important;
       right: 0 !important;
       bottom: 0 !important;
-      background: rgba(15, 23, 42, 0.78) !important;
-      backdrop-filter: blur(8px) !important;
-      -webkit-backdrop-filter: blur(8px) !important;
+      width: 100% !important;
+      height: 100% !important;
+      background: rgba(15, 23, 42, 0.72) !important;
       z-index: 999999 !important;
       display: none !important;
-      align-items: center !important;
+      align-items: flex-start !important;
       justify-content: center !important;
-      padding: 16px !important;
+      padding: 20px 16px !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior: contain !important;
+      touch-action: pan-y !important;
     }
     .wa-modal-overlay.active {
       display: flex !important;
@@ -849,16 +865,18 @@
       border-radius: 18px;
       max-width: 540px;
       width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.35);
+      min-width: 0;
+      margin: auto;
+      flex-shrink: 0;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.4);
       border: 1.5px solid #e2e8f0;
       position: relative;
-      animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+      animation: modalFadeIn 0.16s ease-out;
     }
     @keyframes modalFadeIn {
-      from { opacity: 0; transform: scale(0.96) translateY(10px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
     .wa-modal-header {
       background: linear-gradient(135deg, #128c7e, #25d366);
@@ -867,8 +885,18 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       border-top-left-radius: 16px;
       border-top-right-radius: 16px;
+    }
+    .wa-modal-header > div {
+      min-width: 0;
+    }
+    .modal-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
     }
     .wa-preview-bubble {
       background: #dcf8c6;
@@ -1315,6 +1343,43 @@
       .data-table th, .data-table td {
         padding: 10px 12px;
         font-size: 0.82rem;
+      }
+      .wa-modal-overlay {
+        padding: 12px 10px 40px !important;
+      }
+      .wa-modal-overlay.active {
+        display: block !important;
+      }
+      .wa-modal-box {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 auto 24px auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        border-radius: 14px !important;
+      }
+      .wa-modal-box > div[style*="max-height"] {
+        max-height: none !important;
+        overflow-y: visible !important;
+      }
+      .wa-modal-header {
+        padding: 14px 14px;
+        border-top-left-radius: 13px;
+        border-top-right-radius: 13px;
+      }
+      .wa-modal-header h3 {
+        font-size: 1.02rem !important;
+      }
+      .modal-grid-2 {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+      .wa-modal-box .form-input,
+      .wa-modal-box .form-select,
+      .wa-modal-box .form-textarea {
+        font-size: 16px;
+        padding: 10px 12px;
       }
     }
 
@@ -2015,25 +2080,25 @@
 
   <!-- Shared Edit Student Details Modal (Teacher & Management Portals) -->
   <div class="wa-modal-overlay" id="editStudentModal" onclick="handleEditStudentModalBackdrop(event)">
-    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 560px; max-height: 92vh; overflow-y: auto;">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 560px;">
       <div class="wa-modal-header" style="background: linear-gradient(135deg, #0f172a, #2563eb);">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="background: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+          <div style="background: white; border-radius: 50%; width: 38px; height: 38px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
             ✏️
           </div>
-          <div>
+          <div style="min-width: 0;">
             <h3 style="font-size: 1.12rem; font-weight: 800; line-height: 1.15; font-family: var(--font-heading); color: white;">Edit Student Profile &amp; Contact</h3>
-            <span id="editStudModalSubtitle" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #dbeafe;">Live Cloud Sync to Student, Teacher &amp; Management Portals</span>
+            <span id="editStudModalSubtitle" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #dbeafe; display: block;">Live Cloud Sync to Student, Teacher &amp; Management Portals</span>
           </div>
         </div>
-        <button type="button" onclick="closeEditStudentModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
+        <button type="button" onclick="closeEditStudentModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1; flex-shrink: 0;" title="Close">✕</button>
       </div>
-      <div style="padding: 20px;">
+      <div style="padding: 18px 16px;">
         <form onsubmit="handleSaveEditedStudent(event)">
           <input type="hidden" id="editStudId">
           <input type="hidden" id="editStudMode">
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="modal-grid-2">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudClass">Class *</label>
               <select id="editStudClass" class="form-select" onchange="handleEditStudClassChange()" required></select>
@@ -2044,7 +2109,7 @@
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="modal-grid-2">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudRoll">Scholar No. / Roll No.</label>
               <input type="text" id="editStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
@@ -2060,7 +2125,7 @@
             <input type="text" id="editStudName" class="form-input" placeholder="e.g. SHAHZADI SADAF KHAN" maxlength="120" required>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="modal-grid-2">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudFather">Father's / Guardian Name *</label>
               <input type="text" id="editStudFather" class="form-input" placeholder="e.g. SAMEEM KHAN" maxlength="120" required>
@@ -2071,7 +2136,7 @@
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+          <div class="modal-grid-2" style="margin-bottom: 14px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudPhone1">Primary Phone No. 1</label>
               <input type="tel" id="editStudPhone1" class="form-input" placeholder="e.g. 6261461194" maxlength="20">
@@ -2086,7 +2151,7 @@
             ℹ️ Changes save to Firebase Cloud immediately and update the Student Portal, Teacher Portal &amp; Management Portal automatically.
           </div>
 
-          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
+          <div style="display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditStudentModal()">Cancel</button>
             <button type="submit" class="btn btn-primary btn-sm">💾 Save Updated Details</button>
           </div>
@@ -2116,6 +2181,83 @@
           <button type="button" class="btn btn-secondary btn-sm" onclick="closeSvisConfirmModal()">Cancel</button>
           <button type="button" id="svisConfirmOkBtn" class="btn btn-danger btn-sm" onclick="executeSvisConfirmAction()">🗑️ Confirm Delete</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parent Calling & Remarks Logger Modal (Top-Level so always fixed to viewport on Mobile & Desktop) -->
+  <div class="wa-modal-overlay" id="callLoggerModal" onclick="handleCallModalBackdrop(event)">
+    <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 540px;">
+      <div class="wa-modal-header" style="background: linear-gradient(135deg, #1e3a8a, #2563eb);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="background: white; border-radius: 50%; width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+            📞
+          </div>
+          <div style="min-width: 0;">
+            <h3 style="font-size: 1.18rem; font-weight: 800; line-height: 1.1; font-family: var(--font-heading); color: white;">Parent Call Session &amp; Report</h3>
+            <span id="callModalStudentTag" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #bfdbfe; display: block;">Student Calling Log</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeCallModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1; flex-shrink: 0;" title="Close">✕</button>
+      </div>
+
+      <div style="padding: 18px 16px;">
+        <!-- Student & Parent Info Strip -->
+        <div style="background: #f8fafc; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; border: 1.5px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h4 id="callModalStudentName" style="font-size: 1.15rem; color: #1e1b4b; font-family: var(--font-heading); margin-bottom: 2px;">Student Name</h4>
+            <div id="callModalClassPhone" style="font-size: 0.85rem; color: #475569;">Class 5 • Parent: 9876543210</div>
+          </div>
+          <div id="callModalDialBtns" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="triggerNativePhoneCall(1)" style="padding: 8px 16px; border-radius: 9999px; font-size: 0.88rem;">
+              <span>📞</span> <span>Dial on Phone</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- In-App Live Call Duration Timer -->
+        <div style="background: linear-gradient(135deg, #f8fafc, #f1f5f9); border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 14px; text-align: center; margin-bottom: 18px;">
+          <span style="font-size: 0.74rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">⏱️ Call Duration Tracker</span>
+          <div id="callTimerDisplay" style="font-family: monospace; font-size: 2.2rem; font-weight: 800; color: #1e293b; margin: 4px 0 10px;">00:00</div>
+          <div style="display: flex; justify-content: center; gap: 8px;">
+            <button type="button" id="callTimerToggleBtn" class="btn btn-primary btn-sm" onclick="toggleCallTimer()">
+              ▶️ Start Timer
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetCallTimer()">
+              🔄 Reset
+            </button>
+          </div>
+        </div>
+
+        <form onsubmit="handleSaveCallLog(event)">
+          <div class="form-group">
+            <label class="form-label">Call Status / Outcome *</label>
+            <select id="callOutcomeSelect" class="form-select" required>
+              <option value="Connected">Connected - बात हुई</option>
+              <option value="Not Answered">Not Answered - कॉल नहीं उठाया</option>
+              <option value="Busy">Busy - व्यस्त आया</option>
+              <option value="Switched Off">Switched Off - फ़ोन बंद था</option>
+              <option value="Call Back Later">Call Back Later - बाद में बात करने को कहा</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Total Duration (Minutes / Seconds) *</label>
+            <input type="text" id="callDurationInput" class="form-input" placeholder="e.g. 2 mins 45 secs" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Call Remarks &amp; Discussion Summary (क्या बात हुई?) *</label>
+            <textarea id="callRemarksInput" class="form-textarea" rows="3" placeholder="e.g. Discussed math homework completion and attendance with father." required></textarea>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="closeCallModal()">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm">💾 Save &amp; Sync to Management</button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -3512,85 +3654,7 @@
 
       </div>
 
-      <!-- ====================================================================
-           MODALS (STRICTLY SCOPED TO TEACHER & MANAGEMENT OPERATIONS)
-           ==================================================================== -->
-      <!-- Parent Calling & Remarks Logger Modal -->
-      <div class="wa-modal-overlay" id="callLoggerModal" onclick="handleCallModalBackdrop(event)">
-        <div class="wa-modal-box" onclick="event.stopPropagation()" style="max-width: 540px;">
-          <div class="wa-modal-header" style="background: linear-gradient(135deg, #1e3a8a, #2563eb);">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <div style="background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-                📞
-              </div>
-              <div>
-                <h3 style="font-size: 1.18rem; font-weight: 800; line-height: 1.1; font-family: var(--font-heading); color: white;">Parent Call Session & Report</h3>
-                <span id="callModalStudentTag" style="font-size: 0.78rem; opacity: 0.95; font-weight: 600; color: #bfdbfe;">Student Calling Log</span>
-              </div>
-            </div>
-            <button onclick="closeCallModal()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 4px 8px; line-height: 1;" title="Close">✕</button>
-          </div>
-
-          <div style="padding: 20px;">
-            <!-- Student & Parent Info Strip -->
-            <div style="background: #f8fafc; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; border: 1.5px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-              <div>
-                <h4 id="callModalStudentName" style="font-size: 1.15rem; color: #1e1b4b; font-family: var(--font-heading); margin-bottom: 2px;">Student Name</h4>
-                <div id="callModalClassPhone" style="font-size: 0.85rem; color: #475569;">Class 5 • Parent: 9876543210</div>
-              </div>
-              <div id="callModalDialBtns" style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn btn-primary" onclick="triggerNativePhoneCall(1)" style="padding: 8px 16px; border-radius: 9999px; font-size: 0.88rem;">
-                  <span>📞</span> <span>Dial on Phone</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- In-App Live Call Duration Timer -->
-            <div style="background: linear-gradient(135deg, #f8fafc, #f1f5f9); border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 14px; text-align: center; margin-bottom: 18px;">
-              <span style="font-size: 0.74rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">⏱️ Call Duration Tracker</span>
-              <div id="callTimerDisplay" style="font-family: monospace; font-size: 2.2rem; font-weight: 800; color: #1e293b; margin: 4px 0 10px;">00:00</div>
-              <div style="display: flex; justify-content: center; gap: 8px;">
-                <button type="button" id="callTimerToggleBtn" class="btn btn-primary btn-sm" onclick="toggleCallTimer()">
-                  ▶️ Start Timer
-                </button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="resetCallTimer()">
-                  🔄 Reset
-                </button>
-              </div>
-            </div>
-
-            <form onsubmit="handleSaveCallLog(event)">
-              <div class="form-group">
-                <label class="form-label">Call Status / Outcome *</label>
-                <select id="callOutcomeSelect" class="form-select" required>
-                  <option value="Connected">Connected - बात हुई</option>
-                  <option value="Not Answered">Not Answered - कॉल नहीं उठाया</option>
-                  <option value="Busy">Busy - व्यस्त आया</option>
-                  <option value="Switched Off">Switched Off - फ़ोन बंद था</option>
-                  <option value="Call Back Later">Call Back Later - बाद में बात करने को कहा</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Total Duration (Minutes / Seconds) *</label>
-                <input type="text" id="callDurationInput" class="form-input" placeholder="e.g. 2 mins 45 secs" required>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Call Remarks & Discussion Summary (क्या बात हुई?) *</label>
-                <textarea id="callRemarksInput" class="form-textarea" rows="3" placeholder="e.g. Discussed math homework completion and attendance with father." required></textarea>
-              </div>
-
-              <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
-                <div style="display: flex; gap: 8px;">
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="closeCallModal()">Cancel</button>
-                  <button type="submit" class="btn btn-primary btn-sm">💾 Save & Sync to Management</button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
+      <!-- (callLoggerModal moved to top-level body for flawless mobile fixed positioning) -->
 
       <!-- Footer for Teacher Portal -->
       <footer class="app-footer">
@@ -12561,6 +12625,28 @@
       populateSubjectDropdowns();
       openSavedOrDefaultPortal();
       renderSchoolLogoEverywhere();
+
+      // Automatically lock background page scroll & reset modal scrollTop whenever any modal opens/closes on mobile
+      const syncModalScrollLock = () => {
+        const overlays = document.querySelectorAll('.wa-modal-overlay, .img-modal-overlay');
+        let anyOpen = false;
+        overlays.forEach(ov => {
+          if (ov.classList.contains('active')) {
+            anyOpen = true;
+            if (!ov.dataset.svisWasOpen) {
+              ov.scrollTop = 0;
+              ov.dataset.svisWasOpen = '1';
+            }
+          } else if (ov.dataset.svisWasOpen) {
+            delete ov.dataset.svisWasOpen;
+          }
+        });
+        document.body.classList.toggle('svis-modal-open', anyOpen);
+      };
+      const modalObserver = new MutationObserver(syncModalScrollLock);
+      document.querySelectorAll('.wa-modal-overlay, .img-modal-overlay').forEach(ov => {
+        modalObserver.observe(ov, { attributes: true, attributeFilter: ['class'] });
+      });
     });
   </script>
   <!-- Mount Firebase Firestore Realtime Sync, Excel Bulk Importer & Recharts Calling Chart -->
