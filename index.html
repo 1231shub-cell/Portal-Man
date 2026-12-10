@@ -2208,21 +2208,6 @@
           <button type="submit" class="btn btn-primary" style="width: 100%; padding: 13px; font-size: 0.96rem; border-radius: 10px; margin-top: 6px;">
             Sign In to Student Portal 🚀
           </button>
-
-          <!-- Quick Demo Helper -->
-          <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 12px; margin-top: 18px; text-align: left; font-size: 0.8rem; color: #475569;">
-            <strong>Demo Accounts:</strong><br>
-            • <strong>Nursery - Section A</strong> &nbsp;|&nbsp; DOB: <code>05032021</code> (Aaditya Joshi)<br>
-            • <strong>Class 5 - Section A</strong> &nbsp;|&nbsp; DOB: <code>15082012</code> (Aarav Sharma)<br>
-            • <strong>Class 5 - Section B</strong> &nbsp;|&nbsp; DOB: <code>14042012</code> (Rohan Kulkarni)<br>
-            • <strong>Class 10 - Section A</strong> &nbsp;|&nbsp; DOB: <code>02102009</code> (Diya Patel)<br>
-            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="autoFillStudent('Nursery', 'Section A', '05032021')">Nursery Sec A</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="autoFillStudent('Class 5', 'Section A', '15082012')">Class 5 Sec A</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="autoFillStudent('Class 5', 'Section B', '14042012')">Class 5 Sec B</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="autoFillStudent('Class 10', 'Section A', '02102009')">Class 10 Sec A</button>
-            </div>
-          </div>
         </form>
       </div>
 
@@ -2631,15 +2616,6 @@
             Sign In to Faculty Portal →
           </button>
 
-          <!-- Quick Auto-Fill for Testing -->
-          <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 10px; margin-top: 16px; font-size: 0.78rem; color: #64748b; text-align: left;">
-            <strong>Faculty Accounts:</strong><br>
-            • ID: <code>TCH-101</code> &nbsp;|&nbsp; Pass: <code>teacher123</code> (Mrs. Sunita Sharma)<br>
-            • ID: <code>TCH-102</code> &nbsp;|&nbsp; Pass: <code>teacher123</code> (Mr. Rajesh Verma)<br>
-            <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 6px; padding: 4px 8px; font-size: 0.75rem;" onclick="autoFillTeacher('TCH-101', 'teacher123')">
-              Auto-Fill TCH-101
-            </button>
-          </div>
           <div style="text-align: center; margin-top: 14px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="navTo('main')">← Back to Main</button>
           </div>
@@ -3693,8 +3669,8 @@
             <button class="btn btn-secondary btn-sm" style="background: rgba(99,102,241,0.35); color: #ffffff; border: 1px solid rgba(165,180,252,0.5);" onclick="openChangeMgmtPassModal()" title="Change Management Portal Password anytime">
               🔑 Change Password
             </button>
-            <button class="btn btn-danger btn-sm" onclick="handleMgmtAdminSignOut()" title="Lock Management Portal">
-              🔒 Lock Portal
+            <button class="btn btn-danger btn-sm" onclick="handleMgmtAdminSignOut()" title="Log Out & Lock Management Portal">
+              🚪 Log Out / Lock
             </button>
             <button class="btn btn-secondary btn-sm" style="background: rgba(255,255,255,0.15); color: #ffffff; border: 1px solid rgba(255,255,255,0.25);" onclick="navTo('main')">
               ← Main Page
@@ -4664,6 +4640,8 @@
       TEACHERS: 'svis_live_permanent_teachers_v4',
       STUDENT_SESSION: 'svis_student_session_v4',
       TEACHER_SESSION: 'svis_teacher_session_v4',
+      MGMT_SESSION: 'svis_mgmt_session_v1',
+      ACTIVE_PORTAL: 'svis_active_portal_v1',
       HW_COMPLETED: 'svis_live_hw_done_v4',
       WA_GROUPS: 'svis_live_permanent_wa_groups_v4',
       CALL_LOGS: 'svis_live_permanent_call_logs_v5',
@@ -5472,7 +5450,12 @@
 
     // 100% Cloud-First In-Memory Store (Zero local device storage for school records or files)
     const CLOUD_MEMORY_STORE = {};
-    const SESSION_ONLY_KEYS = new Set([DB_KEYS.STUDENT_SESSION, DB_KEYS.TEACHER_SESSION]);
+    const SESSION_ONLY_KEYS = new Set([
+      DB_KEYS.STUDENT_SESSION,
+      DB_KEYS.TEACHER_SESSION,
+      DB_KEYS.MGMT_SESSION,
+      DB_KEYS.ACTIVE_PORTAL
+    ]);
 
     function cloneFallback(val) {
       if (val === null || val === undefined || typeof val !== 'object') return val;
@@ -5700,7 +5683,8 @@
       }
       if (verifyMgmtPassword(trimmed)) {
         document.getElementById('portalSearchInput').value = '';
-        mgmtPasswordUnlocked = true;
+        saveMgmtSession(getActiveMgmtPassHash());
+        setActivePortalSession('management');
         showToast('🏛️ Management Portal Unlocked', 'success');
         navTo('management');
         return true;
@@ -5799,7 +5783,75 @@
       return hashMgmtPassword(trimmed) === getActiveMgmtPassHash();
     }
 
+    function setActivePortalSession(portal) {
+      try {
+        if (portal) {
+          localStorage.setItem(DB_KEYS.ACTIVE_PORTAL, portal);
+        } else {
+          localStorage.removeItem(DB_KEYS.ACTIVE_PORTAL);
+        }
+      } catch (err) {}
+    }
+
+    function getActivePortalSession() {
+      try {
+        return localStorage.getItem(DB_KEYS.ACTIVE_PORTAL) || '';
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function clearActivePortalSession(onlyIfPortal) {
+      try {
+        if (!onlyIfPortal || localStorage.getItem(DB_KEYS.ACTIVE_PORTAL) === onlyIfPortal) {
+          localStorage.removeItem(DB_KEYS.ACTIVE_PORTAL);
+        }
+      } catch (err) {}
+    }
+
+    function saveMgmtSession(passHash) {
+      mgmtPasswordUnlocked = true;
+      try {
+        localStorage.setItem(DB_KEYS.MGMT_SESSION, JSON.stringify({
+          passHash: passHash || getActiveMgmtPassHash(),
+          unlockedAt: Date.now()
+        }));
+      } catch (err) {}
+    }
+
+    function clearMgmtSession() {
+      mgmtPasswordUnlocked = false;
+      try {
+        localStorage.removeItem(DB_KEYS.MGMT_SESSION);
+      } catch (err) {}
+    }
+
     function isMgmtAdminVerified() {
+      const activeHash = getActiveMgmtPassHash();
+      const cloudPassLoaded = Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.MGMT_PASS_HASH);
+      try {
+        const raw = localStorage.getItem(DB_KEYS.MGMT_SESSION);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.passHash === 'string' && parsed.passHash.length === 64) {
+            if (parsed.passHash === activeHash) {
+              mgmtPasswordUnlocked = true;
+              return true;
+            }
+            if (!cloudPassLoaded) {
+              // Cloud password hash has not arrived yet; allow saved custom-password session until cloud verifies it
+              mgmtPasswordUnlocked = true;
+              return true;
+            }
+            // Password was changed in Cloud on another device — revoke this old session immediately
+            clearMgmtSession();
+            clearActivePortalSession('management');
+            return false;
+          }
+        }
+      } catch (err) {
+        clearMgmtSession();
+      }
       return mgmtPasswordUnlocked === true;
     }
 
@@ -5844,16 +5896,18 @@
         if (inp) inp.focus();
         return;
       }
-      mgmtPasswordUnlocked = true;
+      saveMgmtSession(getActiveMgmtPassHash());
+      setActivePortalSession('management');
       if (inp) inp.value = '';
-      showToast('🏛️ Management Portal Unlocked!', 'success');
+      showToast('🏛️ Management Portal Unlocked! Session saved until you log out.', 'success');
       syncManagementAuthGate();
     }
 
     function handleMgmtAdminSignOut() {
-      mgmtPasswordUnlocked = false;
+      clearMgmtSession();
+      clearActivePortalSession('management');
       syncManagementAuthGate();
-      showToast('🔒 Management Portal locked.', 'info');
+      showToast('🔒 Logged out of Management Portal.', 'info');
       navTo('main');
     }
 
@@ -5930,6 +5984,7 @@
 
       const newHash = hashMgmtPassword(newPass);
       setStoredData(DB_KEYS.MGMT_PASS_HASH, newHash);
+      saveMgmtSession(newHash);
       closeChangeMgmtPassModal();
       showToast('🔑 Management Password successfully updated & synced across all devices! ✅', 'success');
     }
@@ -5955,19 +6010,12 @@
           } else {
             // Student was removed by Management in Cloud
             localStorage.removeItem(DB_KEYS.STUDENT_SESSION);
+            clearActivePortalSession('student');
             return null;
           }
         }
         return parsed;
       } catch (e) { return null; }
-    }
-
-    function autoFillStudent(cls, sec, dob) {
-      document.getElementById('studClassSelect').value = cls;
-      if (document.getElementById('studSectionSelect')) {
-        document.getElementById('studSectionSelect').value = normalizeSection(sec);
-      }
-      document.getElementById('studDobInput').value = dob;
     }
 
     function handleStudentLogin(e) {
@@ -5997,6 +6045,7 @@
         parentPhone2: match.parentPhone2 || ''
       };
       localStorage.setItem(DB_KEYS.STUDENT_SESSION, JSON.stringify(session));
+      setActivePortalSession('student');
 
       showToast(`Welcome, ${match.name}! (${session.studentClass} - ${session.section})`, 'success');
       renderStudentDashboard();
@@ -6811,6 +6860,7 @@
 
     function handleLogout() {
       localStorage.removeItem(DB_KEYS.STUDENT_SESSION);
+      clearActivePortalSession('student');
       showToast('Logged out of student session.', 'info');
       renderStudentDashboard();
       navTo('main');
@@ -6835,6 +6885,7 @@
           if (isTeacherDeleted(match)) {
             // Teacher was deactivated/deleted by Management — block access immediately
             localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
+            clearActivePortalSession('teacher');
             return null;
           }
           s.assignedClassSections = expandTeacherClassSections(match);
@@ -6846,6 +6897,7 @@
         } else if (cloudLoaded) {
           // Teacher was removed by Management in Cloud
           localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
+          clearActivePortalSession('teacher');
           return null;
         } else {
           s.assignedClassSections = expandTeacherClassSections(s);
@@ -6909,11 +6961,6 @@
       }
     }
 
-    function autoFillTeacher(id, pwd) {
-      document.getElementById('tLoginId').value = id;
-      document.getElementById('tLoginPwd').value = pwd;
-    }
-
     function handleTeacherLogin(e) {
       e.preventDefault();
       const id = document.getElementById('tLoginId').value.trim().toUpperCase();
@@ -6945,6 +6992,7 @@
         assignedClassSections
       };
       localStorage.setItem(DB_KEYS.TEACHER_SESSION, JSON.stringify(teacherSession));
+      setActivePortalSession('teacher');
 
       showToast(`Welcome, ${match.name}! Authorized for ${assignedClassSections.length} class-section(s).`, 'success');
       renderTeacherSection();
@@ -6952,8 +7000,10 @@
 
     function handleTeacherLogout() {
       localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
+      clearActivePortalSession('teacher');
       showToast('Teacher logged out.', 'info');
       renderTeacherSection();
+      navTo('main');
     }
 
     function formatClassSectionsBadgeHtml(classSections) {
@@ -12464,6 +12514,40 @@
       }
     };
 
+    function openSavedOrDefaultPortal() {
+      const preferred = getActivePortalSession();
+      if (preferred === 'management' && isMgmtAdminVerified()) {
+        navTo('management');
+        return;
+      }
+      if (preferred === 'teacher' && getTeacherSession()) {
+        navTo('teacher');
+        return;
+      }
+      if (preferred === 'student' && getStudentSession()) {
+        renderStudentDashboard();
+        return;
+      }
+      // Fallback if user has a single saved session from before ACTIVE_PORTAL was introduced
+      if (getStudentSession()) {
+        setActivePortalSession('student');
+        renderStudentDashboard();
+        return;
+      }
+      if (getTeacherSession()) {
+        setActivePortalSession('teacher');
+        navTo('teacher');
+        return;
+      }
+      if (isMgmtAdminVerified()) {
+        setActivePortalSession('management');
+        navTo('management');
+        return;
+      }
+      // First-time / logged-out visitor: always show Student Portal Login only
+      renderStudentDashboard();
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       document.body.dataset.activePortal = 'main';
       if (document.getElementById('mgmtAttAuditDate')) document.getElementById('mgmtAttAuditDate').value = getFormattedDate(0);
@@ -12475,7 +12559,7 @@
       initAddTeacherClassCheckboxes();
       populateClassDropdowns();
       populateSubjectDropdowns();
-      renderStudentDashboard();
+      openSavedOrDefaultPortal();
       renderSchoolLogoEverywhere();
     });
   </script>

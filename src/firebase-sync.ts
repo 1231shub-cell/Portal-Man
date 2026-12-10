@@ -488,7 +488,12 @@ const unsubscribers: Unsubscribe[] = [];
 
 function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
   // Keep ONLY lightweight login sessions in localStorage; purge any legacy school data/files from phone storage.
-  const keepKeys = new Set([bridge.DB_KEYS.STUDENT_SESSION, bridge.DB_KEYS.TEACHER_SESSION]);
+  const keepKeys = new Set([
+    bridge.DB_KEYS.STUDENT_SESSION,
+    bridge.DB_KEYS.TEACHER_SESSION,
+    bridge.DB_KEYS.MGMT_SESSION,
+    bridge.DB_KEYS.ACTIVE_PORTAL,
+  ]);
   try {
     for (const key of Object.values(bridge.DB_KEYS)) {
       if (key && !keepKeys.has(key)) {
