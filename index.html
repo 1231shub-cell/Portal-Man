@@ -7851,10 +7851,16 @@
     // ==========================================================================
     // SHARED EDIT STUDENT MODAL (TEACHER & MANAGEMENT PORTALS)
     // ==========================================================================
+    const TEACHER_SECTION_TRANSFER_CLASSES = ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2'];
+
+    function canTeacherTransferSectionForClass(cls) {
+      return TEACHER_SECTION_TRANSFER_CLASSES.includes(cls) && getTeacherAssignedClasses().includes(cls);
+    }
+
     function populateEditStudSectionSelect(mode, selectedClass, preferredSection) {
       const secSel = document.getElementById('editStudSection');
       if (!secSel) return;
-      const secs = mode === 'teacher'
+      const secs = (mode === 'teacher' && !canTeacherTransferSectionForClass(selectedClass))
         ? getTeacherSectionsForClass(selectedClass)
         : ALL_SECTIONS;
       const finalSecs = secs.length > 0 ? secs : ALL_SECTIONS;
@@ -7924,7 +7930,9 @@
       const subtitle = document.getElementById('editStudModalSubtitle');
       if (subtitle) {
         subtitle.textContent = mode === 'teacher'
-          ? 'Teacher Edit • Updates live across Student, Teacher & Management Portals'
+          ? (canTeacherTransferSectionForClass(student.studentClass)
+            ? 'Teacher Edit • You can also shift Section (A / B / C / D) for Nursery–Class 2'
+            : 'Teacher Edit • Updates live across Student, Teacher & Management Portals')
           : 'Management Edit • Updates live across Student, Teacher & Management Portals';
       }
 
@@ -7970,10 +7978,6 @@
         showToast('DOB must be strictly 8 digits (DDMMYYYY).', 'error');
         return;
       }
-      if (mode === 'teacher' && !teacherCanAccess(studentClass, section)) {
-        showToast(`You do not have access to ${studentClass} - ${section}.`, 'error');
-        return;
-      }
 
       const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
       const idx = students.findIndex(s => s.id === id);
@@ -7983,9 +7987,19 @@
         return;
       }
 
-      if (mode === 'teacher' && !teacherCanAccess(students[idx].studentClass, normalizeSection(students[idx].section))) {
-        showToast('Access denied for this student.', 'error');
-        return;
+      const prevClass = students[idx].studentClass;
+      const prevSection = normalizeSection(students[idx].section);
+
+      if (mode === 'teacher') {
+        if (!teacherCanAccess(prevClass, prevSection)) {
+          showToast('Access denied for this student.', 'error');
+          return;
+        }
+        const canTransferSection = canTeacherTransferSectionForClass(studentClass);
+        if (!teacherCanAccess(studentClass, section) && !canTransferSection) {
+          showToast(`You do not have access to ${studentClass} - ${section}.`, 'error');
+          return;
+        }
       }
 
       students[idx] = {
@@ -8003,7 +8017,13 @@
 
       setStoredData(DB_KEYS.STUDENTS, students);
       closeEditStudentModal();
-      showToast(`✅ Updated details for ${name} & synced to Cloud!`, 'success');
+      const movedSection = prevClass !== studentClass || prevSection !== section;
+      showToast(
+        movedSection
+          ? `✅ ${name} moved to ${studentClass} - ${section} & synced to Cloud!`
+          : `✅ Updated details for ${name} & synced to Cloud!`,
+        'success'
+      );
 
       renderTeacherStudentRoster();
       renderTeacherCallingList();
