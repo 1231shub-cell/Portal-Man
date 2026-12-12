@@ -60,6 +60,26 @@ service cloud.firestore {
       return (key in data) && (data[key] is string) && data[key].size() >= minLen && data[key].size() <= maxLen;
     }
 
+    function isOptPhone(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 20 && data[key].matches('^[0-9+\\-\\s()]*$'));
+    }
+
+    function isSafeImageUrl(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() <= maxLen &&
+        (data[key] == '' || data[key].matches('^(https?://|data:image/(jpeg|jpg|png|webp|gif);base64,).*$'))
+      );
+    }
+
+    function isSafePdfUrl(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() <= maxLen &&
+        (data[key] == '' || data[key].matches('^(https?://|data:application/pdf;base64,).*$'))
+      );
+    }
+
     // =========================================================================
     // ENTITY VALIDATION BLUEPRINTS (Strict Keys, Types & Bounds)
     // =========================================================================
@@ -76,8 +96,8 @@ service cloud.firestore {
         data.dob.matches('^\\d{8}$') &&
         isReqStr(data, 'parentName', 0, 120) &&
         isOptStr(data, 'motherName', 120) &&
-        isReqStr(data, 'parentPhone', 0, 20) &&
-        isOptStr(data, 'parentPhone2', 20);
+        isOptPhone(data, 'parentPhone') &&
+        isOptPhone(data, 'parentPhone2');
     }
 
     function isValidTeacher(data) {
@@ -114,10 +134,10 @@ service cloud.firestore {
         isReqStr(data, 'subject', 1, 100) &&
         isReqStr(data, 'title', 1, 250) &&
         isOptStr(data, 'textInstructions', 10000) &&
-        isOptStr(data, 'photoUrl', 650000) &&
+        isSafeImageUrl(data, 'photoUrl', 650000) &&
         isOptStr(data, 'photoFileId', 128) &&
         isOptStr(data, 'photoName', 200) &&
-        isOptStr(data, 'pdfUrl', 650000) &&
+        isSafePdfUrl(data, 'pdfUrl', 650000) &&
         isOptStr(data, 'pdfFileId', 128) &&
         isOptStr(data, 'pdfName', 200) &&
         isReqStr(data, 'assignedDate', 8, 20) &&
@@ -273,13 +293,13 @@ service cloud.firestore {
     function isValidSchoolConfig(data) {
       return data.keys().hasAll(['configKey', 'schoolId']) &&
         data.keys().hasOnly(['configKey', 'schoolId', 'subjects', 'waGroups', 'logoUrl', 'logoFileId', 'mgmtPassHash', 'initialized', 'updatedAt']) &&
-        isReqStr(data, 'configKey', 1, 64) &&
+        data.configKey in ['meta', 'subjects', 'wa_groups', 'logo', 'mgmt_auth'] &&
         isValidSchool(data) &&
         (!('subjects' in data) || (data.subjects is list && data.subjects.size() <= 100 && (data.subjects.size() == 0 || data.subjects[0] is string))) &&
         (!('waGroups' in data) || (data.waGroups is map && data.waGroups.size() <= 100)) &&
-        isOptStr(data, 'logoUrl', 700000) &&
+        isSafeImageUrl(data, 'logoUrl', 700000) &&
         isOptStr(data, 'logoFileId', 128) &&
-        isOptStr(data, 'mgmtPassHash', 128) &&
+        (!('mgmtPassHash' in data) || (data.mgmtPassHash is string && data.mgmtPassHash.matches('^[a-f0-9]{64}$'))) &&
         (!('initialized' in data) || data.initialized is bool) &&
         isOptStr(data, 'updatedAt', 60);
     }
@@ -291,6 +311,7 @@ service cloud.firestore {
         isValidSchool(data) &&
         isReqStr(data, 'fileName', 1, 200) &&
         isReqStr(data, 'mimeType', 1, 100) &&
+        data.mimeType.matches('^(image/(jpeg|jpg|png|webp|gif)|application/pdf)$') &&
         (data.totalChunks is int) &&
         data.totalChunks >= 1 &&
         data.totalChunks <= 25 &&
@@ -404,10 +425,10 @@ service cloud.firestore {
     }
 
     match /school_config/{configId} {
-      allow get: if isValidId(configId);
+      allow get: if configId in ['meta', 'subjects', 'wa_groups', 'logo', 'mgmt_auth'];
       allow list: if existing().schoolId == 'svis_main';
-      allow create: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == configId;
-      allow update: if isValidId(configId) && isValidSchoolConfig(incoming()) && incoming().configKey == existing().configKey && preservesSchoolId();
+      allow create: if configId in ['meta', 'subjects', 'wa_groups', 'logo', 'mgmt_auth'] && isValidSchoolConfig(incoming()) && incoming().configKey == configId;
+      allow update: if configId in ['meta', 'subjects', 'wa_groups', 'logo', 'mgmt_auth'] && isValidSchoolConfig(incoming()) && incoming().configKey == existing().configKey && preservesSchoolId();
       allow delete: if isValidId(configId) && isAdmin();
     }
 

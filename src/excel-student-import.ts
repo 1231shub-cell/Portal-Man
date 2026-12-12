@@ -246,7 +246,7 @@ function cleanSinglePhone(part: string): string {
   return digits.slice(0, 20);
 }
 
-// Extracts 1 or 2 phone numbers from cells like "6261461194, 9753677494" or "8617626274 / 7980873007"
+// Extracts 1 or 2 phone numbers from cells like "9800000001, 9800000002" or "9800000003 / 9800000004"
 function extractPhones(raw: unknown, rawSecond?: unknown): { phone1: string; phone2: string } {
   const found: string[] = [];
 
@@ -261,7 +261,7 @@ function extractPhones(raw: unknown, rawSecond?: unknown): { phone1: string; pho
         if (!found.includes(cleaned)) found.push(cleaned);
       }
     }
-    // Also handle two 10-digit numbers separated only by spaces (e.g. "6261461194 9753677494")
+    // Also handle two 10-digit numbers separated only by spaces (e.g. "9800000001 9800000002")
     if (found.length < 2) {
       const matches = str.match(/(?:\+?91[\s-]?)?[0]?[6-9]\d{9}|\d{10,12}/g) || [];
       for (const m of matches) {
@@ -556,9 +556,9 @@ function downloadSampleStudentExcel(defaultClass = 'Nursery', defaultSection = '
   const rows = [
     [defaultClass.toUpperCase()],
     ['SL.NO', 'Scholar No.', 'Name', "Father's Name", "Mother's Name", 'Dob', 'Phone No.'],
-    [1, 'SVIS-2026-27-885', 'SHAHZADI SADAF KHAN', 'SAMEEM KHAN', 'BITTI', '6-Nov-2021', '6261461194, 9753677494'],
-    [2, 'SVIS-2026-27-886', 'SHIVANSH PRAMANIK', 'AMIT PRAMANIK', 'LAXMI PRAMANIK', '26-Jul-2022', '8617626274, 7980873007'],
-    [3, 'SVIS-2026-27-887', 'AARAV SHARMA', 'MUKESH SHARMA', 'SUNITA SHARMA', '15-Aug-2020', '9876543210'],
+    [1, 'SVIS-2026-27-001', 'SAMPLE STUDENT ONE', 'SAMPLE FATHER ONE', 'SAMPLE MOTHER ONE', '6-Nov-2021', '9800000001, 9800000002'],
+    [2, 'SVIS-2026-27-002', 'SAMPLE STUDENT TWO', 'SAMPLE FATHER TWO', 'SAMPLE MOTHER TWO', '26-Jul-2022', '9800000003, 9800000004'],
+    [3, 'SVIS-2026-27-003', 'SAMPLE STUDENT THREE', 'SAMPLE FATHER THREE', 'SAMPLE MOTHER THREE', '15-Aug-2020', '9800000005'],
   ];
 
   const wb = XLSX.utils.book_new();

@@ -2112,38 +2112,38 @@
           <div class="modal-grid-2">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudRoll">Scholar No. / Roll No.</label>
-              <input type="text" id="editStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
+              <input type="text" id="editStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-001" maxlength="40">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudDob">Date of Birth (DDMMYYYY) *</label>
-              <input type="text" id="editStudDob" class="form-input" placeholder="e.g. 06112021" maxlength="8" pattern="\d{8}" required>
+              <input type="text" id="editStudDob" class="form-input" placeholder="e.g. 15082020" maxlength="8" pattern="\d{8}" required>
             </div>
           </div>
 
           <div class="form-group" style="margin-bottom: 12px;">
             <label class="form-label" for="editStudName">Student Full Name *</label>
-            <input type="text" id="editStudName" class="form-input" placeholder="e.g. SHAHZADI SADAF KHAN" maxlength="120" required>
+            <input type="text" id="editStudName" class="form-input" placeholder="e.g. Aarav Sharma" maxlength="120" required>
           </div>
 
           <div class="modal-grid-2">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudFather">Father's / Guardian Name *</label>
-              <input type="text" id="editStudFather" class="form-input" placeholder="e.g. SAMEEM KHAN" maxlength="120" required>
+              <input type="text" id="editStudFather" class="form-input" placeholder="e.g. Mr. Mukesh Sharma" maxlength="120" required>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudMother">Mother's Name</label>
-              <input type="text" id="editStudMother" class="form-input" placeholder="e.g. BITTI (optional)" maxlength="120">
+              <input type="text" id="editStudMother" class="form-input" placeholder="e.g. Mrs. Sunita Sharma (optional)" maxlength="120">
             </div>
           </div>
 
           <div class="modal-grid-2" style="margin-bottom: 14px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudPhone1">Primary Phone No. 1</label>
-              <input type="tel" id="editStudPhone1" class="form-input" placeholder="e.g. 6261461194" maxlength="20">
+              <input type="tel" id="editStudPhone1" class="form-input" placeholder="e.g. 9800000001" maxlength="20">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="editStudPhone2">Secondary Phone No. 2 (Optional)</label>
-              <input type="tel" id="editStudPhone2" class="form-input" placeholder="e.g. 9753677494" maxlength="20">
+              <input type="tel" id="editStudPhone2" class="form-input" placeholder="e.g. 9800000002" maxlength="20">
             </div>
           </div>
 
@@ -2289,9 +2289,7 @@
   <main class="app-container">
 
     <!-- ====================================================================
-         MINIMAL PASSCODE SEARCH BAR (Clean, no extra verbose placeholder)
-         Typing #2025 -> Teacher Portal / Login
-         Typing #9876 -> Management Portal
+         MINIMAL PORTAL ACCESS BAR
          ==================================================================== -->
     <div class="portal-search-bar-wrap">
       <span class="search-icon-inside">🔒</span>
@@ -2723,7 +2721,7 @@
     </section>
 
     <!-- ====================================================================
-         2. TEACHER AUTH & PORTAL (#2025)
+         2. TEACHER AUTH & PORTAL
          Every Teacher has distinct Login & Session Auto-saved!
          ==================================================================== -->
     <section id="screen-teacher" class="screen">
@@ -3276,7 +3274,7 @@
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Secondary Phone No. 2 (Optional)</label>
-                  <input type="tel" id="genStudPhone2" class="form-input" placeholder="e.g. 9753677494" maxlength="20">
+                  <input type="tel" id="genStudPhone2" class="form-input" placeholder="e.g. 9800000002" maxlength="20">
                 </div>
               </div>
 
@@ -3664,8 +3662,8 @@
     </section>
 
     <!-- ====================================================================
-         3. MANAGEMENT PORTAL (#9876)
-         Full Access to All Features, Teacher Passwords & Live Audit Logs
+         3. MANAGEMENT PORTAL
+         Password-Protected Access to School Audits & Records
          ==================================================================== -->
     <section id="screen-management" class="screen">
       <!-- Management Password Security Lock Gate -->
@@ -4316,7 +4314,7 @@
                 <input type="file" id="mgmtBulkExcelFileInput" class="form-input" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onchange="handleMgmtBulkExcelFileChange(event)" style="padding: 7px 10px; background: #f8fafc;">
               </div>
               <div style="font-size: 0.78rem; color: #475569; max-width: 360px; line-height: 1.45;">
-                <strong>Auto-Supported Format:</strong> Top merged class title (e.g. <code>NURSARY</code>), <code>Scholar No.</code>, <code>Name</code>, <code>Father's Name</code>, <code>Mother's Name</code>, <code>Dob</code> (<code>6-Nov-2021</code>, <code>15/08/2020</code>, or <code>DDMMYYYY</code>), and single or dual <code>Phone No.</code> (e.g. <code>6261461194, 9753677494</code>).
+                <strong>Auto-Supported Format:</strong> Top merged class title (e.g. <code>NURSARY</code>), <code>Scholar No.</code>, <code>Name</code>, <code>Father's Name</code>, <code>Mother's Name</code>, <code>Dob</code> (<code>15-Aug-2020</code>, <code>15/08/2020</code>, or <code>DDMMYYYY</code>), and single or dual <code>Phone No.</code> (e.g. <code>9800000001, 9800000002</code>).
               </div>
             </div>
 
@@ -4340,7 +4338,7 @@
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Scholar No. / Roll</label>
-                <input type="text" id="mgmtStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
+                <input type="text" id="mgmtStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-001" maxlength="40">
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Full Name *</label>
@@ -4360,11 +4358,11 @@
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Phone No. 1 *</label>
-                <input type="tel" id="mgmtStudPhone" class="form-input" placeholder="e.g. 9876543210" maxlength="20" required>
+                <input type="tel" id="mgmtStudPhone" class="form-input" placeholder="e.g. 9800000001" maxlength="20" required>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Phone No. 2 (Optional)</label>
-                <input type="tel" id="mgmtStudPhone2" class="form-input" placeholder="e.g. 9753677494" maxlength="20">
+                <input type="tel" id="mgmtStudPhone2" class="form-input" placeholder="e.g. 9800000002" maxlength="20">
               </div>
             </div>
             <div style="margin-top: 14px; text-align: right;">
@@ -5601,8 +5599,17 @@
       }
     }
 
+    function isSafeMediaUrl(url, allowPdf = false) {
+      const s = String(url || '').trim();
+      if (!s) return false;
+      if (/^https?:\/\//i.test(s) || /^blob:/i.test(s)) return true;
+      if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(s)) return true;
+      if (allowPdf && /^data:application\/pdf;base64,/i.test(s)) return true;
+      return false;
+    }
+
     async function downloadCloudAttachment(fileId, fileName, fallbackUrl, btnEl) {
-      const safeName = fileName || 'School_Attachment';
+      const safeName = String(fileName || 'School_Attachment').replace(/[\\/:*?"<>|]/g, '_');
       const origText = btnEl ? btnEl.innerHTML : '';
       if (btnEl) {
         btnEl.disabled = true;
@@ -5617,7 +5624,7 @@
           } else {
             showToast('File not found in cloud storage.', 'error');
           }
-        } else if (fallbackUrl) {
+        } else if (fallbackUrl && isSafeMediaUrl(fallbackUrl, true)) {
           const a = document.createElement('a');
           a.href = fallbackUrl;
           a.download = safeName;
@@ -5628,7 +5635,7 @@
           document.body.removeChild(a);
           notifyAndroidAdEvent('download_file');
         } else {
-          showToast('No file attachment available.', 'error');
+          showToast('No safe file attachment available.', 'error');
         }
       } catch (err) {
         console.error('Cloud download failed:', err);
@@ -5653,9 +5660,16 @@
 
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toastContainer');
+      if (!container) return;
       const t = document.createElement('div');
       t.className = `toast ${type}`;
-      t.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span> <span>${msg}</span>`;
+      const iconSpan = document.createElement('span');
+      iconSpan.textContent = type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️';
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = String(msg || '');
+      t.appendChild(iconSpan);
+      t.appendChild(document.createTextNode(' '));
+      t.appendChild(msgSpan);
       container.appendChild(t);
       setTimeout(() => {
         t.style.opacity = '0';
@@ -5692,8 +5706,72 @@
       }
     }
 
+    // Client-side Brute-Force Rate Limiter for Portal Sign-In Forms
+    const LOGIN_RATE_LIMITS = {};
+    function checkLoginRateLimit(bucket) {
+      const state = LOGIN_RATE_LIMITS[bucket];
+      if (!state || !state.lockedUntil) return 0;
+      const remainingMs = state.lockedUntil - Date.now();
+      if (remainingMs <= 0) {
+        state.count = 0;
+        state.lockedUntil = 0;
+        return 0;
+      }
+      return Math.ceil(remainingMs / 1000);
+    }
+    function recordLoginFailure(bucket, maxAttempts = 5, cooldownMs = 30000) {
+      const state = LOGIN_RATE_LIMITS[bucket] || { count: 0, lockedUntil: 0 };
+      state.count += 1;
+      if (state.count >= maxAttempts) {
+        state.lockedUntil = Date.now() + cooldownMs;
+        state.count = 0;
+      }
+      LOGIN_RATE_LIMITS[bucket] = state;
+      return checkLoginRateLimit(bucket);
+    }
+    function resetLoginFailures(bucket) {
+      delete LOGIN_RATE_LIMITS[bucket];
+    }
+
+    function applyPortalSyncScope(screenId) {
+      if (typeof window.__svisSetSyncScope !== 'function') return;
+      if (screenId === 'management') {
+        if (isMgmtAdminVerified()) {
+          window.__svisSetSyncScope({ role: 'management' });
+        } else {
+          window.__svisSetSyncScope({ role: 'none' });
+        }
+        return;
+      }
+      if (screenId === 'teacher') {
+        const t = getTeacherSession();
+        if (t && t.id) {
+          window.__svisSetSyncScope({
+            role: 'teacher',
+            teacherId: t.id,
+            assignedClasses: Array.isArray(t.assignedClasses) ? t.assignedClasses : []
+          });
+        } else {
+          window.__svisSetSyncScope({ role: 'none' });
+        }
+        return;
+      }
+      const s = getStudentSession();
+      if (s && s.id && s.studentClass) {
+        window.__svisSetSyncScope({
+          role: 'student',
+          studentId: s.id,
+          studentClass: s.studentClass,
+          section: normalizeSection(s.section)
+        });
+      } else {
+        window.__svisSetSyncScope({ role: 'none' });
+      }
+    }
+
     function navTo(screenId, skipRefresh = false) {
       document.body.dataset.activePortal = screenId;
+      applyPortalSyncScope(screenId);
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       const target = document.getElementById(`screen-${screenId}`);
       if (target) {
@@ -5717,7 +5795,7 @@
     }
 
     // ==========================================================================
-    // PASSCODE ACCESS: #2025 (Teacher) & #9876 (Management)
+    // PORTAL QUICK ACCESS HANDLER
     // ==========================================================================
     function handleSearchInputChange(e) {
       checkSecretAccess(e.target.value.trim());
@@ -5741,14 +5819,17 @@
       const clean = trimmed.toLowerCase();
       if (clean === '#2025') {
         document.getElementById('portalSearchInput').value = '';
-        renderTeacherSection();
         navTo('teacher');
         return true;
       }
-      if (verifyMgmtPassword(trimmed)) {
+      if (checkLoginRateLimit('mgmt') === 0 && verifyMgmtPassword(trimmed)) {
+        resetLoginFailures('mgmt');
         document.getElementById('portalSearchInput').value = '';
         saveMgmtSession(getActiveMgmtPassHash());
         setActivePortalSession('management');
+        if (typeof window.__svisSetSyncScope === 'function') {
+          window.__svisSetSyncScope({ role: 'management' });
+        }
         showToast('🏛️ Management Portal Unlocked', 'success');
         navTo('management');
         return true;
@@ -5950,18 +6031,36 @@
         errBox.style.display = 'none';
         errBox.innerText = '';
       }
-      const entered = inp ? inp.value.trim() : '';
-      if (!verifyMgmtPassword(entered)) {
+      const lockedSec = checkLoginRateLimit('mgmt');
+      if (lockedSec > 0) {
+        const lockMsg = `🔒 Bahut saare galat prayas! Kripya ${lockedSec} seconds baad dobara koshish karein.`;
         if (errBox) {
-          errBox.innerText = '❌ Galat Management Password! Kripya sahi password darj karein.';
+          errBox.innerText = lockMsg;
           errBox.style.display = 'block';
         }
-        showToast('Invalid Management Password!', 'error');
+        showToast(lockMsg, 'error');
+        return;
+      }
+      const entered = inp ? inp.value.trim() : '';
+      if (!verifyMgmtPassword(entered)) {
+        const nextLockSec = recordLoginFailure('mgmt', 5, 30000);
+        const failMsg = nextLockSec > 0
+          ? `🔒 5 galat prayas ke baad login ${nextLockSec} seconds ke liye lock ho gaya hai.`
+          : '❌ Galat Management Password! Kripya sahi password darj karein.';
+        if (errBox) {
+          errBox.innerText = failMsg;
+          errBox.style.display = 'block';
+        }
+        showToast(failMsg, 'error');
         if (inp) inp.focus();
         return;
       }
+      resetLoginFailures('mgmt');
       saveMgmtSession(getActiveMgmtPassHash());
       setActivePortalSession('management');
+      if (typeof window.__svisSetSyncScope === 'function') {
+        window.__svisSetSyncScope({ role: 'management' });
+      }
       if (inp) inp.value = '';
       showToast('🏛️ Management Portal Unlocked! Session saved until you log out.', 'success');
       syncManagementAuthGate();
@@ -5970,6 +6069,12 @@
     function handleMgmtAdminSignOut() {
       clearMgmtSession();
       clearActivePortalSession('management');
+      if (typeof window.__svisSetSyncScope === 'function') {
+        window.__svisSetSyncScope({ role: 'none' });
+      }
+      if (window.__SVIS_BRIDGE && typeof window.__SVIS_BRIDGE.clearSensitiveSnapshots === 'function') {
+        window.__SVIS_BRIDGE.clearSensitiveSnapshots();
+      }
       syncManagementAuthGate();
       showToast('🔒 Logged out of Management Portal.', 'info');
       navTo('main');
@@ -6082,20 +6187,55 @@
       } catch (e) { return null; }
     }
 
-    function handleStudentLogin(e) {
+    async function handleStudentLogin(e) {
       e.preventDefault();
+      const lockedSec = checkLoginRateLimit('student');
+      if (lockedSec > 0) {
+        showToast(`Too many login attempts. Please wait ${lockedSec} seconds and try again.`, 'error');
+        return;
+      }
+
       const selClass = document.getElementById('studClassSelect').value;
       const selSection = normalizeSection(document.getElementById('studSectionSelect') ? document.getElementById('studSectionSelect').value : 'Section A');
       const dob = document.getElementById('studDobInput').value.trim();
 
-      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
-      const match = students.find(s => s.studentClass === selClass && normalizeSection(s.section) === selSection && s.dob === dob);
+      const submitBtn = e.target ? e.target.querySelector('button[type="submit"]') : null;
+      const origBtnText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ Verifying...';
+      }
+
+      let match = null;
+      try {
+        if (typeof window.__svisVerifyStudentLogin === 'function') {
+          match = await window.__svisVerifyStudentLogin(selClass, selSection, dob);
+        } else if (Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.STUDENTS)) {
+          const students = CLOUD_MEMORY_STORE[DB_KEYS.STUDENTS] || [];
+          match = students.find(s => s.studentClass === selClass && normalizeSection(s.section) === selSection && s.dob === dob) || null;
+        }
+      } catch (err) {
+        console.error('Student verification error:', err);
+        showToast('Unable to verify login right now. Please check your internet connection.', 'error');
+        return;
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origBtnText;
+        }
+      }
 
       if (!match) {
-        showToast(`No student found in ${selClass} - ${selSection} with DOB ${dob}`, 'error');
+        const nextLockSec = recordLoginFailure('student', 8, 30000);
+        if (nextLockSec > 0) {
+          showToast(`Too many failed attempts. Please wait ${nextLockSec} seconds before retrying.`, 'error');
+        } else {
+          showToast(`No student found in ${selClass} - ${selSection} with DOB ${dob}`, 'error');
+        }
         return;
       }
 
+      resetLoginFailures('student');
       const session = {
         id: match.id,
         roll: match.roll || '101',
@@ -6110,6 +6250,14 @@
       };
       localStorage.setItem(DB_KEYS.STUDENT_SESSION, JSON.stringify(session));
       setActivePortalSession('student');
+      if (typeof window.__svisSetSyncScope === 'function') {
+        window.__svisSetSyncScope({
+          role: 'student',
+          studentId: session.id,
+          studentClass: session.studentClass,
+          section: session.section
+        });
+      }
 
       showToast(`Welcome, ${match.name}! (${session.studentClass} - ${session.section})`, 'success');
       renderStudentDashboard();
@@ -6925,13 +7073,19 @@
     function handleLogout() {
       localStorage.removeItem(DB_KEYS.STUDENT_SESSION);
       clearActivePortalSession('student');
+      if (typeof window.__svisSetSyncScope === 'function') {
+        window.__svisSetSyncScope({ role: 'none' });
+      }
+      if (window.__SVIS_BRIDGE && typeof window.__SVIS_BRIDGE.clearSensitiveSnapshots === 'function') {
+        window.__SVIS_BRIDGE.clearSensitiveSnapshots();
+      }
       showToast('Logged out of student session.', 'info');
       renderStudentDashboard();
       navTo('main');
     }
 
     // ==========================================================================
-    // TEACHER AUTH & PORTAL (#2025) - STRICT CLASS + SECTION ISOLATION
+    // TEACHER AUTH & PORTAL - STRICT CLASS + SECTION ISOLATION
     // ==========================================================================
     function isTeacherDeleted(t) {
       return Boolean(t && t.status === 'deleted');
@@ -6943,26 +7097,28 @@
       try {
         const s = JSON.parse(t);
         const cloudLoaded = Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.TEACHERS);
-        const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
-        const match = teachers.find(tch => tch.id === s.id);
-        if (match) {
-          if (isTeacherDeleted(match)) {
-            // Teacher was deactivated/deleted by Management — block access immediately
+        if (cloudLoaded) {
+          const teachers = Array.isArray(CLOUD_MEMORY_STORE[DB_KEYS.TEACHERS]) ? CLOUD_MEMORY_STORE[DB_KEYS.TEACHERS] : [];
+          const match = teachers.find(tch => tch.id === s.id);
+          if (match) {
+            if (isTeacherDeleted(match)) {
+              // Teacher was deactivated/deleted by Management — block access immediately
+              localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
+              clearActivePortalSession('teacher');
+              return null;
+            }
+            s.assignedClassSections = expandTeacherClassSections(match);
+            s.assignedClasses = ALL_CLASSES.filter(cls =>
+              s.assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
+            );
+            s.name = match.name;
+            s.subject = match.subject;
+          } else {
+            // Teacher was removed by Management in Cloud
             localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
             clearActivePortalSession('teacher');
             return null;
           }
-          s.assignedClassSections = expandTeacherClassSections(match);
-          s.assignedClasses = ALL_CLASSES.filter(cls =>
-            s.assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
-          );
-          s.name = match.name;
-          s.subject = match.subject;
-        } else if (cloudLoaded) {
-          // Teacher was removed by Management in Cloud
-          localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
-          clearActivePortalSession('teacher');
-          return null;
         } else {
           s.assignedClassSections = expandTeacherClassSections(s);
           s.assignedClasses = ALL_CLASSES.filter(cls =>
@@ -7025,16 +7181,57 @@
       }
     }
 
-    function handleTeacherLogin(e) {
+    async function handleTeacherLogin(e) {
       e.preventDefault();
+      const lockedSec = checkLoginRateLimit('teacher');
+      if (lockedSec > 0) {
+        showToast(`Too many failed attempts. Please wait ${lockedSec} seconds before retrying.`, 'error');
+        return;
+      }
+
       const id = document.getElementById('tLoginId').value.trim().toUpperCase();
       const pwd = document.getElementById('tLoginPwd').value.trim();
 
-      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS);
-      const match = teachers.find(t => t.id.toUpperCase() === id && t.password === pwd);
+      const submitBtn = e.target ? e.target.querySelector('button[type="submit"]') : null;
+      const origBtnText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ Signing In...';
+      }
+
+      let match = null;
+      try {
+        if (typeof window.__svisVerifyTeacherLogin === 'function') {
+          const res = await window.__svisVerifyTeacherLogin(id, pwd);
+          if (res && res.ok && res.teacher) {
+            match = res.teacher;
+          } else if (res && res.deleted) {
+            const dateLabel = res.deletedAt ? formatReadableDate(res.deletedAt) : 'today';
+            showToast(`Access Revoked! ${res.name || 'This account'} was deactivated on ${dateLabel}. Contact Management.`, 'error');
+            return;
+          }
+        } else if (Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.TEACHERS)) {
+          const teachers = CLOUD_MEMORY_STORE[DB_KEYS.TEACHERS] || [];
+          match = teachers.find(t => t.id.toUpperCase() === id && t.password === pwd) || null;
+        }
+      } catch (err) {
+        console.error('Teacher verification error:', err);
+        showToast('Unable to verify login right now. Please check your internet connection.', 'error');
+        return;
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origBtnText;
+        }
+      }
 
       if (!match) {
-        showToast('Invalid Teacher ID or Password! Contact Management.', 'error');
+        const nextLockSec = recordLoginFailure('teacher', 5, 30000);
+        if (nextLockSec > 0) {
+          showToast(`Too many failed attempts. Login locked for ${nextLockSec} seconds.`, 'error');
+        } else {
+          showToast('Invalid Teacher ID or Password! Contact Management.', 'error');
+        }
         return;
       }
 
@@ -7044,6 +7241,7 @@
         return;
       }
 
+      resetLoginFailures('teacher');
       const assignedClassSections = expandTeacherClassSections(match);
       const assignedClasses = ALL_CLASSES.filter(cls =>
         assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
@@ -7057,6 +7255,13 @@
       };
       localStorage.setItem(DB_KEYS.TEACHER_SESSION, JSON.stringify(teacherSession));
       setActivePortalSession('teacher');
+      if (typeof window.__svisSetSyncScope === 'function') {
+        window.__svisSetSyncScope({
+          role: 'teacher',
+          teacherId: teacherSession.id,
+          assignedClasses
+        });
+      }
 
       showToast(`Welcome, ${match.name}! Authorized for ${assignedClassSections.length} class-section(s).`, 'success');
       renderTeacherSection();
@@ -7065,6 +7270,12 @@
     function handleTeacherLogout() {
       localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
       clearActivePortalSession('teacher');
+      if (typeof window.__svisSetSyncScope === 'function') {
+        window.__svisSetSyncScope({ role: 'none' });
+      }
+      if (window.__SVIS_BRIDGE && typeof window.__SVIS_BRIDGE.clearSensitiveSnapshots === 'function') {
+        window.__SVIS_BRIDGE.clearSensitiveSnapshots();
+      }
       showToast('Teacher logged out.', 'info');
       renderTeacherSection();
       navTo('main');
@@ -11402,6 +11613,10 @@
     }
 
     function openImgModal(url) {
+      if (!isSafeMediaUrl(url, false)) {
+        showToast('Blocked unsafe image URL.', 'error');
+        return;
+      }
       document.getElementById('imgModalTarget').src = url;
       document.getElementById('imgModal').classList.add('active');
     }
@@ -12560,6 +12775,22 @@
         // Store live Firestore cloud data strictly in RAM (never in mobile localStorage)
         CLOUD_MEMORY_STORE[storageKey] = value;
       },
+      clearSensitiveSnapshots() {
+        const sensitiveKeys = [
+          DB_KEYS.STUDENTS,
+          DB_KEYS.TEACHERS,
+          DB_KEYS.HOMEWORK,
+          DB_KEYS.LESSON_PLANS,
+          DB_KEYS.SYLLABUS,
+          DB_KEYS.BOOK_INDEX,
+          DB_KEYS.CALL_LOGS,
+          DB_KEYS.PT_NOTES,
+          DB_KEYS.ATTENDANCE
+        ];
+        sensitiveKeys.forEach((k) => {
+          if (k) delete CLOUD_MEMORY_STORE[k];
+        });
+      },
       onSyncStatusChange(status) {
         if (status === 'error') {
           showToast('Cloud sync error — please check your internet connection.', 'error');
@@ -12583,6 +12814,7 @@
             if (activePortal === 'main') {
               renderStudentDashboard(true);
             } else if (activePortal === 'teacher') {
+              applyPortalSyncScope('teacher');
               renderTeacherSection();
             } else if (activePortal === 'management') {
               if (isMgmtAdminVerified()) {
@@ -12609,12 +12841,14 @@
         return;
       }
       if (preferred === 'student' && getStudentSession()) {
+        applyPortalSyncScope('main');
         renderStudentDashboard();
         return;
       }
       // Fallback if user has a single saved session from before ACTIVE_PORTAL was introduced
       if (getStudentSession()) {
         setActivePortalSession('student');
+        applyPortalSyncScope('main');
         renderStudentDashboard();
         return;
       }
@@ -12628,7 +12862,8 @@
         navTo('management');
         return;
       }
-      // First-time / logged-out visitor: always show Student Portal Login only
+      // First-time / logged-out visitor: always show Student Portal Login only (zero PII synced)
+      applyPortalSyncScope('main');
       renderStudentDashboard();
     }
 
