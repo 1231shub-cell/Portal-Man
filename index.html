@@ -2476,6 +2476,17 @@
               </div>
               <div class="stack-nav-indicator">Open →</div>
             </button>
+
+            <button type="button" class="stack-nav-btn" id="tabBtnStudDoubtSolver" onclick="switchStudentTab('doubt-solver')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">💡</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">7. Doubt Solver (डाउट सॉल्वर)</span>
+                  <span class="stack-nav-desc">Ask any question — learn visually on whiteboard</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
           </div>
         </div>
 
@@ -2494,7 +2505,7 @@
                 <input type="date" id="studHwDateFilter" class="form-input" style="width: auto; padding: 5px 10px; font-size: 0.85rem;" onchange="renderStudentHomework()">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="setStudentDateToday()">Today</button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="setStudentDateYesterday()">Yesterday</button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="clearStudentDateFilter()">All Dates</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="clearStudentDateFilter()">Last 30 Days</button>
               </div>
             </div>
             <div id="studHwDateActiveBadge" style="font-size: 0.82rem; color: #0284c7; font-weight: 700; margin-top: 4px;"></div>
@@ -2711,6 +2722,11 @@
           <div id="studPtNotesFeed"></div>
         </div>
 
+        <!-- 7. DOUBT SOLVER (WHITEBOARD VISUAL CLASSROOM) PANE -->
+        <div id="paneStudDoubtSolver" style="display:none;">
+          <div id="svis-doubt-solver-root"></div>
+        </div>
+
       </div>
 
       <!-- Footer for Student Portal -->
@@ -2918,10 +2934,13 @@
           <div class="glass-card" style="margin-bottom: 24px;">
             <h3 style="margin-bottom: 12px; font-family: var(--font-heading);">📤 Post Systematic Daily Homework</h3>
             <p style="color: #64748b; font-size: 0.86rem; margin-bottom: 18px;">
-              Select class, section & subject, write structured instructions, attach photo and/or upload PDF worksheet.
+              Select class, section & subject, write structured instructions, attach photo and/or upload PDF worksheet — or scan chapter photos below to auto-create Hindi/English homework.
             </p>
 
-            <form onsubmit="handleTeacherSubmitHomework(event)" style="background: #f8fafc; padding: 20px; border-radius: var(--radius-md); border: 1.5px solid #e2e8f0;">
+            <!-- AI CHAPTER PHOTO SCANNER (Teacher Auto-Homework Generator) -->
+            <div id="svis-chapter-hw-scanner-root" style="margin-bottom: 20px;"></div>
+
+            <form id="teacherHomeworkForm" onsubmit="handleTeacherSubmitHomework(event)" style="background: #f8fafc; padding: 20px; border-radius: var(--radius-md); border: 1.5px solid #e2e8f0;">
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 14px;">
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Target Class *</label>
@@ -2961,7 +2980,7 @@
 
               <!-- PHOTO ATTACHMENT -->
               <div style="background: white; padding: 14px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 14px;">
-                <label class="form-label">📸 Attach Homework Photo (Optional — Saved Directly to Cloud, up to 5 MB)</label>
+                <label class="form-label">📸 Attach Homework Photo (Optional — Auto-Compressed for Fast Cloud Storage)</label>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                   <input type="file" id="hwPhotoFile" accept="image/*" class="form-input" style="width: auto; padding: 6px 12px;" onchange="handlePhotoUploadPreview(event)">
                   <span style="font-size: 0.8rem; color: #64748b;">OR Photo URL:</span>
@@ -2969,6 +2988,7 @@
                 </div>
                 <div id="photoPreviewArea" style="margin-top: 10px; display: none;">
                   <img id="photoPreviewImg" src="" style="max-height: 110px; border-radius: 6px; border: 1px solid #cbd5e1;" alt="Preview">
+                  <div id="photoCompressedInfo" style="margin-top: 4px; font-size: 0.78rem; color: #059669; font-weight: 700;"></div>
                 </div>
               </div>
 
@@ -6412,7 +6432,8 @@
         { key: 'syllabus', btn: 'tabBtnStudSyllabus', pane: 'paneStudSyllabus' },
         { key: 'book-index', btn: 'tabBtnStudBookIndex', pane: 'paneStudBookIndex' },
         { key: 'attendance', btn: 'tabBtnStudAttendance', pane: 'paneStudAttendance' },
-        { key: 'pt-connect', btn: 'tabBtnStudPtConnect', pane: 'paneStudPtConnect' }
+        { key: 'pt-connect', btn: 'tabBtnStudPtConnect', pane: 'paneStudPtConnect' },
+        { key: 'doubt-solver', btn: 'tabBtnStudDoubtSolver', pane: 'paneStudDoubtSolver' }
       ];
       tabs.forEach(t => {
         const b = document.getElementById(t.btn);
@@ -6432,6 +6453,9 @@
       if (tab === 'book-index') renderStudentBookIndex();
       if (tab === 'attendance') renderStudentAttendance();
       if (tab === 'pt-connect') renderStudentPtNotes();
+      if (typeof window.__svisOnStudentTabChange === 'function') {
+        window.__svisOnStudentTabChange(tab);
+      }
       notifyAndroidAdEvent(`student_tab_${tab}`);
     }
 
@@ -6510,11 +6534,29 @@
       renderStudentHomework();
     }
 
-    // SYSTEMATIC DAILY HOMEWORK RENDERING (WITH PREVIOUS DATES SUPPORT)
+    // SYSTEMATIC DAILY HOMEWORK RENDERING (LAST 30 DAYS WINDOW)
+    function syncStudentHwDateBounds() {
+      const dateInput = document.getElementById('studHwDateFilter');
+      const minDate = getFormattedDate(-30);
+      const maxDate = getFormattedDate(0);
+      if (dateInput) {
+        dateInput.min = minDate;
+        dateInput.max = maxDate;
+        if (dateInput.value && dateInput.value < minDate) {
+          dateInput.value = minDate;
+          showToast('Sirf pichle 30 dino ka homework select kar sakte hain.', 'info');
+        } else if (dateInput.value && dateInput.value > maxDate) {
+          dateInput.value = maxDate;
+        }
+      }
+      return { minDate, maxDate };
+    }
+
     function renderStudentHomework() {
       const session = getStudentSession();
       if (!session) return;
 
+      const { minDate } = syncStudentHwDateBounds();
       const container = document.getElementById('studHomeworkFeed');
       const allHw = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
       const completedMap = getStoredData(DB_KEYS.HW_COMPLETED, {});
@@ -6524,14 +6566,19 @@
       const dateActiveBadge = document.getElementById('studHwDateActiveBadge');
 
       const studentSection = normalizeSection(session.section);
-      let classHw = allHw.filter(h => h.hwClass === session.studentClass && normalizeSection(h.section) === studentSection);
+      let classHw = allHw.filter(h => {
+        if (h.hwClass !== session.studentClass || normalizeSection(h.section) !== studentSection) return false;
+        if (h.assignedDate && h.assignedDate < minDate) return false;
+        return true;
+      });
+      const totalRecentForClass = classHw.length;
 
       // 1. Filter by Selected Subject
       if (filterSub !== 'all') {
         classHw = classHw.filter(h => h.subject === filterSub);
       }
 
-      // 2. Filter by Selected Date (Today, Yesterday, 2-3 Days ago, 1 Month ago, or Picked Date)
+      // 2. Filter by Selected Date (within last 30 days)
       if (selectedDate) {
         const readableSelected = formatReadableDate(selectedDate);
         classHw = classHw.filter(h => {
@@ -6546,8 +6593,7 @@
         }
       } else {
         if (dateActiveBadge) {
-          const totalForClass = allHw.filter(h => h.hwClass === session.studentClass && normalizeSection(h.section) === studentSection).length;
-          dateActiveBadge.innerHTML = `<span style="color:#64748b; font-weight:600;">Showing Complete Archive (${totalForClass} Total Homework Records)</span>`;
+          dateActiveBadge.innerHTML = `<span style="color:#64748b; font-weight:600;">Showing Last 30 Days (${totalRecentForClass} Homework Records)</span>`;
         }
       }
 
@@ -6575,7 +6621,7 @@
               <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="setStudentDateToday()">View Today's Tasks</button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="setStudentDateYesterday()">View Yesterday</button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="clearStudentDateFilter()">View All Archive</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="clearStudentDateFilter()">View Last 30 Days</button>
               </div>
             </div>
           `;
@@ -7395,8 +7441,8 @@
     function handlePhotoUploadPreview(e) {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('Photo size should be under 5 MB for cloud upload.', 'error');
+      if (file.size > 15 * 1024 * 1024) {
+        showToast('Photo size should be under 15 MB.', 'error');
         e.target.value = '';
         return;
       }
@@ -7408,7 +7454,7 @@
         const img = new Image();
         img.onload = () => {
           try {
-            const maxDim = 1280;
+            const maxDim = 1100;
             let w = img.width;
             let h = img.height;
             if (w > maxDim || h > maxDim) {
@@ -7424,10 +7470,18 @@
             canvas.width = w || 800;
             canvas.height = h || 800;
             const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            tempUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.82);
+            tempUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
           } catch (err) {
             tempUploadedPhotoBase64 = rawDataUrl;
+          }
+          const approxKb = Math.max(1, Math.round((tempUploadedPhotoBase64.length * 0.75) / 1024));
+          const origKb = Math.max(1, Math.round(file.size / 1024));
+          const infoEl = document.getElementById('photoCompressedInfo');
+          if (infoEl) {
+            infoEl.innerText = `✅ Auto-compressed: ${origKb} KB → ${approxKb} KB (Storage Saved)`;
           }
           document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
           document.getElementById('photoPreviewArea').style.display = 'block';
@@ -7575,6 +7629,55 @@
         }
       }
     }
+
+    window.__svisGetTeacherHwContext = function() {
+      const clsEl = document.getElementById('hwClassSelect');
+      const secEl = document.getElementById('hwSectionSelect');
+      const subEl = document.getElementById('hwSubjectSelect');
+      const assignedEl = document.getElementById('hwAssignedDate');
+      const dueEl = document.getElementById('hwDueDate');
+      return {
+        hwClass: clsEl ? clsEl.value : '',
+        section: secEl ? secEl.value : 'Section A',
+        subject: subEl ? subEl.value : '',
+        assignedDate: assignedEl ? assignedEl.value : '',
+        dueDate: dueEl ? dueEl.value : ''
+      };
+    };
+
+    window.__svisFillTeacherHomework = function(title, textInstructions, autoSubmit) {
+      const form = document.getElementById('teacherHomeworkForm');
+      const titleEl = document.getElementById('hwTitle');
+      const textEl = document.getElementById('hwTextInstructions');
+      const dueEl = document.getElementById('hwDueDate');
+      const assignedEl = document.getElementById('hwAssignedDate');
+      if (!form || !titleEl || !textEl) return false;
+
+      if (assignedEl && !assignedEl.value) {
+        assignedEl.value = getFormattedDate(0);
+      }
+      if (dueEl && !dueEl.value) {
+        dueEl.value = getFormattedDate(1);
+      }
+
+      titleEl.value = title || '';
+      textEl.value = textInstructions || '';
+      textEl.rows = Math.min(14, Math.max(6, (textInstructions || '').split('\n').length + 1));
+
+      if (autoSubmit) {
+        if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit();
+        } else {
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.click();
+        }
+      } else {
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        textEl.focus();
+        showToast('Scanned questions Homework Form mein load ho gaye hain!', 'success');
+      }
+      return true;
+    };
 
     function renderTeacherHomeworkList() {
       const container = document.getElementById('teacherHwFeed');
@@ -12904,9 +13007,10 @@
       });
     });
   </script>
-  <!-- Mount Firebase Firestore Realtime Sync, Excel Bulk Importer & Recharts Calling Chart -->
+  <!-- Mount Firebase Firestore Realtime Sync, Excel Bulk Importer, Recharts Calling Chart & Student Learning Tabs -->
   <script type="module" src="/src/firebase-sync.ts"></script>
   <script type="module" src="/src/excel-student-import.ts"></script>
   <script type="module" src="/src/calling-chart.tsx"></script>
+  <script type="module" src="/src/learning-hub-mount.tsx"></script>
 </body>
 </html>

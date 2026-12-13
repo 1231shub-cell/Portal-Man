@@ -1,0 +1,1373 @@
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  Subtitles,
+  Lightbulb,
+  Lock,
+  Share2,
+  Gift,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Sparkles,
+  BookOpen,
+} from 'lucide-react';
+import {
+  type VoiceLanguageMode,
+  type VoiceOptionItem,
+  DEFAULT_NATURAL_VOICE,
+  getNaturalVoiceOptions,
+  speakWithIndianVoice,
+  prefetchIndianVoice,
+  setIndianVoiceSpeed,
+  unlockAudioPlayback,
+  stopIndianVoice,
+  getVoiceTestSample,
+  isSpeechSupported,
+} from '../utils/indianVoice';
+
+export interface WhiteboardDiagramNode {
+  label: string;
+  sublabel: string;
+  accent: 'blue' | 'emerald' | 'amber' | 'coral' | 'indigo' | string;
+}
+
+export interface WhiteboardScene {
+  sceneNumber: number;
+  title: string;
+  diagramType: string;
+  diagramCenterLabel: string;
+  diagramNodes: WhiteboardDiagramNode[];
+  keyEquationOrFact: string;
+  bullets: string[];
+  captionText: string;
+  narrationText: string;
+}
+
+export interface WhiteboardStoryboard {
+  topicTitle: string;
+  subjectArea: string;
+  summaryLine: string;
+  scenes: WhiteboardScene[];
+}
+
+export interface WhiteboardVideoExplainerProps {
+  initialTopic?: string;
+  initialLanguage?: VoiceLanguageMode;
+  autoGenerateSignal?: number;
+  isActive?: boolean;
+}
+
+const FREE_VIDEOS_LIMIT = 3;
+const STORAGE_USED_KEY = 'free_explainer_videos_used';
+const STORAGE_BONUS_KEY = 'svis_explainer_bonus_credits';
+const STORAGE_RESET_DATE_KEY = 'svis_explainer_quota_date';
+
+const QUICK_TOPICS: Array<{ emoji: string; label: string; topic: string; bg: string; border: string; text: string }> = [
+  {
+    emoji: '🌱',
+    label: 'Photosynthesis',
+    topic: 'How Photosynthesis works in plants step by step',
+    bg: 'bg-emerald-50 hover:bg-emerald-100',
+    border: 'border-emerald-200',
+    text: 'text-emerald-900',
+  },
+  {
+    emoji: '🌧️',
+    label: 'Water Cycle',
+    topic: 'The Water Cycle: Evaporation, Condensation, and Precipitation',
+    bg: 'bg-sky-50 hover:bg-sky-100',
+    border: 'border-sky-200',
+    text: 'text-sky-900',
+  },
+  {
+    emoji: '🪐',
+    label: 'Solar System',
+    topic: 'Our Solar System and the 8 Planets orbiting the Sun',
+    bg: 'bg-indigo-50 hover:bg-indigo-100',
+    border: 'border-indigo-200',
+    text: 'text-indigo-900',
+  },
+  {
+    emoji: '➗',
+    label: 'Fractions Easy',
+    topic: 'Understanding Fractions, Numerator, Denominator and Equivalent Fractions',
+    bg: 'bg-amber-50 hover:bg-amber-100',
+    border: 'border-amber-200',
+    text: 'text-amber-950',
+  },
+  {
+    emoji: '🫀',
+    label: 'Digestive System',
+    topic: 'How the Human Digestive System breaks down food',
+    bg: 'bg-rose-50 hover:bg-rose-100',
+    border: 'border-rose-200',
+    text: 'text-rose-900',
+  },
+  {
+    emoji: '🇮🇳',
+    label: 'Indian Constitution',
+    topic: 'Key Features and Fundamental Rights of the Indian Constitution',
+    bg: 'bg-orange-50 hover:bg-orange-100',
+    border: 'border-orange-200',
+    text: 'text-orange-950',
+  },
+];
+
+const ACCENT_PALETTE: Record<string, { fill: string; stroke: string; text: string; sub: string }> = {
+  blue: { fill: '#E0F2FE', stroke: '#0284C7', text: '#0C4A6E', sub: '#0369A1' },
+  emerald: { fill: '#D1FAE5', stroke: '#059669', text: '#064E3B', sub: '#047857' },
+  amber: { fill: '#FEF3C7', stroke: '#D97706', text: '#78350F', sub: '#B45309' },
+  coral: { fill: '#FFE4E6', stroke: '#E11D48', text: '#881337', sub: '#BE123C' },
+  indigo: { fill: '#E0E7FF', stroke: '#4F46E5', text: '#312E81', sub: '#4338CA' },
+};
+
+function getTodayDateString(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function readQuotaState(): { used: number; bonus: number } {
+  try {
+    const today = getTodayDateString();
+    const savedDate = localStorage.getItem(STORAGE_RESET_DATE_KEY);
+    if (savedDate && savedDate !== today) {
+      localStorage.setItem(STORAGE_USED_KEY, '0');
+      localStorage.setItem(STORAGE_RESET_DATE_KEY, today);
+    } else if (!savedDate) {
+      localStorage.setItem(STORAGE_RESET_DATE_KEY, today);
+    }
+    const used = Math.max(0, parseInt(localStorage.getItem(STORAGE_USED_KEY) || '0', 10) || 0);
+    const bonus = Math.max(0, parseInt(localStorage.getItem(STORAGE_BONUS_KEY) || '0', 10) || 0);
+    return { used, bonus };
+  } catch {
+    return { used: 0, bonus: 0 };
+  }
+}
+
+function clampLabel(text: string, maxLen: number): string {
+  const s = String(text || '').trim();
+  if (s.length <= maxLen) return s;
+  return `${s.slice(0, maxLen - 1)}…`;
+}
+
+function WhiteboardDiagramCanvas({
+  scene,
+  progress,
+}: {
+  scene: WhiteboardScene;
+  progress: number;
+}) {
+  const nodes = (scene.diagramNodes || []).slice(0, 4);
+  const type = String(scene.diagramType || 'process').toLowerCase();
+  const showCenter = progress >= 0.08;
+  const visibleNodeCount =
+    progress >= 0.52
+      ? nodes.length
+      : progress >= 0.36
+        ? Math.min(3, nodes.length)
+        : progress >= 0.22
+          ? Math.min(2, nodes.length)
+          : progress >= 0.12
+            ? Math.min(1, nodes.length)
+            : 0;
+
+  const getPalette = (accent: string, idx: number) => {
+    const fallbackOrder = ['blue', 'emerald', 'amber', 'indigo'];
+    return ACCENT_PALETTE[accent] || ACCENT_PALETTE[fallbackOrder[idx % fallbackOrder.length]];
+  };
+
+  return (
+    <svg
+      key={`scene-${scene.sceneNumber}-${type}`}
+      viewBox="0 0 640 280"
+      className="w-full h-auto block select-none"
+      role="img"
+      aria-label={`Whiteboard illustration for ${scene.title}`}
+    >
+      <defs>
+        <pattern id="svisWbGridWarm" width="26" height="26" patternUnits="userSpaceOnUse">
+          <path d="M 26 0 L 0 0 0 26" fill="none" stroke="#E0F2FE" strokeWidth="0.9" opacity="0.8" />
+        </pattern>
+        <marker id="svisWbArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569" />
+        </marker>
+        <marker id="svisWbArrowSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284C7" />
+        </marker>
+      </defs>
+
+      <rect x="0" y="0" width="640" height="280" rx="12" fill="#FFFEFA" />
+      <rect x="0" y="0" width="640" height="280" rx="12" fill="url(#svisWbGridWarm)" />
+
+      {/* Marker underline under heading */}
+      <path
+        d="M 24 38 Q 190 32, 360 38 T 616 35"
+        fill="none"
+        stroke="#0284C7"
+        strokeWidth="3"
+        strokeLinecap="round"
+        className="svis-wb-stroke"
+      />
+      <text x="24" y="26" fill="#0F172A" fontSize="14.5" fontWeight="800">
+        {clampLabel(scene.diagramCenterLabel || scene.title, 60)}
+      </text>
+
+      {/* CYCLE LAYOUT */}
+      {type === 'cycle' && (
+        <g>
+          {showCenter && (
+            <g className="svis-wb-pop">
+              <circle cx="320" cy="156" r="48" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="2.8" strokeDasharray="6 4" />
+              <text x="320" y="152" textAnchor="middle" fill="#78350F" fontSize="12" fontWeight="800">
+                {clampLabel(scene.diagramCenterLabel, 17)}
+              </text>
+              <text x="320" y="169" textAnchor="middle" fill="#B45309" fontSize="10" fontWeight="600">
+                Cycle Flow
+              </text>
+            </g>
+          )}
+          {nodes.map((node, idx) => {
+            if (idx >= visibleNodeCount) return null;
+            const positions = [
+              { x: 320, y: 70 },
+              { x: 515, y: 156 },
+              { x: 320, y: 242 },
+              { x: 125, y: 156 },
+            ];
+            const pos = positions[idx % 4];
+            const nextPos = positions[(idx + 1) % Math.max(1, nodes.length)];
+            const pal = getPalette(node.accent, idx);
+            return (
+              <g key={idx} className="svis-wb-pop">
+                {nodes.length > 1 && idx < visibleNodeCount && (
+                  <path
+                    d={`M ${pos.x} ${pos.y} Q 320 156, ${nextPos.x} ${nextPos.y}`}
+                    fill="none"
+                    stroke="#38BDF8"
+                    strokeWidth="2.4"
+                    className="svis-wb-flow"
+                  />
+                )}
+                <rect x={pos.x - 84} y={pos.y - 25} width="168" height="50" rx="12" fill={pal.fill} stroke={pal.stroke} strokeWidth="2.2" />
+                <text x={pos.x} y={pos.y - 4} textAnchor="middle" fill={pal.text} fontSize="12" fontWeight="800">
+                  {idx + 1}. {clampLabel(node.label, 20)}
+                </text>
+                <text x={pos.x} y={pos.y + 14} textAnchor="middle" fill={pal.sub} fontSize="10" fontWeight="600">
+                  {clampLabel(node.sublabel, 26)}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      )}
+
+      {/* HUB / ECOSYSTEM LAYOUT */}
+      {(type === 'hub' || type === 'ecosystem') && (
+        <g>
+          {showCenter && (
+            <g className="svis-wb-pop">
+              <rect x="238" y="124" width="164" height="64" rx="16" fill="#1E3A8A" stroke="#38BDF8" strokeWidth="2.8" />
+              <text x="320" y="152" textAnchor="middle" fill="#FFFFFF" fontSize="12.5" fontWeight="800">
+                {clampLabel(scene.diagramCenterLabel, 20)}
+              </text>
+              <text x="320" y="170" textAnchor="middle" fill="#BAE6FD" fontSize="10" fontWeight="600">
+                Main Idea
+              </text>
+            </g>
+          )}
+          {nodes.map((node, idx) => {
+            if (idx >= visibleNodeCount) return null;
+            const coords = [
+              { x: 112, y: 88, lx: 238, ly: 140 },
+              { x: 528, y: 88, lx: 402, ly: 140 },
+              { x: 112, y: 222, lx: 238, ly: 170 },
+              { x: 528, y: 222, lx: 402, ly: 170 },
+            ];
+            const c = coords[idx % 4];
+            const pal = getPalette(node.accent, idx);
+            return (
+              <g key={idx} className="svis-wb-pop">
+                <line
+                  x1={c.lx}
+                  y1={c.ly}
+                  x2={c.x}
+                  y2={c.y}
+                  stroke={pal.stroke}
+                  strokeWidth="2.4"
+                  className="svis-wb-flow"
+                  markerEnd="url(#svisWbArrowSky)"
+                />
+                <rect x={c.x - 86} y={c.y - 26} width="172" height="52" rx="12" fill={pal.fill} stroke={pal.stroke} strokeWidth="2.2" />
+                <text x={c.x} y={c.y - 5} textAnchor="middle" fill={pal.text} fontSize="12" fontWeight="800">
+                  {clampLabel(node.label, 22)}
+                </text>
+                <text x={c.x} y={c.y + 13} textAnchor="middle" fill={pal.sub} fontSize="10" fontWeight="600">
+                  {clampLabel(node.sublabel, 26)}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      )}
+
+      {/* COMPARISON / FORMULA LAYOUT */}
+      {(type === 'comparison' || type === 'formula') && (
+        <g>
+          {showCenter && scene.keyEquationOrFact && (
+            <g className="svis-wb-pop">
+              <rect x="60" y="52" width="520" height="44" rx="12" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="2.2" strokeDasharray="6 3" />
+              <text x="320" y="79" textAnchor="middle" fill="#78350F" fontSize="13.5" fontWeight="800">
+                {clampLabel(scene.keyEquationOrFact, 64)}
+              </text>
+            </g>
+          )}
+          {nodes.map((node, idx) => {
+            if (idx >= visibleNodeCount) return null;
+            const cols = Math.min(2, Math.max(1, nodes.length));
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const x = col === 0 ? 40 : 334;
+            const y = 114 + row * 74;
+            const pal = getPalette(node.accent, idx);
+            return (
+              <g key={idx} className="svis-wb-pop">
+                <rect x={x} y={y} width="266" height="60" rx="12" fill={pal.fill} stroke={pal.stroke} strokeWidth="2.2" />
+                <circle cx={x + 22} cy={y + 30} r="13" fill={pal.stroke} />
+                <text x={x + 22} y={y + 34} textAnchor="middle" fill="#FFFFFF" fontSize="11.5" fontWeight="800">
+                  {idx + 1}
+                </text>
+                <text x={x + 44} y={y + 25} fill={pal.text} fontSize="12.5" fontWeight="800">
+                  {clampLabel(node.label, 24)}
+                </text>
+                <text x={x + 44} y={y + 44} fill={pal.sub} fontSize="10.5" fontWeight="600">
+                  {clampLabel(node.sublabel, 34)}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      )}
+
+      {/* HIERARCHY LAYOUT */}
+      {type === 'hierarchy' && (
+        <g>
+          {showCenter && (
+            <g className="svis-wb-pop">
+              <rect x="195" y="54" width="250" height="48" rx="12" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="2.4" />
+              <text x="320" y="83" textAnchor="middle" fill="#312E81" fontSize="13" fontWeight="800">
+                {clampLabel(scene.diagramCenterLabel, 28)}
+              </text>
+            </g>
+          )}
+          {nodes.map((node, idx) => {
+            if (idx >= visibleNodeCount) return null;
+            const count = Math.max(1, nodes.length);
+            const totalW = 588;
+            const gap = 14;
+            const boxW = Math.min(176, (totalW - gap * (count - 1)) / count);
+            const startX = (640 - (boxW * count + gap * (count - 1))) / 2;
+            const x = startX + idx * (boxW + gap);
+            const cx = x + boxW / 2;
+            const pal = getPalette(node.accent, idx);
+            return (
+              <g key={idx} className="svis-wb-pop">
+                <path
+                  d={`M 320 102 L 320 128 L ${cx} 128 L ${cx} 152`}
+                  fill="none"
+                  stroke={pal.stroke}
+                  strokeWidth="2.2"
+                  className="svis-wb-stroke"
+                  markerEnd="url(#svisWbArrow)"
+                />
+                <rect x={x} y="154" width={boxW} height="88" rx="12" fill={pal.fill} stroke={pal.stroke} strokeWidth="2.2" />
+                <text x={cx} y="185" textAnchor="middle" fill={pal.text} fontSize="11.8" fontWeight="800">
+                  {clampLabel(node.label, 18)}
+                </text>
+                <text x={cx} y="209" textAnchor="middle" fill={pal.sub} fontSize="10" fontWeight="600">
+                  {clampLabel(node.sublabel, 22)}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      )}
+
+      {/* DEFAULT: PROCESS / TIMELINE STEP-BY-STEP FLOW */}
+      {!['cycle', 'hub', 'ecosystem', 'comparison', 'formula', 'hierarchy'].includes(type) && (
+        <g>
+          <line x1="48" y1="152" x2="592" y2="152" stroke="#BAE6FD" strokeWidth="3.5" strokeDasharray="6 6" />
+          {nodes.map((node, idx) => {
+            if (idx >= visibleNodeCount) return null;
+            const count = Math.max(1, nodes.length);
+            const gap = 16;
+            const boxW = Math.min(144, (584 - gap * (count - 1)) / count);
+            const startX = (640 - (boxW * count + gap * (count - 1))) / 2;
+            const x = startX + idx * (boxW + gap);
+            const cx = x + boxW / 2;
+            const pal = getPalette(node.accent, idx);
+            const isLast = idx === count - 1;
+            return (
+              <g key={idx} className="svis-wb-pop">
+                {!isLast && idx + 1 < visibleNodeCount && (
+                  <line
+                    x1={x + boxW}
+                    y1="152"
+                    x2={x + boxW + gap}
+                    y2="152"
+                    stroke="#0284C7"
+                    strokeWidth="2.6"
+                    markerEnd="url(#svisWbArrowSky)"
+                  />
+                )}
+                <circle cx={cx} cy="78" r="16" fill={pal.stroke} />
+                <text x={cx} y="83" textAnchor="middle" fill="#FFFFFF" fontSize="12.5" fontWeight="800">
+                  {idx + 1}
+                </text>
+                <line x1={cx} y1="94" x2={cx} y2="112" stroke={pal.stroke} strokeWidth="2.2" />
+                <rect x={x} y="112" width={boxW} height="88" rx="12" fill={pal.fill} stroke={pal.stroke} strokeWidth="2.2" />
+                <text x={cx} y="145" textAnchor="middle" fill={pal.text} fontSize="11.8" fontWeight="800">
+                  {clampLabel(node.label, 18)}
+                </text>
+                <text x={cx} y="169" textAnchor="middle" fill={pal.sub} fontSize="10" fontWeight="600">
+                  {clampLabel(node.sublabel, 22)}
+                </text>
+              </g>
+            );
+          })}
+          {showCenter && scene.keyEquationOrFact && (
+            <g className="svis-wb-fade">
+              <rect x="64" y="220" width="512" height="38" rx="10" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="1.8" />
+              <text x="320" y="244" textAnchor="middle" fill="#78350F" fontSize="12" fontWeight="700">
+                ★ Remember: {clampLabel(scene.keyEquationOrFact, 60)}
+              </text>
+            </g>
+          )}
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> = ({
+  initialTopic = '',
+  initialLanguage = 'Hinglish',
+  autoGenerateSignal = 0,
+  isActive = true,
+}) => {
+  const [topicInput, setTopicInput] = useState(initialTopic);
+  const [language, setLanguage] = useState<VoiceLanguageMode>(initialLanguage);
+  const [storyboard, setStoryboard] = useState<WhiteboardStoryboard | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Player state
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [sceneProgress, setSceneProgress] = useState(1);
+  const [playbackSpeed, setPlaybackSpeed] = useState<1 | 1.25>(1);
+  const [showCaptions, setShowCaptions] = useState(true);
+  const [muted, setMuted] = useState(false);
+
+  // Natural AI teacher voice selection state
+  const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>(() => {
+    try {
+      return localStorage.getItem('svis_doubt_teacher_voice_v1') || DEFAULT_NATURAL_VOICE;
+    } catch {
+      return DEFAULT_NATURAL_VOICE;
+    }
+  });
+  const [voiceLoading, setVoiceLoading] = useState(false);
+  const [testingVoice, setTestingVoice] = useState(false);
+
+  // Freemium quota state
+  const [quotaState, setQuotaState] = useState<{ used: number; bonus: number }>(() => readQuotaState());
+  const [showUnlockModal, setShowUnlockModal] = useState(false);
+  const [adCountdown, setAdCountdown] = useState<number | null>(null);
+  const [unlockFeedback, setUnlockFeedback] = useState('');
+
+  const isPlayingRef = useRef(false);
+  const fallbackTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastAutoSignalRef = useRef(0);
+
+  const totalAllowance = FREE_VIDEOS_LIMIT + quotaState.bonus;
+  const freeVideosLeft = Math.max(0, totalAllowance - quotaState.used);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  const stopPlayback = useCallback(() => {
+    isPlayingRef.current = false;
+    setIsPlaying(false);
+    setVoiceLoading(false);
+    setTestingVoice(false);
+    stopIndianVoice();
+    if (fallbackTimerRef.current) {
+      clearInterval(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+  }, []);
+
+  // Stop narration immediately if student switches away from Doubt Solver tab
+  useEffect(() => {
+    if (!isActive) {
+      stopPlayback();
+    }
+  }, [isActive, stopPlayback]);
+
+  useEffect(() => {
+    return () => {
+      stopIndianVoice();
+      if (fallbackTimerRef.current) clearInterval(fallbackTimerRef.current);
+    };
+  }, []);
+
+  const voiceOptions: VoiceOptionItem[] = useMemo(() => getNaturalVoiceOptions(), []);
+
+  const playSceneAt = useCallback(
+    (
+      board: WhiteboardStoryboard,
+      idx: number,
+      speed: 1 | 1.25,
+      voiceUri: string,
+      isMuted: boolean,
+      lang: VoiceLanguageMode
+    ) => {
+      if (!board || !board.scenes[idx]) {
+        stopPlayback();
+        return;
+      }
+      if (fallbackTimerRef.current) {
+        clearInterval(fallbackTimerRef.current);
+        fallbackTimerRef.current = null;
+      }
+
+      setSceneIndex(idx);
+      setSceneProgress(0.05);
+      setIsPlaying(true);
+      isPlayingRef.current = true;
+
+      const scene = board.scenes[idx];
+      const advanceNext = () => {
+        if (!isPlayingRef.current) return;
+        if (idx + 1 < board.scenes.length) {
+          setTimeout(() => {
+            if (isPlayingRef.current) {
+              playSceneAt(board, idx + 1, speed, voiceUri, isMuted, lang);
+            }
+          }, 550);
+        } else {
+          setSceneProgress(1);
+          setIsPlaying(false);
+          isPlayingRef.current = false;
+        }
+      };
+
+      if (isMuted || !isSpeechSupported()) {
+        stopIndianVoice();
+        const durationMs = Math.round(7000 / speed);
+        const start = Date.now();
+        fallbackTimerRef.current = setInterval(() => {
+          if (!isPlayingRef.current) {
+            if (fallbackTimerRef.current) clearInterval(fallbackTimerRef.current);
+            return;
+          }
+          const ratio = Math.min(1, (Date.now() - start) / durationMs);
+          setSceneProgress(ratio);
+          if (ratio >= 1) {
+            if (fallbackTimerRef.current) clearInterval(fallbackTimerRef.current);
+            advanceNext();
+          }
+        }, 120);
+        return;
+      }
+
+      // Silently prefetch the next scene's natural AI voice so transitions have zero pause
+      const nextScene = board.scenes[idx + 1];
+      if (nextScene) {
+        prefetchIndianVoice(
+          nextScene.narrationText || nextScene.captionText || nextScene.title,
+          lang,
+          voiceUri || DEFAULT_NATURAL_VOICE
+        );
+      }
+
+      void speakWithIndianVoice({
+        text: scene.narrationText || scene.captionText || scene.title,
+        language: lang,
+        speedMultiplier: speed,
+        preferredVoiceUri: voiceUri || DEFAULT_NATURAL_VOICE,
+        onLoadingChange: (isFetching) => {
+          setVoiceLoading(isFetching);
+        },
+        onProgress: (r) => {
+          setSceneProgress(r);
+        },
+        onEnd: advanceNext,
+        onError: () => {
+          setVoiceLoading(false);
+          const durationMs = Math.round(6500 / speed);
+          const start = Date.now();
+          fallbackTimerRef.current = setInterval(() => {
+            if (!isPlayingRef.current) {
+              if (fallbackTimerRef.current) clearInterval(fallbackTimerRef.current);
+              return;
+            }
+            const ratio = Math.min(1, (Date.now() - start) / durationMs);
+            setSceneProgress(ratio);
+            if (ratio >= 1) {
+              if (fallbackTimerRef.current) clearInterval(fallbackTimerRef.current);
+              advanceNext();
+            }
+          }, 120);
+        },
+      });
+    },
+    [stopPlayback]
+  );
+
+  const handleGenerate = useCallback(
+    async (overrideTopic?: string, overrideLang?: VoiceLanguageMode) => {
+      const targetTopic = (overrideTopic ?? topicInput).trim();
+      const targetLang = overrideLang ?? language;
+      if (!targetTopic) {
+        setErrorMsg('Please type your question, chapter topic, or paste a paragraph to understand.');
+        return;
+      }
+
+      const currentQuota = readQuotaState();
+      setQuotaState(currentQuota);
+      const remaining = FREE_VIDEOS_LIMIT + currentQuota.bonus - currentQuota.used;
+      if (remaining <= 0) {
+        setUnlockFeedback('');
+        setShowUnlockModal(true);
+        return;
+      }
+
+      unlockAudioPlayback();
+      stopPlayback();
+      setErrorMsg('');
+      setLoading(true);
+      try {
+        const res = await fetch('/api/gemini/whiteboard-explainer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic: targetTopic, language: targetLang }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.storyboard?.scenes?.length) {
+          throw new Error(data?.error || 'Could not create whiteboard explanation right now. Please retry.');
+        }
+
+        const nextUsed = currentQuota.used + 1;
+        try {
+          localStorage.setItem(STORAGE_USED_KEY, String(nextUsed));
+          localStorage.setItem(STORAGE_RESET_DATE_KEY, getTodayDateString());
+        } catch {
+          // Ignore storage quota errors
+        }
+        setQuotaState({ used: nextUsed, bonus: currentQuota.bonus });
+
+        const board = data.storyboard as WhiteboardStoryboard;
+        setStoryboard(board);
+        setSceneIndex(0);
+        setSceneProgress(0.05);
+
+        playSceneAt(board, 0, playbackSpeed, selectedVoiceUri || DEFAULT_NATURAL_VOICE, muted, targetLang);
+      } catch (err: unknown) {
+        setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while solving your doubt.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [topicInput, language, stopPlayback, selectedVoiceUri, playSceneAt, playbackSpeed, muted]
+  );
+
+  useEffect(() => {
+    if (initialTopic) {
+      setTopicInput(initialTopic);
+    }
+    if (initialLanguage) {
+      setLanguage(initialLanguage);
+    }
+    if (autoGenerateSignal > 0 && autoGenerateSignal !== lastAutoSignalRef.current && initialTopic.trim()) {
+      lastAutoSignalRef.current = autoGenerateSignal;
+      void handleGenerate(initialTopic, initialLanguage);
+    }
+  }, [initialTopic, initialLanguage, autoGenerateSignal, handleGenerate]);
+
+  const handleTogglePlay = () => {
+    if (!storyboard) return;
+    unlockAudioPlayback();
+    if (isPlaying) {
+      stopPlayback();
+    } else {
+      const startIdx = sceneIndex >= storyboard.scenes.length - 1 && sceneProgress >= 0.99 ? 0 : sceneIndex;
+      playSceneAt(storyboard, startIdx, playbackSpeed, selectedVoiceUri, muted, language);
+    }
+  };
+
+  const handleStepScene = (delta: number) => {
+    if (!storyboard) return;
+    unlockAudioPlayback();
+    const nextIdx = Math.max(0, Math.min(storyboard.scenes.length - 1, sceneIndex + delta));
+    if (isPlaying) {
+      playSceneAt(storyboard, nextIdx, playbackSpeed, selectedVoiceUri, muted, language);
+    } else {
+      stopPlayback();
+      setSceneIndex(nextIdx);
+      setSceneProgress(1);
+    }
+  };
+
+  const handleReplay = () => {
+    if (!storyboard) return;
+    unlockAudioPlayback();
+    playSceneAt(storyboard, 0, playbackSpeed, selectedVoiceUri, muted, language);
+  };
+
+  const handleSpeedToggle = (newSpeed: 1 | 1.25) => {
+    setPlaybackSpeed(newSpeed);
+    if (isPlaying && storyboard) {
+      setIndianVoiceSpeed(newSpeed);
+    }
+  };
+
+  const handleScrub = (val: number) => {
+    if (!storyboard || storyboard.scenes.length === 0) return;
+    const total = storyboard.scenes.length;
+    const clamped = Math.max(0, Math.min(total - 0.001, val));
+    const idx = Math.floor(clamped);
+    const localProgress = Math.max(0.15, clamped - idx);
+    if (isPlaying) {
+      playSceneAt(storyboard, idx, playbackSpeed, selectedVoiceUri, muted, language);
+    } else {
+      setSceneIndex(idx);
+      setSceneProgress(localProgress);
+    }
+  };
+
+  const handleTestVoice = () => {
+    unlockAudioPlayback();
+    if (testingVoice) {
+      stopIndianVoice();
+      setTestingVoice(false);
+      setVoiceLoading(false);
+      return;
+    }
+    stopPlayback();
+    setTestingVoice(true);
+    void speakWithIndianVoice({
+      text: getVoiceTestSample(language),
+      language,
+      speedMultiplier: playbackSpeed,
+      preferredVoiceUri: selectedVoiceUri || DEFAULT_NATURAL_VOICE,
+      onLoadingChange: (isFetching) => setVoiceLoading(isFetching),
+      onEnd: () => {
+        setTestingVoice(false);
+        setVoiceLoading(false);
+      },
+      onError: () => {
+        setTestingVoice(false);
+        setVoiceLoading(false);
+      },
+    });
+  };
+
+  const grantBonusVideos = (amount: number, msg: string) => {
+    const nextBonus = quotaState.bonus + amount;
+    try {
+      localStorage.setItem(STORAGE_BONUS_KEY, String(nextBonus));
+    } catch {
+      // Ignore
+    }
+    setQuotaState({ used: quotaState.used, bonus: nextBonus });
+    setUnlockFeedback(msg);
+    setTimeout(() => {
+      setShowUnlockModal(false);
+      setUnlockFeedback('');
+    }, 1100);
+  };
+
+  const handleRewardedAdUnlock = () => {
+    try {
+      const bridge = (window as unknown as { AndroidAdBridge?: { onPortalAction?: (e: string) => void } }).AndroidAdBridge;
+      bridge?.onPortalAction?.('rewarded_unlock_explainer');
+    } catch {
+      // Safe browser fallback
+    }
+    setAdCountdown(5);
+    let left = 5;
+    const t = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(t);
+        setAdCountdown(null);
+        grantBonusVideos(3, '+3 Free Doubt Solver videos unlocked!');
+      } else {
+        setAdCountdown(left);
+      }
+    }, 1000);
+  };
+
+  const handleShareUnlock = async () => {
+    const shareText = 'Solve any school chapter doubt with interactive whiteboard videos in Doubt Solver at Sanskar Valley International School Portal!';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'SVIS Doubt Solver', text: shareText, url: window.location.href });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(`${shareText} ${window.location.href}`);
+      }
+    } catch {
+      // Ignore user cancel
+    }
+    grantBonusVideos(3, 'Thank you for sharing! +3 Free Doubt Solver videos unlocked.');
+  };
+
+  const activeScene = storyboard?.scenes[sceneIndex] || null;
+  const totalScenes = storyboard?.scenes.length || 0;
+  const globalTimelineValue = totalScenes > 0 ? sceneIndex + sceneProgress : 0;
+
+  return (
+    <div className="svis-edu-module w-full text-slate-900">
+      {/* Cheerful Classroom Header Banner */}
+      <div className="rounded-2xl bg-gradient-to-br from-sky-600 via-blue-600 to-indigo-700 text-white p-5 sm:p-6 mb-5 shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 text-2xl">
+              💡
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-sky-100 m-0 mb-0.5">
+                Smart Visual Classroom · Hindi, English &amp; Hinglish
+              </p>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight m-0 leading-tight">
+                Doubt Solver (डाउट सॉल्वर)
+              </h3>
+              <p className="text-xs sm:text-sm text-blue-100 mt-1 m-0">
+                कोई भी कठिन टॉपिक या सवाल लिखें — टीचर बोर्ड पर चित्र बनाकर आसान भाषा में समझाएंगी!
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 self-start sm:self-center bg-white/15 border border-white/25 rounded-xl px-3.5 py-2.5">
+            <span className="text-xs sm:text-sm font-bold text-white tabular-nums whitespace-nowrap">
+              🎬 {Math.min(freeVideosLeft, FREE_VIDEOS_LIMIT)} of {FREE_VIDEOS_LIMIT} Free Left
+              {freeVideosLeft > FREE_VIDEOS_LIMIT ? ` (+${freeVideosLeft - FREE_VIDEOS_LIMIT})` : ''}
+            </span>
+            {freeVideosLeft === 0 && (
+              <button
+                type="button"
+                onClick={() => setShowUnlockModal(true)}
+                className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-colors whitespace-nowrap"
+              >
+                Unlock +3
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Friendly Ask-Your-Doubt Card */}
+      <div className="bg-white rounded-2xl border border-sky-200 shadow-sm p-4 sm:p-5 mb-5">
+        <label htmlFor="wbTopicInput" className="block text-sm font-bold text-slate-800 mb-2">
+          ✍️ Apna Doubt ya Topic Likhein (Type your question or paste a paragraph)
+        </label>
+        <textarea
+          id="wbTopicInput"
+          rows={3}
+          value={topicInput}
+          onChange={(e) => setTopicInput(e.target.value)}
+          placeholder="जैसे: Photosynthesis kaise hota hai? या Fractions samjhaiye... या अपनी किताब का कोई पैराग्राफ पेस्ट करें"
+          className="w-full rounded-xl border-2 border-sky-100 bg-sky-50/40 px-4 py-3 text-sm sm:text-base text-slate-900 focus:outline-none focus:border-sky-500 focus:bg-white transition-colors resize-y"
+          maxLength={1500}
+        />
+
+        {/* Colorful Kid-Friendly Quick Topic Cards */}
+        <div className="mt-3.5 mb-4">
+          <p className="text-xs font-semibold text-slate-500 mb-2 m-0">
+            ✨ Popular Topics — Tap to try instantly:
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {QUICK_TOPICS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => setTopicInput(item.topic)}
+                className={`flex items-center gap-1.5 px-3 py-2.5 min-h-[42px] rounded-xl border text-xs font-bold transition-all text-left ${item.bg} ${item.border} ${item.text}`}
+              >
+                <span className="text-base shrink-0">{item.emoji}</span>
+                <span className="truncate">{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Language Selector + Big Tactile CTA */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <span className="text-xs font-bold text-slate-700 whitespace-nowrap">🗣️ Language:</span>
+            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+              {(['Hindi', 'English', 'Hinglish'] as VoiceLanguageMode[]).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => setLanguage(lang)}
+                  className={`py-2 px-3.5 min-h-[40px] text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
+                    language === lang
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'bg-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void handleGenerate()}
+            className="w-full sm:w-auto flex items-center justify-center gap-2 py-3 px-6 min-h-[48px] rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 disabled:opacity-60 text-white text-sm font-extrabold shadow-sm transition-all whitespace-nowrap"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Board Taiyaar Ho Raha Hai...</span>
+              </>
+            ) : (
+              <>
+                <Lightbulb className="w-4 h-4" />
+                <span>Solve My Doubt on Whiteboard</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {errorMsg && (
+          <div className="mt-3.5 flex items-start gap-2 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Cheerful Loading Card */}
+      {loading && (
+        <div className="bg-white border-2 border-sky-200 rounded-2xl p-8 sm:p-10 text-center shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center mx-auto mb-3">
+            <Loader2 className="w-7 h-7 animate-spin" />
+          </div>
+          <h4 className="text-base sm:text-lg font-extrabold text-slate-900 m-0 mb-1">
+            Teacher aapke liye Whiteboard Lesson bana rahi hain...
+          </h4>
+          <p className="text-xs sm:text-sm text-slate-600 m-0">
+            5–6 visual diagrams, aasan points aur Indian Female teacher voice taiyaar ki ja rahi hai.
+          </p>
+        </div>
+      )}
+
+      {/* Interactive Kid-Friendly Whiteboard Player */}
+      {!loading && storyboard && activeScene && (
+        <div className="space-y-4">
+          {/* Warm Classroom Whiteboard Frame */}
+          <div className="rounded-2xl bg-gradient-to-b from-amber-200 via-amber-100 to-amber-200 p-2.5 sm:p-3.5 shadow-md border-2 border-amber-300">
+            {/* Inner Clean Whiteboard Surface */}
+            <div className="bg-white rounded-xl border border-amber-200/80 overflow-hidden">
+              {/* Top Whiteboard Info Bar */}
+              <div className="px-4 py-3 bg-sky-50/80 border-b border-sky-100 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-sky-700 m-0">
+                    {storyboard.subjectArea} · Step {sceneIndex + 1} of {totalScenes}
+                  </p>
+                  <h4 className="text-sm sm:text-base font-extrabold text-slate-900 truncate m-0">
+                    {storyboard.topicTitle}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCaptions((v) => !v)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                    showCaptions
+                      ? 'bg-sky-600 text-white'
+                      : 'bg-white border border-slate-300 text-slate-700'
+                  }`}
+                  title="Show / Hide Subtitles"
+                >
+                  <Subtitles className="w-3.5 h-3.5" />
+                  <span>Captions</span>
+                </button>
+              </div>
+
+              <div className="p-3 sm:p-4">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <h5 className="text-sm sm:text-base font-extrabold text-indigo-950 m-0">
+                    {sceneIndex + 1}. {activeScene.title}
+                  </h5>
+                  <span className="text-xs font-mono font-bold tabular-nums text-sky-700 whitespace-nowrap">
+                    {Math.round(sceneProgress * 100)}%
+                  </span>
+                </div>
+
+                {/* Animated Diagram */}
+                <div className="rounded-xl overflow-hidden border border-sky-100">
+                  <WhiteboardDiagramCanvas scene={activeScene} progress={sceneProgress} />
+                </div>
+
+                {/* 3 Crisp Progressive Takeaways */}
+                <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-2">
+                  {(activeScene.bullets || []).slice(0, 3).map((bullet, bIdx) => {
+                    const thresholds = [0.28, 0.54, 0.76];
+                    const visible = sceneProgress >= thresholds[bIdx];
+                    return (
+                      <div
+                        key={`${sceneIndex}-b-${bIdx}`}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl transition-all duration-300 ${
+                          visible
+                            ? 'bg-emerald-50/70 border border-emerald-200/70 opacity-100 svis-wb-fade'
+                            : 'bg-slate-50 border border-transparent opacity-25'
+                        }`}
+                      >
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            visible ? 'text-emerald-600' : 'text-slate-300'
+                          }`}
+                        />
+                        <span className="text-xs sm:text-sm font-medium text-slate-800 leading-snug">
+                          {bullet}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Synchronized Subtitle Bar */}
+              {showCaptions && (
+                <div className="bg-slate-900 px-4 py-3 text-center">
+                  <p className="text-xs sm:text-sm font-medium text-white leading-relaxed m-0">
+                    {activeScene.captionText}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Classroom Marker Tray */}
+            <div className="flex items-center justify-between px-3 pt-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-block w-9 h-2 rounded-full bg-sky-600 shadow-xs" />
+                <span className="inline-block w-9 h-2 rounded-full bg-emerald-600 shadow-xs" />
+                <span className="inline-block w-9 h-2 rounded-full bg-rose-500 shadow-xs" />
+                <span className="inline-block w-7 h-2.5 rounded-sm bg-slate-700 ml-2" />
+              </div>
+              <span className="text-[11px] font-bold text-amber-900">
+                Smart Classroom Board
+              </span>
+            </div>
+          </div>
+
+          {/* Mobile-Friendly Playback Control Deck */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="text-xs font-mono font-bold tabular-nums text-slate-600 whitespace-nowrap">
+                Scene {sceneIndex + 1}/{totalScenes}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(0.1, totalScenes - 0.01)}
+                step={0.05}
+                value={globalTimelineValue}
+                onChange={(e) => handleScrub(parseFloat(e.target.value))}
+                aria-label="Lesson timeline scrubber"
+                className="flex-1 accent-sky-600 cursor-pointer h-2.5"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleStepScene(-1)}
+                  disabled={sceneIndex === 0}
+                  className="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 flex items-center justify-center transition-colors"
+                  title="Previous Scene"
+                >
+                  <SkipBack className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  className="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold shadow-xs transition-colors whitespace-nowrap"
+                >
+                  {voiceLoading && isPlaying ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : isPlaying ? (
+                    <Pause className="w-4 h-4" />
+                  ) : (
+                    <Play className="w-4 h-4" />
+                  )}
+                  <span>{voiceLoading && isPlaying ? 'Loading Voice…' : isPlaying ? 'Pause' : 'Play'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStepScene(1)}
+                  disabled={sceneIndex >= totalScenes - 1}
+                  className="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 flex items-center justify-center transition-colors"
+                  title="Next Scene"
+                >
+                  <SkipForward className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReplay}
+                  className="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
+                  title="Replay"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+                  {([1, 1.25] as const).map((spd) => (
+                    <button
+                      key={spd}
+                      type="button"
+                      onClick={() => handleSpeedToggle(spd)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums transition-colors ${
+                        playbackSpeed === spd
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-transparent text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {spd}x
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMuted = !muted;
+                    setMuted(nextMuted);
+                    if (isPlaying && storyboard) {
+                      playSceneAt(storyboard, sceneIndex, playbackSpeed, selectedVoiceUri, nextMuted, language);
+                    }
+                  }}
+                  className={`p-2.5 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition-colors ${
+                    muted
+                      ? 'bg-rose-50 border-rose-200 text-rose-600'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  }`}
+                  title={muted ? 'Unmute Voice' : 'Mute Voice'}
+                >
+                  {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Grid: Scene Steps + Teacher Voice Settings */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Storyboard Scenes */}
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+              <div className="flex items-center gap-2 mb-3">
+                <BookOpen className="w-4 h-4 text-sky-700" />
+                <h5 className="text-sm font-extrabold text-slate-900 m-0">
+                  Lesson Steps ({totalScenes} Scenes)
+                </h5>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {storyboard.scenes.map((sc, idx) => {
+                  const active = idx === sceneIndex;
+                  return (
+                    <button
+                      key={`sc-${sc.sceneNumber ?? idx}-${idx}`}
+                      type="button"
+                      onClick={() => playSceneAt(storyboard, idx, playbackSpeed, selectedVoiceUri, muted, language)}
+                      className={`text-left px-3.5 py-2.5 min-h-[44px] rounded-xl border text-xs transition-all flex items-center justify-between gap-2 ${
+                        active
+                          ? 'bg-sky-50 border-sky-400 text-sky-950 font-extrabold shadow-xs'
+                          : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="truncate">
+                        {idx + 1}. {sc.title}
+                      </span>
+                      <span className="text-[11px] font-bold text-sky-700 shrink-0">
+                        {active && isPlaying ? '▶ Playing' : 'Play'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {storyboard.summaryLine && (
+                <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-700 leading-relaxed">
+                  <strong className="text-indigo-900">⭐ Key Takeaway:</strong> {storyboard.summaryLine}
+                </div>
+              )}
+            </div>
+
+            {/* Natural Human AI Teacher Voice Picker */}
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <h5 className="text-sm font-extrabold text-slate-900 m-0">👩‍🏫 Teacher Voice</h5>
+                  <span className="text-[11px] font-bold text-emerald-700">Natural Human Voice</span>
+                </div>
+                <select
+                  value={selectedVoiceUri}
+                  onChange={(e) => {
+                    unlockAudioPlayback();
+                    const nextUri = e.target.value;
+                    setSelectedVoiceUri(nextUri);
+                    try {
+                      localStorage.setItem('svis_doubt_teacher_voice_v1', nextUri);
+                    } catch {
+                      // Ignore storage error
+                    }
+                    if (isPlaying && storyboard) {
+                      playSceneAt(storyboard, sceneIndex, playbackSpeed, nextUri, muted, language);
+                    }
+                  }}
+                  aria-label="Choose Natural Teacher Voice"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 mb-3"
+                >
+                  {voiceOptions.map((v, vIdx) => (
+                    <option key={`${v.uri}-${vIdx}`} value={v.uri}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={handleTestVoice}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 min-h-[44px] rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-extrabold text-sky-900 transition-colors"
+              >
+                {voiceLoading && testingVoice ? (
+                  <Loader2 className="w-4 h-4 text-sky-700 animate-spin" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-sky-700" />
+                )}
+                <span>
+                  {voiceLoading && testingVoice
+                    ? 'Preparing Natural Voice…'
+                    : testingVoice
+                      ? 'Stop Voice Test'
+                      : '🎧 Test Natural Voice'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Kid-Friendly Welcome Empty State */}
+      {!loading && !storyboard && (
+        <div className="bg-gradient-to-br from-sky-50 via-white to-indigo-50 border-2 border-dashed border-sky-200 rounded-2xl p-7 sm:p-9 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center mx-auto mb-3 text-2xl">
+            <Sparkles className="w-7 h-7" />
+          </div>
+          <h4 className="text-base sm:text-lg font-extrabold text-slate-900 mb-1.5 m-0">
+            Koi bhi mushkil chapter 1 minute mein samjhein!
+          </h4>
+          <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto mb-4 leading-relaxed">
+            Upar koi bhi topic choose karein ya apna homework question likhein. Doubt Solver aapko sundar whiteboard diagrams aur aasan Hindi/English voice mein step-by-step samjhayega.
+          </p>
+          <div className="flex items-center justify-center gap-3 text-xs font-semibold text-sky-800 flex-wrap">
+            <span>🎨 Animated Whiteboard</span>
+            <span aria-hidden="true">·</span>
+            <span>👩‍🏫 Indian Teacher Voice</span>
+            <span aria-hidden="true">·</span>
+            <span>📝 3 Easy Revision Points</span>
+          </div>
+        </div>
+      )}
+
+      {/* Freemium Unlock Modal */}
+      {showUnlockModal && (
+        <div
+          className="fixed inset-0 z-[10050] bg-slate-950/65 flex items-center justify-center p-4"
+          onClick={() => adCountdown === null && setShowUnlockModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-base font-extrabold text-slate-900 m-0">
+                  Aaj ke 3 Free Videos Poore Ho Gaye!
+                </h4>
+                <p className="text-xs text-slate-500 m-0">
+                  Neeche diye gaye free option se +3 aur videos turant unlock karein
+                </p>
+              </div>
+            </div>
+
+            {unlockFeedback ? (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm font-bold text-emerald-800 text-center my-4">
+                🎉 {unlockFeedback}
+              </div>
+            ) : (
+              <div className="space-y-3 my-4">
+                <button
+                  type="button"
+                  disabled={adCountdown !== null}
+                  onClick={handleRewardedAdUnlock}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-75 text-white text-sm font-extrabold transition-colors"
+                >
+                  <Gift className="w-4 h-4" />
+                  <span>
+                    {adCountdown !== null
+                      ? `Unlocking +3 Videos in ${adCountdown}s...`
+                      : 'Watch Short Sponsor Clip (+3 Free Videos)'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={adCountdown !== null}
+                  onClick={() => void handleShareUnlock()}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-sm font-extrabold transition-colors"
+                >
+                  <Share2 className="w-4 h-4 text-emerald-700" />
+                  <span>Share with a Classmate (+3 Free Videos)</span>
+                </button>
+
+                <p className="text-xs text-slate-500 text-center pt-1 m-0">
+                  Har naye din 3 free videos apne aap reset ho jaate hain.
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={adCountdown !== null}
+                onClick={() => setShowUnlockModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default WhiteboardVideoExplainer;

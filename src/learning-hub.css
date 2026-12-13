@@ -1,0 +1,89 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+.svis-edu-module {
+  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, sans-serif;
+  color: #0f172a;
+}
+
+.svis-edu-module *,
+.svis-edu-module *::before,
+.svis-edu-module *::after {
+  box-sizing: border-box;
+}
+
+.svis-edu-module button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+@keyframes svisWbStrokeDraw {
+  from {
+    stroke-dashoffset: 320;
+    opacity: 0.25;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes svisWbFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes svisWbPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes svisWbFlowDash {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.svis-wb-stroke {
+  stroke-dasharray: 320;
+  animation: svisWbStrokeDraw 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.svis-wb-flow {
+  stroke-dasharray: 7 7;
+  animation: svisWbFlowDash 1.1s linear infinite;
+}
+
+.svis-wb-fade {
+  animation: svisWbFadeSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.svis-wb-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: svisWbPop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svis-wb-stroke,
+  .svis-wb-flow,
+  .svis-wb-fade,
+  .svis-wb-pop {
+    animation: none !important;
+  }
+}

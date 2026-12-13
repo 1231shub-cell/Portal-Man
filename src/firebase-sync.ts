@@ -912,6 +912,101 @@ function scopeToSignature(scope: SvisSyncScope): string {
   return `teacher:${scope.teacherId}|${clsSig}`;
 }
 
+const HOMEWORK_RETENTION_DAYS = 30;
+const HW_CLEANUP_BATCH_LIMIT = 25;
+const cleanedHomeworkDocIds = new Set<string>();
+let hwAutoCleanupRunning = false;
+let hwAutoCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+
+function parseHomeworkDateMs(item: Record<string, unknown>): number | null {
+  const assigned = String(item.assignedDate || '').trim();
+  const ymdMatch = assigned.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (ymdMatch) {
+    const year = Number(ymdMatch[1]);
+    const month = Number(ymdMatch[2]);
+    const day = Number(ymdMatch[3]);
+    if (year >= 2020 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return new Date(year, month - 1, day).getTime();
+    }
+  }
+  const idStr = String(item.id || '').trim();
+  const idEpochMatch = idStr.match(/^hw_(\d{13})$/);
+  if (idEpochMatch) {
+    const ms = Number(idEpochMatch[1]);
+    if (Number.isFinite(ms) && ms > 1577836800000) {
+      const d = new Date(ms);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
+  }
+  return null;
+}
+
+function isHomeworkOlderThanRetention(item: Record<string, unknown>): boolean {
+  const hwMs = parseHomeworkDateMs(item);
+  if (hwMs === null) return false;
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - HOMEWORK_RETENTION_DAYS);
+  // Safety: never flag future or today's homework as expired
+  if (hwMs > Date.now()) return false;
+  return hwMs < cutoff.getTime();
+}
+
+function scheduleRollingHomeworkAutoCleanup(
+  expiredEntries: Array<{ docId: string; item: Record<string, unknown> }>,
+  storageKey: string
+): void {
+  if (expiredEntries.length === 0) return;
+  if (currentSyncScope.role !== 'teacher' && currentSyncScope.role !== 'management') return;
+
+  const pending = expiredEntries.filter((e) => !cleanedHomeworkDocIds.has(e.docId));
+  if (pending.length === 0) return;
+  if (hwAutoCleanupRunning || hwAutoCleanupTimer) return;
+
+  const batch = pending.slice(0, HW_CLEANUP_BATCH_LIMIT);
+  // Schedule outside onSnapshot callback to respect Firestore write discipline
+  hwAutoCleanupTimer = setTimeout(() => {
+    hwAutoCleanupTimer = null;
+    if (hwAutoCleanupRunning) return;
+    hwAutoCleanupRunning = true;
+
+    void (async () => {
+      try {
+        for (const entry of batch) {
+          cleanedHomeworkDocIds.add(entry.docId);
+          const photoFileId = String(entry.item.photoFileId || '').trim();
+          const pdfFileId = String(entry.item.pdfFileId || '').trim();
+
+          if (photoFileId) {
+            await deleteCloudFile(photoFileId);
+          }
+          if (pdfFileId) {
+            await deleteCloudFile(pdfFileId);
+          }
+
+          const safeId = toSafeId(entry.docId);
+          try {
+            await deleteDoc(doc(db, 'homework', safeId));
+            if (safeId !== entry.docId) {
+              await deleteDoc(doc(db, 'homework', entry.docId)).catch(() => undefined);
+            }
+            const prevMap = lastSyncedArrayDocs.get(storageKey);
+            if (prevMap) {
+              prevMap.delete(safeId);
+              prevMap.delete(entry.docId);
+            }
+          } catch (err) {
+            console.warn('30-day homework auto-cleanup skipped doc:', entry.docId, err);
+          }
+        }
+      } finally {
+        hwAutoCleanupRunning = false;
+      }
+    })();
+  }, 2000);
+}
+
 function stripTeacherPassword(item: Record<string, unknown>): Record<string, unknown> {
   return { ...item, password: '' };
 }
@@ -926,12 +1021,23 @@ function applyArraySnapshot(
   if (hasPendingWrite(storageKey)) return;
   const items: Record<string, unknown>[] = [];
   const docJsonMap = new Map<string, string>();
+  const expiredHomework: Array<{ docId: string; item: Record<string, unknown> }> = [];
+
   docs.forEach((entry, idx) => {
     const clean = cfg.sanitize(entry.data, idx);
+    if (cfg.bridgeKey === 'HOMEWORK' && isHomeworkOlderThanRetention(clean)) {
+      expiredHomework.push({ docId: entry.id, item: clean });
+      return;
+    }
     const exposed = stripPasswords && cfg.bridgeKey === 'TEACHERS' ? stripTeacherPassword(clean) : clean;
     items.push(exposed);
     docJsonMap.set(entry.id, canonicalJson(exposed));
   });
+
+  if (cfg.bridgeKey === 'HOMEWORK' && expiredHomework.length > 0) {
+    scheduleRollingHomeworkAutoCleanup(expiredHomework, storageKey);
+  }
+
   const prevMap = lastSyncedArrayDocs.get(storageKey);
   if (mapsEqual(prevMap, docJsonMap)) {
     return;
