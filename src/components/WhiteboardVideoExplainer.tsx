@@ -24,7 +24,7 @@ import {
   DEFAULT_NATURAL_VOICE,
   getNaturalVoiceOptions,
   speakWithIndianVoice,
-  prefetchIndianVoice,
+  seekIndianVoiceRatio,
   setIndianVoiceSpeed,
   unlockAudioPlayback,
   stopIndianVoice,
@@ -492,6 +492,7 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
   const [unlockFeedback, setUnlockFeedback] = useState('');
 
   const isPlayingRef = useRef(false);
+  const activeTrackKeyRef = useRef('');
   const fallbackTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastAutoSignalRef = useRef(0);
 
@@ -504,6 +505,7 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
 
   const stopPlayback = useCallback(() => {
     isPlayingRef.current = false;
+    activeTrackKeyRef.current = '';
     setIsPlaying(false);
     setVoiceLoading(false);
     setTestingVoice(false);
@@ -530,6 +532,23 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
 
   const voiceOptions: VoiceOptionItem[] = useMemo(() => getNaturalVoiceOptions(), []);
 
+  const buildStoryboardAudioTrack = (board: WhiteboardStoryboard) => {
+    const scripts = board.scenes.map((s) =>
+      String(s.narrationText || s.captionText || s.title || '').replace(/\s+/g, ' ').trim()
+    );
+    const weights = scripts.map((txt) => Math.max(24, txt.length));
+    const totalWeight = weights.reduce((acc, w) => acc + w, 0) || 1;
+    let cursor = 0;
+    const ranges = weights.map((w) => {
+      const start = cursor / totalWeight;
+      cursor += w;
+      const end = cursor / totalWeight;
+      return { start, end };
+    });
+    const fullScript = scripts.filter(Boolean).join(' ... ');
+    return { fullScript, ranges };
+  };
+
   const playSceneAt = useCallback(
     (
       board: WhiteboardStoryboard,
@@ -553,8 +572,7 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
       setIsPlaying(true);
       isPlayingRef.current = true;
 
-      const scene = board.scenes[idx];
-      const advanceNext = () => {
+      const advanceMutedNext = () => {
         if (!isPlayingRef.current) return;
         if (idx + 1 < board.scenes.length) {
           setTimeout(() => {
@@ -566,10 +584,12 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
           setSceneProgress(1);
           setIsPlaying(false);
           isPlayingRef.current = false;
+          activeTrackKeyRef.current = '';
         }
       };
 
       if (isMuted || !isSpeechSupported()) {
+        activeTrackKeyRef.current = '';
         stopIndianVoice();
         const durationMs = Math.round(7000 / speed);
         const start = Date.now();
@@ -582,35 +602,59 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
           setSceneProgress(ratio);
           if (ratio >= 1) {
             if (fallbackTimerRef.current) clearInterval(fallbackTimerRef.current);
-            advanceNext();
+            advanceMutedNext();
           }
         }, 120);
         return;
       }
 
-      // Silently prefetch the next scene's natural AI voice so transitions have zero pause
-      const nextScene = board.scenes[idx + 1];
-      if (nextScene) {
-        prefetchIndianVoice(
-          nextScene.narrationText || nextScene.captionText || nextScene.title,
-          lang,
-          voiceUri || DEFAULT_NATURAL_VOICE
-        );
+      // Single-track continuous natural audio: 1 TTS request covers ALL 5–6 scenes!
+      const { fullScript, ranges } = buildStoryboardAudioTrack(board);
+      const effectiveVoice = voiceUri || DEFAULT_NATURAL_VOICE;
+      const trackKey = `${board.topicTitle}::${lang}::${effectiveVoice}::${board.scenes.length}`;
+      const startRatio = ranges[idx]?.start ?? 0;
+
+      // Instant seek inside the already-loaded single lesson track (0 extra API calls)
+      if (activeTrackKeyRef.current === trackKey && seekIndianVoiceRatio(startRatio)) {
+        setIndianVoiceSpeed(speed);
+        return;
       }
 
+      activeTrackKeyRef.current = trackKey;
+
       void speakWithIndianVoice({
-        text: scene.narrationText || scene.captionText || scene.title,
+        text: fullScript,
         language: lang,
         speedMultiplier: speed,
-        preferredVoiceUri: voiceUri || DEFAULT_NATURAL_VOICE,
+        preferredVoiceUri: effectiveVoice,
+        startRatio,
         onLoadingChange: (isFetching) => {
           setVoiceLoading(isFetching);
         },
-        onProgress: (r) => {
-          setSceneProgress(r);
+        onProgress: (globalRatio) => {
+          if (!isPlayingRef.current) return;
+          let matchedIdx = ranges.length - 1;
+          for (let i = 0; i < ranges.length; i++) {
+            if (globalRatio <= ranges[i].end || i === ranges.length - 1) {
+              matchedIdx = i;
+              break;
+            }
+          }
+          const seg = ranges[matchedIdx];
+          const span = Math.max(0.001, seg.end - seg.start);
+          const localProgress = Math.min(1, Math.max(0.05, (globalRatio - seg.start) / span));
+          setSceneIndex(matchedIdx);
+          setSceneProgress(localProgress);
         },
-        onEnd: advanceNext,
+        onEnd: () => {
+          activeTrackKeyRef.current = '';
+          setSceneIndex(board.scenes.length - 1);
+          setSceneProgress(1);
+          setIsPlaying(false);
+          isPlayingRef.current = false;
+        },
         onError: () => {
+          activeTrackKeyRef.current = '';
           setVoiceLoading(false);
           const durationMs = Math.round(6500 / speed);
           const start = Date.now();
@@ -623,7 +667,7 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
             setSceneProgress(ratio);
             if (ratio >= 1) {
               if (fallbackTimerRef.current) clearInterval(fallbackTimerRef.current);
-              advanceNext();
+              advanceMutedNext();
             }
           }, 120);
         },
@@ -660,8 +704,19 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ topic: targetTopic, language: targetLang }),
         });
-        const data = await res.json();
+        const rawBody = await res.text();
+        let data: { storyboard?: WhiteboardStoryboard; error?: string } | null = null;
+        try {
+          data = rawBody ? (JSON.parse(rawBody) as { storyboard?: WhiteboardStoryboard; error?: string }) : null;
+        } catch {
+          data = null;
+        }
         if (!res.ok || !data?.storyboard?.scenes?.length) {
+          if (res.status === 404 || !data) {
+            throw new Error(
+              'Doubt Solver AI server se connect nahi ho pa raha. Kripya latest code deploy karein aur GEMINI_API_KEY hosting settings mein check karein.'
+            );
+          }
           throw new Error(data?.error || 'Could not create whiteboard explanation right now. Please retry.');
         }
 

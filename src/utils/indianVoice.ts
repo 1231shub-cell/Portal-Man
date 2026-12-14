@@ -15,6 +15,7 @@ export interface SpeakIndianOptions {
   language: VoiceLanguageMode;
   speedMultiplier?: number;
   preferredVoiceUri?: string;
+  startRatio?: number;
   onLoadingChange?: (loading: boolean) => void;
   onStart?: () => void;
   onProgress?: (ratio: number) => void;
@@ -136,7 +137,7 @@ export function getNaturalVoiceOptions(): VoiceOptionItem[] {
 }
 
 function makeCacheKey(text: string, language: VoiceLanguageMode, voiceId: NaturalVoiceId): string {
-  return `${voiceId}::${language}::${text.slice(0, 1200)}`;
+  return `${voiceId}::${language}::${text.slice(0, 4000)}`;
 }
 
 async function fetchNaturalAudioUrl(
@@ -237,6 +238,20 @@ export function setIndianVoiceSpeed(speedMultiplier: number): void {
   const audio = getSharedAudio();
   if (audio && !audio.paused) {
     audio.playbackRate = Math.min(1.5, Math.max(0.75, speedMultiplier));
+  }
+}
+
+export function seekIndianVoiceRatio(ratio: number): boolean {
+  const audio = getSharedAudio();
+  if (!audio || !audio.duration || !Number.isFinite(audio.duration) || audio.duration <= 0) {
+    return false;
+  }
+  const clamped = Math.max(0, Math.min(0.99, ratio));
+  try {
+    audio.currentTime = clamped * audio.duration;
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -345,6 +360,7 @@ export async function speakWithIndianVoice(options: SpeakIndianOptions): Promise
     language,
     speedMultiplier = 1,
     preferredVoiceUri,
+    startRatio = 0,
     onLoadingChange,
     onStart,
     onProgress,
@@ -379,14 +395,30 @@ export async function speakWithIndianVoice(options: SpeakIndianOptions): Promise
     }
     onLoadingChange?.(false);
 
+    const clampedStart = Math.max(0, Math.min(0.96, startRatio || 0));
     audio.src = blobUrl;
     audio.volume = 1;
     audio.playbackRate = Math.min(1.5, Math.max(0.75, speedMultiplier));
 
+    let appliedStartSeek = clampedStart <= 0.005;
+    const applyStartSeekIfReady = () => {
+      if (appliedStartSeek) return;
+      if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+        appliedStartSeek = true;
+        try {
+          audio.currentTime = clampedStart * audio.duration;
+        } catch {
+          // Ignore seek errors on early load
+        }
+      }
+    };
+
+    audio.onloadedmetadata = applyStartSeekIfReady;
     audio.onplay = () => {
       if (token !== activeSessionToken) return;
+      applyStartSeekIfReady();
       onStart?.();
-      onProgress?.(0.05);
+      onProgress?.(Math.max(0.01, clampedStart));
     };
 
     audio.onended = () => {
@@ -413,8 +445,9 @@ export async function speakWithIndianVoice(options: SpeakIndianOptions): Promise
         if (activeProgressTimer) clearInterval(activeProgressTimer);
         return;
       }
+      applyStartSeekIfReady();
       if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
-        const ratio = Math.min(0.99, Math.max(0.04, audio.currentTime / audio.duration));
+        const ratio = Math.min(0.995, Math.max(0.01, audio.currentTime / audio.duration));
         onProgress?.(ratio);
       }
     }, 120);
@@ -426,7 +459,7 @@ export async function speakWithIndianVoice(options: SpeakIndianOptions): Promise
     if (token !== activeSessionToken) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
 
-    // Graceful offline / API fallback so student still hears explanation
+    // Graceful offline / rate-limit fallback so student still hears explanation
     speakWithBrowserFallback(cleanText, language, speedMultiplier, token, onStart, onProgress, onEnd, onError);
   }
 }

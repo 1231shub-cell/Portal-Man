@@ -350,8 +350,19 @@ export const ChapterHomeworkScanner: React.FC = () => {
           customInstruction: customInstruction.trim(),
         }),
       });
-      const data = await res.json();
+      const rawBody = await res.text();
+      let data: { homework?: Record<string, unknown>; pagesScanned?: number; error?: string } | null = null;
+      try {
+        data = rawBody ? (JSON.parse(rawBody) as { homework?: Record<string, unknown>; pagesScanned?: number; error?: string }) : null;
+      } catch {
+        data = null;
+      }
       if (!res.ok || !data?.homework) {
+        if (res.status === 404 || !data) {
+          throw new Error(
+            'Chapter Scanner AI server se connect nahi ho pa raha. Kripya latest update deploy karein aur GEMINI_API_KEY hosting settings mein set karein.'
+          );
+        }
         throw new Error(data?.error || 'Could not extract homework questions. Please retry with clearer photos.');
       }
 
