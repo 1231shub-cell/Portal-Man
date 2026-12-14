@@ -1,6 +1,7 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type, type GenerateContentResponse } from '@google/genai';
 
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL_NAME = 'gemini-4-hydrogen';
 
 interface ReqLike {
   method?: string;
@@ -12,6 +13,16 @@ interface ResLike {
   json: (payload: unknown) => unknown;
   setHeader: (name: string, value: string) => unknown;
 }
+
+interface CachedStoryboardEntry {
+  storyboard: unknown;
+  cachedAt: number;
+}
+
+const whiteboardCache = new Map<string, CachedStoryboardEntry>();
+const MAX_CACHE_ITEMS = 100;
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+let primaryModelCooldownUntil = 0;
 
 const WHITEBOARD_SCHEMA = {
   type: Type.OBJECT,
@@ -73,6 +84,93 @@ const WHITEBOARD_SCHEMA = {
   required: ['topicTitle', 'subjectArea', 'summaryLine', 'scenes'],
 };
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return 'Unknown AI error';
+  }
+}
+
+function isTransientAiError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('429') ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('quota') ||
+    lower.includes('500') ||
+    lower.includes('502') ||
+    lower.includes('504') ||
+    lower.includes('internal') ||
+    lower.includes('deadline_exceeded') ||
+    lower.includes('econnreset') ||
+    lower.includes('etimedout') ||
+    lower.includes('fetch failed')
+  );
+}
+
+function parseAiJson<T = unknown>(rawText: string): T {
+  const stripped = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(stripped) as T;
+}
+
+function buildFriendlyApiError(rawMessage: string): { statusCode: number; error: string; retryable: boolean } {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes('api_key') ||
+    lower.includes('api key') ||
+    lower.includes('permission_denied') ||
+    lower.includes('403')
+  ) {
+    return {
+      statusCode: 403,
+      error: 'AI service key mein dikkat hai. Kripya school admin se GEMINI_API_KEY check karwayein.',
+      retryable: false,
+    };
+  }
+  if (lower.includes('429') || lower.includes('resource_exhausted') || lower.includes('quota')) {
+    return {
+      statusCode: 429,
+      error: 'Abhi bahut saare students ek saath Doubt Solver use kar rahe hain. Kripya 10 second ruk kar dobara try karein.',
+      retryable: true,
+    };
+  }
+  if (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('502') ||
+    lower.includes('504') ||
+    lower.includes('deadline')
+  ) {
+    return {
+      statusCode: 503,
+      error: 'AI server par abhi thoda zyada load hai. 5 second baad "Dobara Koshish Karein" button dabayein — jaldi khul jayega.',
+      retryable: true,
+    };
+  }
+  return {
+    statusCode: 500,
+    error: 'Abhi whiteboard lesson banne mein thodi dikkat aayi. Kripya ek baar dobara try karein.',
+    retryable: true,
+  };
+}
+
 function parseBody(raw: unknown): Record<string, unknown> {
   if (raw && typeof raw === 'object' && !Buffer.isBuffer(raw)) return raw as Record<string, unknown>;
   if (typeof raw === 'string' && raw.trim()) {
@@ -114,6 +212,15 @@ export default async function handler(req: ReqLike, res: ResLike) {
     const s = String(body.language || '').trim().toLowerCase();
     const language = s === 'hindi' ? 'Hindi' : s === 'hinglish' ? 'Hinglish' : 'English';
 
+    const cacheKey = `${language}::${topic.toLowerCase().replace(/\s+/g, ' ')}`;
+    const cached = whiteboardCache.get(cacheKey);
+    if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
+      whiteboardCache.delete(cacheKey);
+      whiteboardCache.set(cacheKey, cached);
+      res.status(200).json({ ok: true, cached: true, language, storyboard: cached.storyboard });
+      return;
+    }
+
     const languageRules =
       language === 'Hindi'
         ? `- Display text (title, diagramCenterLabel, diagramNodes, keyEquationOrFact, bullets, captionText): Clear, natural Hindi in Devanagari script (simple school Hindi).
@@ -147,35 +254,69 @@ PEDAGOGY & VISUAL DESIGN RULES:
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
 
-    const response = await ai.models.generateContent({
-      model: MODEL_NAME,
-      contents: prompt,
-      config: {
-        systemInstruction:
-          'You are an expert Indian school educator creating animated whiteboard explainer video storyboards. Always return clean, valid JSON matching the exact schema.',
-        responseMimeType: 'application/json',
-        responseSchema: WHITEBOARD_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      },
-    });
+    const primaryCoolingDown = Date.now() < primaryModelCooldownUntil;
+    const attempts = primaryCoolingDown
+      ? [
+          { model: FALLBACK_MODEL_NAME, useThinkingLow: true, delayBeforeMs: 0 },
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 350 },
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 900 },
+        ]
+      : [
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 0 },
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 350 },
+          { model: FALLBACK_MODEL_NAME, useThinkingLow: true, delayBeforeMs: 700 },
+        ];
 
-    const rawText = (response.text || '').trim();
-    if (!rawText) {
-      res.status(502).json({ error: 'AI returned an empty whiteboard storyboard. Please try again.' });
-      return;
+    let storyboard: unknown = null;
+    let lastErr: unknown = new Error('AI service temporarily unavailable.');
+
+    for (let i = 0; i < attempts.length; i++) {
+      const step = attempts[i];
+      if (step.delayBeforeMs > 0) await sleep(step.delayBeforeMs);
+      try {
+        const response: GenerateContentResponse = await ai.models.generateContent({
+          model: step.model,
+          contents: prompt,
+          config: {
+            systemInstruction:
+              'You are an expert Indian school educator creating animated whiteboard explainer video storyboards. Always return clean, valid JSON matching the exact schema.',
+            responseMimeType: 'application/json',
+            responseSchema: WHITEBOARD_SCHEMA,
+            ...(step.useThinkingLow ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          },
+        });
+        const rawText = (response.text || '').trim();
+        if (!rawText) throw new Error('Empty AI response');
+        storyboard = parseAiJson(rawText);
+        break;
+      } catch (err: unknown) {
+        lastErr = err;
+        const msg = extractErrorMessage(err);
+        if (step.model === MODEL_NAME && isTransientAiError(msg)) {
+          primaryModelCooldownUntil = Date.now() + 90_000;
+        }
+        const isLast = i === attempts.length - 1;
+        const retryable = isTransientAiError(msg) || msg.includes('Empty AI response') || err instanceof SyntaxError;
+        if (!retryable || isLast) throw err;
+        console.warn(`Vercel Whiteboard attempt ${i + 1} (${step.model}) failed transiently; switching/retrying...`);
+      }
     }
 
-    const storyboard = JSON.parse(rawText);
+    if (!storyboard) {
+      throw lastErr;
+    }
+
+    if (whiteboardCache.size >= MAX_CACHE_ITEMS) {
+      const oldestKey = whiteboardCache.keys().next().value;
+      if (oldestKey) whiteboardCache.delete(oldestKey);
+    }
+    whiteboardCache.set(cacheKey, { storyboard, cachedAt: Date.now() });
+
     res.status(200).json({ ok: true, language, storyboard });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to generate whiteboard explainer.';
-    console.error('Vercel Whiteboard Explainer error:', message);
-    const statusCode =
-      message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
-        ? 429
-        : message.includes('API_KEY') || message.includes('403')
-          ? 403
-          : 500;
-    res.status(statusCode).json({ error: message });
+    const rawMessage = extractErrorMessage(err);
+    console.error('Vercel Whiteboard Explainer error:', rawMessage);
+    const friendly = buildFriendlyApiError(rawMessage);
+    res.status(friendly.statusCode).json({ error: friendly.error, retryable: friendly.retryable });
   }
 }

@@ -335,38 +335,78 @@ export const ChapterHomeworkScanner: React.FC = () => {
 
     setScanning(true);
     try {
-      const res = await fetch('/api/gemini/scan-chapter-homework', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          images: pages.map((p) => ({ mimeType: p.mimeType, data: p.base64 })),
-          language,
-          className: ctx.hwClass || 'School Student',
-          subject: ctx.subject || 'General',
-          includeMcqs,
-          includeFillBlanks,
-          includeShortAnswers,
-          includeLongAnswers,
-          customInstruction: customInstruction.trim(),
-        }),
-      });
-      const rawBody = await res.text();
-      let data: { homework?: Record<string, unknown>; pagesScanned?: number; error?: string } | null = null;
-      try {
-        data = rawBody ? (JSON.parse(rawBody) as { homework?: Record<string, unknown>; pagesScanned?: number; error?: string }) : null;
-      } catch {
-        data = null;
-      }
-      if (!res.ok || !data?.homework) {
-        if (res.status === 404 || !data) {
-          const snippet = rawBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
-          throw new Error(
-            `Chapter Scanner server error (HTTP ${res.status}${snippet ? `: ${snippet}` : ''}). Kripya latest code GitHub par push karein aur Vercel par deploy complete hone dein.`
-          );
+      let data: { homework?: Record<string, unknown>; pagesScanned?: number; error?: string; retryable?: boolean } | null = null;
+      let lastErrMsg = '';
+
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        if (attempt === 2) {
+          setStatusMsg('AI server par thoda load hai — auto-retry ho raha hai, bas 2 second rukiye…');
+          await new Promise((r) => setTimeout(r, 1500));
         }
-        throw new Error(data?.error || 'Could not extract homework questions. Please retry with clearer photos.');
+        try {
+          const res = await fetch('/api/gemini/scan-chapter-homework', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              images: pages.map((p) => ({ mimeType: p.mimeType, data: p.base64 })),
+              language,
+              className: ctx.hwClass || 'School Student',
+              subject: ctx.subject || 'General',
+              includeMcqs,
+              includeFillBlanks,
+              includeShortAnswers,
+              includeLongAnswers,
+              customInstruction: customInstruction.trim(),
+            }),
+          });
+          const rawBody = await res.text();
+          let parsed: { homework?: Record<string, unknown>; pagesScanned?: number; error?: string; retryable?: boolean } | null = null;
+          try {
+            parsed = rawBody
+              ? (JSON.parse(rawBody) as {
+                  homework?: Record<string, unknown>;
+                  pagesScanned?: number;
+                  error?: string;
+                  retryable?: boolean;
+                })
+              : null;
+          } catch {
+            parsed = null;
+          }
+
+          if (res.ok && parsed?.homework) {
+            data = parsed;
+            break;
+          }
+
+          const isTransientStatus =
+            res.status === 503 || res.status === 429 || res.status === 502 || res.status === 504 || res.status === 500;
+          const errMsg =
+            res.status === 404 || !parsed
+              ? `Chapter Scanner server se connect nahi ho pa raha (HTTP ${res.status}). Kripya thodi der baad try karein.`
+              : parsed?.error || 'Could not extract homework questions. Please retry with clearer photos.';
+          lastErrMsg = errMsg;
+
+          if (attempt >= 2 || (!isTransientStatus && parsed?.retryable !== true)) {
+            throw new Error(errMsg);
+          }
+        } catch (attemptErr: unknown) {
+          const msg = attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
+          lastErrMsg = msg;
+          const lower = msg.toLowerCase();
+          const retryableNet =
+            lower.includes('fetch') || lower.includes('network') || lower.includes('503') || lower.includes('429');
+          if (attempt >= 2 || !retryableNet) {
+            throw attemptErr;
+          }
+        }
       }
 
+      if (!data?.homework) {
+        throw new Error(lastErrMsg || 'Could not extract homework questions. Please retry with clearer photos.');
+      }
+
+      setStatusMsg('');
       const hw = data.homework;
       const builtDraft: ScannedHomeworkDraft = {
         chapterTitle: String(hw.chapterTitle || `${ctx.subject} Chapter Homework`).trim(),
@@ -412,7 +452,15 @@ export const ChapterHomeworkScanner: React.FC = () => {
       setDraft(builtDraft);
       setPreviewTab('student');
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while scanning chapter pages.');
+      const raw = err instanceof Error ? err.message : 'Something went wrong while scanning chapter pages.';
+      const lower = raw.toLowerCase();
+      if (lower.includes('503') || lower.includes('unavailable') || lower.includes('high demand') || raw.startsWith('{')) {
+        setErrorMsg('AI server par abhi thoda zyada load hai. 5 second baad dobara "Generate Questions" dabayein.');
+      } else if (lower.includes('429') || lower.includes('resource_exhausted')) {
+        setErrorMsg('AI limit abhi busy hai. Kripya 10 second ruk kar dobara try karein.');
+      } else {
+        setErrorMsg(raw);
+      }
     } finally {
       setScanning(false);
     }

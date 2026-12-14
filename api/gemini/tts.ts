@@ -105,12 +105,28 @@ export default async function handler(req: ReqLike, res: ResLike) {
       },
     });
 
+    const isTransient = (msg: string) => {
+      const lower = msg.toLowerCase();
+      return (
+        lower.includes('429') ||
+        lower.includes('resource_exhausted') ||
+        lower.includes('503') ||
+        lower.includes('unavailable') ||
+        lower.includes('high demand') ||
+        lower.includes('overloaded') ||
+        lower.includes('500') ||
+        lower.includes('502') ||
+        lower.includes('504')
+      );
+    };
+
     let response;
     try {
       response = await ttsAi.models.generateContent(buildParams(TTS_MODEL_NAME));
     } catch (primaryErr: unknown) {
       const msg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
-      if (!msg.includes('429') && !msg.includes('RESOURCE_EXHAUSTED')) throw primaryErr;
+      if (!isTransient(msg)) throw primaryErr;
+      await new Promise((r) => setTimeout(r, 250));
       response = await ttsAi.models.generateContent(buildParams(TTS_FALLBACK_MODEL_NAME));
     }
 
@@ -126,11 +142,18 @@ export default async function handler(req: ReqLike, res: ResLike) {
     res.status(200).send(wavBuffer);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to generate natural voice audio.';
-    if (message.includes('429') || message.includes('RESOURCE_EXHAUSTED')) {
-      res.status(429).json({ error: 'Natural voice rate limit reached for this minute.' });
+    const lower = message.toLowerCase();
+    if (
+      lower.includes('429') ||
+      lower.includes('resource_exhausted') ||
+      lower.includes('503') ||
+      lower.includes('unavailable') ||
+      lower.includes('high demand')
+    ) {
+      res.status(503).json({ error: 'Natural voice temporarily busy. Using backup voice automatically.' });
       return;
     }
     console.error('Vercel Gemini TTS error:', message);
-    res.status(message.includes('API_KEY') || message.includes('403') ? 403 : 500).json({ error: message });
+    res.status(message.includes('API_KEY') || message.includes('403') ? 403 : 500).json({ error: 'Natural voice unavailable right now.' });
   }
 }

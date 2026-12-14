@@ -163,6 +163,76 @@ function readQuotaState(): { used: number; bonus: number } {
   }
 }
 
+const STORAGE_WB_CACHE_KEY = 'svis_wb_storyboards_v1';
+const MAX_LOCAL_WB_CACHE = 15;
+const LOCAL_WB_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface LocalCachedStoryboard {
+  key: string;
+  storyboard: WhiteboardStoryboard;
+  savedAt: number;
+}
+
+function makeWbCacheKey(topic: string, lang: VoiceLanguageMode): string {
+  return `${lang}::${topic.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+}
+
+function readLocalCachedStoryboard(topic: string, lang: VoiceLanguageMode): WhiteboardStoryboard | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_WB_CACHE_KEY);
+    if (!raw) return null;
+    const list = JSON.parse(raw) as LocalCachedStoryboard[];
+    if (!Array.isArray(list)) return null;
+    const key = makeWbCacheKey(topic, lang);
+    const now = Date.now();
+    const hit = list.find((item) => item?.key === key && now - (item.savedAt || 0) < LOCAL_WB_CACHE_TTL_MS);
+    return hit?.storyboard?.scenes?.length ? hit.storyboard : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalCachedStoryboard(topic: string, lang: VoiceLanguageMode, storyboard: WhiteboardStoryboard): void {
+  try {
+    const raw = localStorage.getItem(STORAGE_WB_CACHE_KEY);
+    const prev = raw ? (JSON.parse(raw) as LocalCachedStoryboard[]) : [];
+    const key = makeWbCacheKey(topic, lang);
+    const filtered = (Array.isArray(prev) ? prev : []).filter((item) => item?.key !== key);
+    const next: LocalCachedStoryboard[] = [{ key, storyboard, savedAt: Date.now() }, ...filtered].slice(
+      0,
+      MAX_LOCAL_WB_CACHE
+    );
+    localStorage.setItem(STORAGE_WB_CACHE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function formatFriendlyDoubtError(rawMessage: string): string {
+  const msg = String(rawMessage || '').trim();
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('502') ||
+    lower.includes('504')
+  ) {
+    return 'AI server par abhi thoda zyada load hai. 5 second ruk kar "Dobara Koshish Karein" dabayein — jaldi khul jayega.';
+  }
+  if (lower.includes('429') || lower.includes('resource_exhausted') || lower.includes('quota')) {
+    return 'Abhi bahut saare students ek saath Doubt Solver use kar rahe hain. Kripya 10 second ruk kar dobara try karein.';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
+    return 'Internet connection slow ya band lag raha hai. Network check karke dobara try karein.';
+  }
+  if (msg.startsWith('{') && msg.includes('"error"')) {
+    return 'Abhi AI server busy hai. Kripya 5 second baad "Dobara Koshish Karein" dabayein.';
+  }
+  return msg || 'Abhi whiteboard lesson banne mein thodi dikkat aayi. Kripya ek baar dobara try karein.';
+}
+
 function clampLabel(text: string, maxLen: number): string {
   const s = String(text || '').trim();
   if (s.length <= maxLen) return s;
@@ -477,6 +547,7 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
   const [language, setLanguage] = useState<VoiceLanguageMode>(initialLanguage);
   const [storyboard, setStoryboard] = useState<WhiteboardStoryboard | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingHint, setLoadingHint] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   // Player state
@@ -710,29 +781,83 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
       unlockAudioPlayback();
       stopPlayback();
       setErrorMsg('');
+
+      // Check local browser cache first for instant zero-error opening on repeated doubts
+      const localCached = readLocalCachedStoryboard(targetTopic, targetLang);
+      if (localCached) {
+        setStoryboard(localCached);
+        setSceneIndex(0);
+        setSceneProgress(0.05);
+        playSceneAt(localCached, 0, playbackSpeed, selectedVoiceUri || DEFAULT_NATURAL_VOICE, muted, targetLang);
+        return;
+      }
+
       setLoading(true);
+      setLoadingHint('5–6 visual diagrams, aasan revision points aur natural teacher voice taiyaar ki ja rahi hai.');
       try {
-        const res = await fetch('/api/gemini/whiteboard-explainer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ topic: targetTopic, language: targetLang }),
-        });
-        const rawBody = await res.text();
-        let data: { storyboard?: WhiteboardStoryboard; error?: string } | null = null;
-        try {
-          data = rawBody ? (JSON.parse(rawBody) as { storyboard?: WhiteboardStoryboard; error?: string }) : null;
-        } catch {
-          data = null;
-        }
-        if (!res.ok || !data?.storyboard?.scenes?.length) {
-          if (res.status === 404 || !data) {
-            const snippet = rawBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
-            throw new Error(
-              `Doubt Solver server error (HTTP ${res.status}${snippet ? `: ${snippet}` : ''}). Kripya latest code GitHub par push karein aur Vercel par deploy complete hone dein.`
-            );
+        let board: WhiteboardStoryboard | null = null;
+        let lastErrorMessage = '';
+
+        // Automatic client retry (2 rounds x 3 server model attempts = 6 resilient tries)
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          if (attempt === 2) {
+            setLoadingHint('Server par thoda load hai — auto-retry ho raha hai, bas 2 second rukiye…');
+            await new Promise((r) => setTimeout(r, 1500));
           }
-          throw new Error(data?.error || 'Could not create whiteboard explanation right now. Please retry.');
+          try {
+            const res = await fetch('/api/gemini/whiteboard-explainer', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ topic: targetTopic, language: targetLang }),
+            });
+            const rawBody = await res.text();
+            let data: { storyboard?: WhiteboardStoryboard; error?: string; retryable?: boolean } | null = null;
+            try {
+              data = rawBody
+                ? (JSON.parse(rawBody) as { storyboard?: WhiteboardStoryboard; error?: string; retryable?: boolean })
+                : null;
+            } catch {
+              data = null;
+            }
+
+            if (res.ok && data?.storyboard?.scenes?.length) {
+              board = data.storyboard as WhiteboardStoryboard;
+              break;
+            }
+
+            const isTransientStatus =
+              res.status === 503 || res.status === 429 || res.status === 502 || res.status === 504 || res.status === 500;
+            const errText =
+              res.status === 404 || !data
+                ? `Doubt Solver server se connect nahi ho pa raha (HTTP ${res.status}). Kripya thodi der baad try karein.`
+                : data?.error || 'Could not create whiteboard explanation right now. Please retry.';
+            lastErrorMessage = errText;
+
+            const shouldRetry = attempt < 2 && (isTransientStatus || data?.retryable === true);
+            if (!shouldRetry) {
+              throw new Error(errText);
+            }
+          } catch (attemptErr: unknown) {
+            const msg = attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
+            lastErrorMessage = msg;
+            const isNetOrBusy =
+              msg.toLowerCase().includes('fetch') ||
+              msg.toLowerCase().includes('network') ||
+              msg.includes('503') ||
+              msg.includes('429') ||
+              msg.toLowerCase().includes('load') ||
+              msg.toLowerCase().includes('busy');
+            if (attempt >= 2 || !isNetOrBusy) {
+              throw attemptErr;
+            }
+          }
         }
+
+        if (!board) {
+          throw new Error(lastErrorMessage || 'Could not create whiteboard explanation right now. Please retry.');
+        }
+
+        saveLocalCachedStoryboard(targetTopic, targetLang, board);
 
         const nextUsed = currentQuota.used + 1;
         try {
@@ -743,16 +868,17 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
         }
         setQuotaState({ used: nextUsed, bonus: currentQuota.bonus });
 
-        const board = data.storyboard as WhiteboardStoryboard;
         setStoryboard(board);
         setSceneIndex(0);
         setSceneProgress(0.05);
 
         playSceneAt(board, 0, playbackSpeed, selectedVoiceUri || DEFAULT_NATURAL_VOICE, muted, targetLang);
       } catch (err: unknown) {
-        setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while solving your doubt.');
+        const rawErr = err instanceof Error ? err.message : 'Something went wrong while solving your doubt.';
+        setErrorMsg(formatFriendlyDoubtError(rawErr));
       } finally {
         setLoading(false);
+        setLoadingHint('');
       }
     },
     [topicInput, language, stopPlayback, selectedVoiceUri, playSceneAt, playbackSpeed, muted]
@@ -1042,9 +1168,19 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
         </div>
 
         {errorMsg && (
-          <div className="flex items-start gap-3 rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm font-medium text-rose-800">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
-            <span>{errorMsg}</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm font-medium text-rose-800">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
+              <span>{errorMsg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleGenerate()}
+              disabled={loading}
+              className="px-4 py-2 min-h-[40px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 transition-colors"
+            >
+              Dobara Koshish Karein
+            </button>
           </div>
         )}
       </div>
@@ -1059,7 +1195,7 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
             Teacher aapke liye Whiteboard Lesson bana rahi hain…
           </h4>
           <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-            5–6 visual diagrams, aasan revision points aur natural teacher voice taiyaar ki ja rahi hai.
+            {loadingHint || '5–6 visual diagrams, aasan revision points aur natural teacher voice taiyaar ki ja rahi hai.'}
           </p>
         </div>
       )}

@@ -1,6 +1,8 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type, type GenerateContentResponse } from '@google/genai';
 
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL_NAME = 'gemini-4-hydrogen';
+let primaryModelCooldownUntil = 0;
 
 interface ReqLike {
   method?: string;
@@ -66,6 +68,93 @@ const CHAPTER_HOMEWORK_SCHEMA = {
   },
   required: ['chapterTitle', 'chapterSummary', 'mcqs', 'fillInTheBlanks', 'shortQuestions', 'longQuestions'],
 };
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return 'Unknown AI error';
+  }
+}
+
+function isTransientAiError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('429') ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('quota') ||
+    lower.includes('500') ||
+    lower.includes('502') ||
+    lower.includes('504') ||
+    lower.includes('internal') ||
+    lower.includes('deadline_exceeded') ||
+    lower.includes('econnreset') ||
+    lower.includes('etimedout') ||
+    lower.includes('fetch failed')
+  );
+}
+
+function parseAiJson<T = unknown>(rawText: string): T {
+  const stripped = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(stripped) as T;
+}
+
+function buildFriendlyApiError(rawMessage: string): { statusCode: number; error: string; retryable: boolean } {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes('api_key') ||
+    lower.includes('api key') ||
+    lower.includes('permission_denied') ||
+    lower.includes('403')
+  ) {
+    return {
+      statusCode: 403,
+      error: 'AI service key mein dikkat hai. Kripya school admin se GEMINI_API_KEY check karwayein.',
+      retryable: false,
+    };
+  }
+  if (lower.includes('429') || lower.includes('resource_exhausted') || lower.includes('quota')) {
+    return {
+      statusCode: 429,
+      error: 'Abhi AI service par zyada requests aa rahi hain. Kripya 10 second ruk kar dobara scan karein.',
+      retryable: true,
+    };
+  }
+  if (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('502') ||
+    lower.includes('504') ||
+    lower.includes('deadline')
+  ) {
+    return {
+      statusCode: 503,
+      error: 'AI server par abhi thoda zyada load hai. 5 second baad dobara scan karein — jaldi ban jayega.',
+      retryable: true,
+    };
+  }
+  return {
+    statusCode: 500,
+    error: 'Chapter pages scan karne mein thodi dikkat aayi. Kripya dobara try karein.',
+    retryable: true,
+  };
+}
 
 function parseBody(raw: unknown): Record<string, unknown> {
   if (raw && typeof raw === 'object' && !Buffer.isBuffer(raw)) return raw as Record<string, unknown>;
@@ -172,35 +261,63 @@ Return valid JSON matching the exact schema. Do NOT include question numbers or 
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
 
-    const response = await ai.models.generateContent({
-      model: MODEL_NAME,
-      contents: { parts: [...imageParts, { text: promptText }] },
-      config: {
-        systemInstruction:
-          'You are a senior Indian school curriculum educator. Accurately read textbook photos and design structured student homework with accurate teacher answer keys.',
-        responseMimeType: 'application/json',
-        responseSchema: CHAPTER_HOMEWORK_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      },
-    });
+    const primaryCoolingDown = Date.now() < primaryModelCooldownUntil;
+    const attempts = primaryCoolingDown
+      ? [
+          { model: FALLBACK_MODEL_NAME, useThinkingLow: true, delayBeforeMs: 0 },
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 350 },
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 900 },
+        ]
+      : [
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 0 },
+          { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 350 },
+          { model: FALLBACK_MODEL_NAME, useThinkingLow: true, delayBeforeMs: 700 },
+        ];
 
-    const rawText = (response.text || '').trim();
-    if (!rawText) {
-      res.status(502).json({ error: 'AI could not extract questions from these photos. Please upload clearer photos and retry.' });
-      return;
+    let homework: unknown = null;
+    let lastErr: unknown = new Error('AI service temporarily unavailable.');
+
+    for (let i = 0; i < attempts.length; i++) {
+      const step = attempts[i];
+      if (step.delayBeforeMs > 0) await sleep(step.delayBeforeMs);
+      try {
+        const response: GenerateContentResponse = await ai.models.generateContent({
+          model: step.model,
+          contents: { parts: [...imageParts, { text: promptText }] },
+          config: {
+            systemInstruction:
+              'You are a senior Indian school curriculum educator. Accurately read textbook photos and design structured student homework with accurate teacher answer keys.',
+            responseMimeType: 'application/json',
+            responseSchema: CHAPTER_HOMEWORK_SCHEMA,
+            ...(step.useThinkingLow ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          },
+        });
+        const rawText = (response.text || '').trim();
+        if (!rawText) throw new Error('Empty AI response');
+        homework = parseAiJson(rawText);
+        break;
+      } catch (err: unknown) {
+        lastErr = err;
+        const msg = extractErrorMessage(err);
+        if (step.model === MODEL_NAME && isTransientAiError(msg)) {
+          primaryModelCooldownUntil = Date.now() + 90_000;
+        }
+        const isLast = i === attempts.length - 1;
+        const retryable = isTransientAiError(msg) || msg.includes('Empty AI response') || err instanceof SyntaxError;
+        if (!retryable || isLast) throw err;
+        console.warn(`Vercel Chapter Scanner attempt ${i + 1} (${step.model}) failed transiently; switching/retrying...`);
+      }
     }
 
-    const homework = JSON.parse(rawText);
+    if (!homework) {
+      throw lastErr;
+    }
+
     res.status(200).json({ ok: true, language: hwLang, pagesScanned: imageParts.length, homework });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to scan chapter pages.';
-    console.error('Vercel Chapter Scanner error:', message);
-    const statusCode =
-      message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
-        ? 429
-        : message.includes('API_KEY') || message.includes('403')
-          ? 403
-          : 500;
-    res.status(statusCode).json({ error: message });
+    const rawMessage = extractErrorMessage(err);
+    console.error('Vercel Chapter Scanner error:', rawMessage);
+    const friendly = buildFriendlyApiError(rawMessage);
+    res.status(friendly.statusCode).json({ error: friendly.error, retryable: friendly.retryable });
   }
 }

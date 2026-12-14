@@ -1,12 +1,24 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type, type GenerateContentResponse } from '@google/genai';
 
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL_NAME = 'gemini-4-hydrogen';
 const TTS_MODEL_NAME = 'gemini-3.8-flash-lite-tts';
 const TTS_FALLBACK_MODEL_NAME = 'gemini-3.8-flash-tts';
 
 const ALLOWED_TTS_VOICES = new Set(['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir']);
 const ttsAudioCache = new Map<string, Buffer>();
 const MAX_TTS_CACHE_ITEMS = 60;
+
+interface CachedStoryboardEntry {
+  storyboard: unknown;
+  cachedAt: number;
+}
+const whiteboardCache = new Map<string, CachedStoryboardEntry>();
+const MAX_WHITEBOARD_CACHE_ITEMS = 100;
+const WHITEBOARD_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+// If the primary model returns 503/high-demand, route directly to the fallback model for 90s
+let primaryModelCooldownUntil = 0;
 
 export interface ApiLikeRequest {
   method?: string;
@@ -55,6 +67,144 @@ function getGeminiClient(): GoogleGenAI {
       },
     },
   });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return 'Unknown AI error';
+  }
+}
+
+function isTransientAiError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('429') ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('quota') ||
+    lower.includes('500') ||
+    lower.includes('502') ||
+    lower.includes('504') ||
+    lower.includes('internal') ||
+    lower.includes('deadline_exceeded') ||
+    lower.includes('econnreset') ||
+    lower.includes('etimedout') ||
+    lower.includes('fetch failed')
+  );
+}
+
+function parseAiJson<T = unknown>(rawText: string): T {
+  const trimmed = rawText.trim();
+  const stripped = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(stripped) as T;
+}
+
+function buildFriendlyApiError(rawMessage: string): { statusCode: number; error: string; retryable: boolean } {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes('api_key') ||
+    lower.includes('api key') ||
+    lower.includes('permission_denied') ||
+    lower.includes('403')
+  ) {
+    return {
+      statusCode: 403,
+      error: 'AI service key mein dikkat hai. Kripya school admin se GEMINI_API_KEY check karwayein.',
+      retryable: false,
+    };
+  }
+  if (lower.includes('429') || lower.includes('resource_exhausted') || lower.includes('quota')) {
+    return {
+      statusCode: 429,
+      error: 'Abhi bahut saare students ek saath AI use kar rahe hain. Kripya 10 second ruk kar dobara try karein.',
+      retryable: true,
+    };
+  }
+  if (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('502') ||
+    lower.includes('504') ||
+    lower.includes('deadline')
+  ) {
+    return {
+      statusCode: 503,
+      error: 'AI server par abhi thoda zyada load hai. 5 second baad "Dobara Koshish Karein" button dabayein — jaldi khul jayega.',
+      retryable: true,
+    };
+  }
+  return {
+    statusCode: 500,
+    error: 'Abhi response banne mein thodi dikkat aayi. Kripya ek baar dobara try karein.',
+    retryable: true,
+  };
+}
+
+async function generateJsonWithFallback<T>(
+  ai: GoogleGenAI,
+  buildRequest: (model: string, useThinkingLow: boolean) => Parameters<GoogleGenAI['models']['generateContent']>[0]
+): Promise<T> {
+  const primaryCoolingDown = Date.now() < primaryModelCooldownUntil;
+  const attempts: Array<{ model: string; useThinkingLow: boolean; delayBeforeMs: number }> = primaryCoolingDown
+    ? [
+        { model: FALLBACK_MODEL_NAME, useThinkingLow: true, delayBeforeMs: 0 },
+        { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 350 },
+        { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 900 },
+      ]
+    : [
+        { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 0 },
+        { model: MODEL_NAME, useThinkingLow: false, delayBeforeMs: 350 },
+        { model: FALLBACK_MODEL_NAME, useThinkingLow: true, delayBeforeMs: 700 },
+      ];
+
+  let lastErr: unknown = new Error('AI service temporarily unavailable.');
+
+  for (let i = 0; i < attempts.length; i++) {
+    const step = attempts[i];
+    if (step.delayBeforeMs > 0) {
+      await sleep(step.delayBeforeMs);
+    }
+    try {
+      const response: GenerateContentResponse = await ai.models.generateContent(
+        buildRequest(step.model, step.useThinkingLow)
+      );
+      const rawText = (response.text || '').trim();
+      if (!rawText) {
+        throw new Error('Empty AI response');
+      }
+      return parseAiJson<T>(rawText);
+    } catch (err: unknown) {
+      lastErr = err;
+      const msg = extractErrorMessage(err);
+      if (step.model === MODEL_NAME && isTransientAiError(msg)) {
+        primaryModelCooldownUntil = Date.now() + 90_000;
+      }
+      const isLast = i === attempts.length - 1;
+      const retryable = isTransientAiError(msg) || msg.includes('Empty AI response') || err instanceof SyntaxError;
+      if (!retryable || isLast) {
+        throw err;
+      }
+      console.warn(`Gemini attempt ${i + 1} (${step.model}) failed transiently; switching/retrying...`);
+    }
+  }
+
+  throw lastErr;
 }
 
 function parseRequestBody(rawBody: unknown): Record<string, unknown> {
@@ -417,6 +567,15 @@ export async function handleWhiteboardExplainer(req: ApiLikeRequest, res: ApiLik
     const topic = rawTopic.slice(0, 1500);
     const language = normalizeLanguage(body.language);
 
+    const wbCacheKey = `${language}::${topic.toLowerCase().replace(/\s+/g, ' ')}`;
+    const cachedWb = whiteboardCache.get(wbCacheKey);
+    if (cachedWb && Date.now() - cachedWb.cachedAt < WHITEBOARD_CACHE_TTL_MS) {
+      whiteboardCache.delete(wbCacheKey);
+      whiteboardCache.set(wbCacheKey, cachedWb);
+      res.status(200).json({ ok: true, cached: true, language, storyboard: cachedWb.storyboard });
+      return;
+    }
+
     const languageRules =
       language === 'Hindi'
         ? `
@@ -449,36 +608,30 @@ PEDAGOGY & VISUAL DESIGN RULES:
 6. Every scene must have EXACTLY 3 concise bullet takeaways.`;
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+    const storyboard = await generateJsonWithFallback(ai, (model, useThinkingLow) => ({
+      model,
       contents: prompt,
       config: {
         systemInstruction:
           'You are an expert Indian school educator creating animated whiteboard explainer video storyboards. Always return clean, valid JSON matching the exact schema.',
         responseMimeType: 'application/json',
         responseSchema: WHITEBOARD_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        ...(useThinkingLow ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
       },
-    });
+    }));
 
-    const rawText = (response.text || '').trim();
-    if (!rawText) {
-      res.status(502).json({ error: 'AI returned an empty whiteboard storyboard. Please try again.' });
-      return;
+    if (whiteboardCache.size >= MAX_WHITEBOARD_CACHE_ITEMS) {
+      const oldestKey = whiteboardCache.keys().next().value;
+      if (oldestKey) whiteboardCache.delete(oldestKey);
     }
+    whiteboardCache.set(wbCacheKey, { storyboard, cachedAt: Date.now() });
 
-    const storyboard = JSON.parse(rawText);
     res.status(200).json({ ok: true, language, storyboard });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to generate whiteboard explainer.';
-    console.error('Whiteboard Explainer API error:', message);
-    const statusCode =
-      message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
-        ? 429
-        : message.includes('API_KEY') || message.includes('403')
-          ? 403
-          : 500;
-    res.status(statusCode).json({ error: message });
+    const rawMessage = extractErrorMessage(err);
+    console.error('Whiteboard Explainer API error:', rawMessage);
+    const friendly = buildFriendlyApiError(rawMessage);
+    res.status(friendly.statusCode).json({ error: friendly.error, retryable: friendly.retryable });
   }
 }
 
@@ -538,25 +691,18 @@ REQUIREMENTS:
 5. Produce EXACTLY 5 quiz questions directly testing the 5 capsules above, each with 4 distinct options, a valid correctIndex (0-3), and a clear 1-2 line explanation.`;
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+    const parsed = await generateJsonWithFallback(ai, (model, useThinkingLow) => ({
+      model,
       contents: prompt,
       config: {
         systemInstruction:
           'You are a senior Indian school educator preparing safe, accurate, inspiring Daily General Knowledge & Current Affairs editions for Class 1 to Class 12. Always return valid JSON matching the schema.',
         responseMimeType: 'application/json',
         responseSchema: DAILY_GK_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        ...(useThinkingLow ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
       },
-    });
+    }));
 
-    const rawText = (response.text || '').trim();
-    if (!rawText) {
-      res.status(502).json({ error: 'Gemini returned an empty Daily GK response. Please retry.' });
-      return;
-    }
-
-    const parsed = JSON.parse(rawText);
     const payload = {
       date: todayIso,
       classLevel,
@@ -567,15 +713,10 @@ REQUIREMENTS:
     dailyGkCache.set(cacheKey, { data: payload, cachedAt: Date.now() });
     res.status(200).json({ ok: true, cached: false, ...payload });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to load Daily GK edition.';
-    console.error('Daily GK API error:', message);
-    const statusCode =
-      message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
-        ? 429
-        : message.includes('API_KEY') || message.includes('403')
-          ? 403
-          : 500;
-    res.status(statusCode).json({ error: message });
+    const rawMessage = extractErrorMessage(err);
+    console.error('Daily GK API error:', rawMessage);
+    const friendly = buildFriendlyApiError(rawMessage);
+    res.status(friendly.statusCode).json({ error: friendly.error, retryable: friendly.retryable });
   }
 }
 
@@ -648,9 +789,9 @@ export async function handleTts(req: ApiLikeRequest, res: ApiLikeResponse): Prom
     try {
       response = await ttsAi.models.generateContent(buildTtsParams(TTS_MODEL_NAME));
     } catch (primaryErr: unknown) {
-      const primaryMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
-      const isRateLimit = primaryMsg.includes('429') || primaryMsg.includes('RESOURCE_EXHAUSTED');
-      if (!isRateLimit) throw primaryErr;
+      const primaryMsg = extractErrorMessage(primaryErr);
+      if (!isTransientAiError(primaryMsg)) throw primaryErr;
+      await sleep(250);
       response = await ttsAi.models.generateContent(buildTtsParams(TTS_FALLBACK_MODEL_NAME));
     }
 
@@ -671,18 +812,17 @@ export async function handleTts(req: ApiLikeRequest, res: ApiLikeResponse): Prom
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.status(200).send(wavBuffer);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to generate natural voice audio.';
-    const isRateLimit = message.includes('429') || message.includes('RESOURCE_EXHAUSTED');
-    if (isRateLimit) {
-      console.warn('Gemini TTS rate limit reached; client will use fallback.');
-      res.status(429).json({
-        error: 'Natural voice limit reached for this minute. Using backup voice automatically.',
+    const message = extractErrorMessage(err);
+    if (isTransientAiError(message)) {
+      console.warn('Gemini TTS temporarily busy; client will use backup voice.');
+      res.status(503).json({
+        error: 'Natural voice temporarily busy. Using backup voice automatically.',
       });
       return;
     }
     console.error('Gemini TTS API error:', message);
-    const statusCode = message.includes('API_KEY') || message.includes('403') ? 403 : 500;
-    res.status(statusCode).json({ error: message });
+    const friendly = buildFriendlyApiError(message);
+    res.status(friendly.statusCode).json({ error: friendly.error });
   }
 }
 
@@ -777,8 +917,8 @@ ${sectionCounts}
 Return valid JSON matching the exact schema. Do NOT include question numbers like "1." inside the question strings or "A)" inside MCQ option strings — the app adds clean numbering automatically.`;
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+    const homework = await generateJsonWithFallback(ai, (model, useThinkingLow) => ({
+      model,
       contents: {
         parts: [...imageParts, { text: promptText }],
       },
@@ -787,17 +927,10 @@ Return valid JSON matching the exact schema. Do NOT include question numbers lik
           'You are a senior Indian school curriculum educator. You accurately read handwritten or printed textbook photos (in English, Hindi, or mixed subjects) and design structured, error-free, age-appropriate student homework with accurate teacher answer keys.',
         responseMimeType: 'application/json',
         responseSchema: CHAPTER_HOMEWORK_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        ...(useThinkingLow ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
       },
-    });
+    }));
 
-    const rawText = (response.text || '').trim();
-    if (!rawText) {
-      res.status(502).json({ error: 'AI could not extract questions from these photos. Please upload clearer photos and retry.' });
-      return;
-    }
-
-    const homework = JSON.parse(rawText);
     res.status(200).json({
       ok: true,
       language: hwLang,
@@ -805,14 +938,9 @@ Return valid JSON matching the exact schema. Do NOT include question numbers lik
       homework,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to scan chapter pages.';
-    console.error('Chapter Homework Scanner API error:', message);
-    const statusCode =
-      message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
-        ? 429
-        : message.includes('API_KEY') || message.includes('403')
-          ? 403
-          : 500;
-    res.status(statusCode).json({ error: message });
+    const rawMessage = extractErrorMessage(err);
+    console.error('Chapter Homework Scanner API error:', rawMessage);
+    const friendly = buildFriendlyApiError(rawMessage);
+    res.status(friendly.statusCode).json({ error: friendly.error, retryable: friendly.retryable });
   }
 }
