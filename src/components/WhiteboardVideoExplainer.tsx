@@ -758,18 +758,23 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
     [topicInput, language, stopPlayback, selectedVoiceUri, playSceneAt, playbackSpeed, muted]
   );
 
+  const handleGenerateRef = useRef(handleGenerate);
+  handleGenerateRef.current = handleGenerate;
+
   useEffect(() => {
-    if (initialTopic) {
-      setTopicInput(initialTopic);
-    }
-    if (initialLanguage) {
-      setLanguage(initialLanguage);
-    }
-    if (autoGenerateSignal > 0 && autoGenerateSignal !== lastAutoSignalRef.current && initialTopic.trim()) {
+    if (autoGenerateSignal > 0 && autoGenerateSignal !== lastAutoSignalRef.current) {
       lastAutoSignalRef.current = autoGenerateSignal;
-      void handleGenerate(initialTopic, initialLanguage);
+      if (initialTopic) {
+        setTopicInput(initialTopic);
+      }
+      if (initialLanguage) {
+        setLanguage(initialLanguage);
+      }
+      if (initialTopic.trim()) {
+        void handleGenerateRef.current(initialTopic, initialLanguage);
+      }
     }
-  }, [initialTopic, initialLanguage, autoGenerateSignal, handleGenerate]);
+  }, [autoGenerateSignal, initialTopic, initialLanguage]);
 
   const handleTogglePlay = () => {
     if (!storyboard) return;

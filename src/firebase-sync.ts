@@ -1150,7 +1150,8 @@ function attachMultiClassArrayListener(
     const q = query(
       collection(db, cfg.colName),
       where('schoolId', '==', SCHOOL_ID),
-      where(cfg.classField, '==', cls)
+      where(cfg.classField, '==', cls),
+      limit(200)
     );
     const unsub = onSnapshot(
       q,
@@ -1228,7 +1229,8 @@ function attachMultiClassAttendanceListener(
     const q = query(
       collection(db, 'attendance_days'),
       where('schoolId', '==', SCHOOL_ID),
-      where('targetClass', '==', cls)
+      where('targetClass', '==', cls),
+      limit(180)
     );
     const unsub = onSnapshot(
       q,
@@ -1281,7 +1283,7 @@ function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncScope):
       dataUnsubscribers.push(unsubStud);
     }
 
-    // 2. ONLY this student's own Parent-Teacher notes
+    // 2. ONLY this student's own Parent-Teacher notes (bounded for quota efficiency)
     const ptCfg = cfgByKey.get('PT_NOTES')!;
     const ptStorageKey = bridge.DB_KEYS.PT_NOTES;
     if (ptStorageKey && scope.studentId) {
@@ -1289,7 +1291,8 @@ function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncScope):
         query(
           collection(db, 'parent_teacher_notes'),
           where('schoolId', '==', SCHOOL_ID),
-          where('studentId', '==', scope.studentId)
+          where('studentId', '==', scope.studentId),
+          limit(60)
         ),
         (snapshot) => {
           const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
@@ -1317,13 +1320,19 @@ function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncScope):
       attachMultiClassAttendanceListener(bridge, bridge.DB_KEYS.ATTENDANCE, [scope.studentClass]);
     }
 
-    // 4. Teacher names ONLY (passwords STRICTLY stripped, deleted teachers omitted) for Parent-Teacher Connect dropdown
+    // 4. Teacher names ONLY (passwords STRICTLY stripped, one-time bounded read instead of 800 live listeners)
     const tchCfg = cfgByKey.get('TEACHERS')!;
     const tchStorageKey = bridge.DB_KEYS.TEACHERS;
     if (tchStorageKey) {
-      const unsubTch = onSnapshot(
-        schoolQuery('teachers'),
-        (snapshot) => {
+      let cancelled = false;
+      dataUnsubscribers.push(() => {
+        cancelled = true;
+      });
+      void getDocs(
+        query(collection(db, 'teachers'), where('schoolId', '==', SCHOOL_ID), limit(80))
+      )
+        .then((snapshot) => {
+          if (cancelled) return;
           const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
           snapshot.forEach((docSnap) => {
             const d = docSnap.data() as Record<string, unknown>;
@@ -1332,12 +1341,10 @@ function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncScope):
             }
           });
           applyArraySnapshot(bridge, tchCfg, tchStorageKey, docs, true);
-        },
-        (error) => {
+        })
+        .catch((error) => {
           handleFirestoreError(error, OperationType.LIST, 'teachers');
-        }
-      );
-      dataUnsubscribers.push(unsubTch);
+        });
     }
 
     // 5. Call logs are NEVER sent to student devices
@@ -1487,49 +1494,19 @@ async function verifyTeacherLoginInCloud(
 
 function resolveInitialScopeFromStorage(bridge: SvisCloudBridge): SvisSyncScope {
   try {
-    const preferred = localStorage.getItem(bridge.DB_KEYS.ACTIVE_PORTAL) || '';
-    const mgmtRaw = localStorage.getItem(bridge.DB_KEYS.MGMT_SESSION);
-    const teacherRaw = localStorage.getItem(bridge.DB_KEYS.TEACHER_SESSION);
+    // Always start in Student Portal scope on app launch (Teacher/Management activate only when unlocked)
     const studentRaw = localStorage.getItem(bridge.DB_KEYS.STUDENT_SESSION);
-
-    const parseMgmt = (): SvisSyncScope | null => {
-      if (!mgmtRaw) return null;
-      const parsed = JSON.parse(mgmtRaw);
-      if (parsed && typeof parsed.passHash === 'string' && parsed.passHash.length === 64) {
-        return { role: 'management' };
-      }
-      return null;
-    };
-    const parseTeacher = (): SvisSyncScope | null => {
-      if (!teacherRaw) return null;
-      const parsed = JSON.parse(teacherRaw);
-      if (parsed && typeof parsed.id === 'string' && parsed.id) {
-        return {
-          role: 'teacher',
-          teacherId: parsed.id,
-          assignedClasses: Array.isArray(parsed.assignedClasses) ? parsed.assignedClasses : [],
-        };
-      }
-      return null;
-    };
-    const parseStudent = (): SvisSyncScope | null => {
-      if (!studentRaw) return null;
-      const parsed = JSON.parse(studentRaw);
-      if (parsed && typeof parsed.id === 'string' && parsed.id && parsed.studentClass) {
-        return {
-          role: 'student',
-          studentId: parsed.id,
-          studentClass: String(parsed.studentClass),
-          section: normSection(parsed.section),
-        };
-      }
-      return null;
-    };
-
-    if (preferred === 'management') return parseMgmt() || { role: 'none' };
-    if (preferred === 'teacher') return parseTeacher() || { role: 'none' };
-    if (preferred === 'student') return parseStudent() || { role: 'none' };
-    return parseStudent() || parseTeacher() || parseMgmt() || { role: 'none' };
+    if (!studentRaw) return { role: 'none' };
+    const parsed = JSON.parse(studentRaw);
+    if (parsed && typeof parsed.id === 'string' && parsed.id && parsed.studentClass) {
+      return {
+        role: 'student',
+        studentId: parsed.id,
+        studentClass: String(parsed.studentClass),
+        section: normSection(parsed.section),
+      };
+    }
+    return { role: 'none' };
   } catch {
     return { role: 'none' };
   }

@@ -2344,9 +2344,9 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="studDobInput">Date of Birth (DDMMYYYY)</label>
-            <input type="text" id="studDobInput" class="form-input" placeholder="e.g. 15082012" maxlength="8" pattern="\d{8}" required>
+            <input type="text" id="studDobInput" class="form-input" inputmode="numeric" autocomplete="off" placeholder="e.g. 15082012" maxlength="10" required>
             <span style="font-size: 0.74rem; color: #64748b; margin-top: 4px; display: block; text-align: left;">
-              8-digit date format. Session stays saved automatically and permanently!
+              8-digit date format (DDMMYYYY). Session stays saved automatically!
             </span>
           </div>
 
@@ -6222,7 +6222,12 @@
 
       const selClass = document.getElementById('studClassSelect').value;
       const selSection = normalizeSection(document.getElementById('studSectionSelect') ? document.getElementById('studSectionSelect').value : 'Section A');
-      const dob = document.getElementById('studDobInput').value.trim();
+      const rawDob = document.getElementById('studDobInput').value.trim();
+      const dob = rawDob.replace(/\D/g, '');
+      if (dob.length !== 8) {
+        showToast('Please enter valid 8-digit Date of Birth (DDMMYYYY), e.g. 15082012.', 'error');
+        return;
+      }
 
       const submitBtn = e.target ? e.target.querySelector('button[type="submit"]') : null;
       const origBtnText = submitBtn ? submitBtn.textContent : '';
@@ -6233,11 +6238,18 @@
 
       let match = null;
       try {
+        // Wait briefly if Firebase sync module is still booting on slow mobile networks
+        if (typeof window.__svisVerifyStudentLogin !== 'function') {
+          const waitStart = Date.now();
+          while (typeof window.__svisVerifyStudentLogin !== 'function' && Date.now() - waitStart < 5000) {
+            await new Promise(r => setTimeout(r, 120));
+          }
+        }
         if (typeof window.__svisVerifyStudentLogin === 'function') {
           match = await window.__svisVerifyStudentLogin(selClass, selSection, dob);
         } else if (Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.STUDENTS)) {
           const students = CLOUD_MEMORY_STORE[DB_KEYS.STUDENTS] || [];
-          match = students.find(s => s.studentClass === selClass && normalizeSection(s.section) === selSection && s.dob === dob) || null;
+          match = students.find(s => s.studentClass === selClass && normalizeSection(s.section) === selSection && String(s.dob || '').replace(/\D/g, '') === dob) || null;
         }
       } catch (err) {
         console.error('Student verification error:', err);
@@ -7252,6 +7264,12 @@
 
       let match = null;
       try {
+        if (typeof window.__svisVerifyTeacherLogin !== 'function') {
+          const waitStart = Date.now();
+          while (typeof window.__svisVerifyTeacherLogin !== 'function' && Date.now() - waitStart < 5000) {
+            await new Promise(r => setTimeout(r, 120));
+          }
+        }
         if (typeof window.__svisVerifyTeacherLogin === 'function') {
           const res = await window.__svisVerifyTeacherLogin(id, pwd);
           if (res && res.ok && res.teacher) {
@@ -7443,6 +7461,9 @@
       renderTeacherPtNotes();
     }
 
+    let tempPhotoReadyPromise = Promise.resolve();
+    let tempPdfReadyPromise = Promise.resolve();
+
     function handlePhotoUploadPreview(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -7453,53 +7474,58 @@
       }
       tempUploadedPhotoFileName = file.name || 'homework_photo.jpg';
       tempUploadedPhotoMime = 'image/jpeg';
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const rawDataUrl = event.target.result;
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const maxDim = 1100;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w >= h) {
-                h = Math.round((h * maxDim) / w);
-                w = maxDim;
-              } else {
-                w = Math.round((w * maxDim) / h);
-                h = maxDim;
+      tempPhotoReadyPromise = new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onerror = () => resolve();
+        reader.onload = (event) => {
+          const rawDataUrl = event.target.result;
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDim = 1100;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
               }
+              const canvas = document.createElement('canvas');
+              canvas.width = w || 800;
+              canvas.height = h || 800;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              tempUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+            } catch (err) {
+              tempUploadedPhotoBase64 = rawDataUrl;
             }
-            const canvas = document.createElement('canvas');
-            canvas.width = w || 800;
-            canvas.height = h || 800;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            tempUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
-          } catch (err) {
+            const approxKb = Math.max(1, Math.round((tempUploadedPhotoBase64.length * 0.75) / 1024));
+            const origKb = Math.max(1, Math.round(file.size / 1024));
+            const infoEl = document.getElementById('photoCompressedInfo');
+            if (infoEl) {
+              infoEl.innerText = `✅ Auto-compressed: ${origKb} KB → ${approxKb} KB (Storage Saved)`;
+            }
+            document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
+            document.getElementById('photoPreviewArea').style.display = 'block';
+            resolve();
+          };
+          img.onerror = () => {
             tempUploadedPhotoBase64 = rawDataUrl;
-          }
-          const approxKb = Math.max(1, Math.round((tempUploadedPhotoBase64.length * 0.75) / 1024));
-          const origKb = Math.max(1, Math.round(file.size / 1024));
-          const infoEl = document.getElementById('photoCompressedInfo');
-          if (infoEl) {
-            infoEl.innerText = `✅ Auto-compressed: ${origKb} KB → ${approxKb} KB (Storage Saved)`;
-          }
-          document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
-          document.getElementById('photoPreviewArea').style.display = 'block';
+            tempUploadedPhotoMime = file.type || 'image/jpeg';
+            document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
+            document.getElementById('photoPreviewArea').style.display = 'block';
+            resolve();
+          };
+          img.src = rawDataUrl;
         };
-        img.onerror = () => {
-          tempUploadedPhotoBase64 = rawDataUrl;
-          tempUploadedPhotoMime = file.type || 'image/jpeg';
-          document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
-          document.getElementById('photoPreviewArea').style.display = 'block';
-        };
-        img.src = rawDataUrl;
-      };
-      reader.readAsDataURL(file);
+        reader.readAsDataURL(file);
+      });
     }
 
     function handlePdfUploadPreview(e) {
@@ -7515,13 +7541,17 @@
       const sizeLabel = file.size >= 1024 * 1024
         ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        tempUploadedPdfBase64 = event.target.result;
-        document.getElementById('pdfFileName').innerText = `${file.name} (${sizeLabel})`;
-        document.getElementById('pdfPreviewBadge').style.display = 'block';
-      };
-      reader.readAsDataURL(file);
+      tempPdfReadyPromise = new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onerror = () => resolve();
+        reader.onload = (event) => {
+          tempUploadedPdfBase64 = event.target.result;
+          document.getElementById('pdfFileName').innerText = `${file.name} (${sizeLabel})`;
+          document.getElementById('pdfPreviewBadge').style.display = 'block';
+          resolve();
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     async function handleTeacherSubmitHomework(e) {
@@ -7544,6 +7574,7 @@
       }
 
       try {
+        await Promise.all([tempPhotoReadyPromise, tempPdfReadyPromise]);
         const subject = document.getElementById('hwSubjectSelect').value;
         const assignedDate = document.getElementById('hwAssignedDate') ? document.getElementById('hwAssignedDate').value : getFormattedDate(0);
         const dueDate = document.getElementById('hwDueDate').value;
@@ -9879,19 +9910,14 @@
       const reader = new FileReader();
       reader.onload = function(e) {
         const rawDataUrl = e.target.result;
-        if (file.type === 'image/svg+xml') {
-          tempPendingLogoDataUrl = rawDataUrl;
-          if (previewImg) previewImg.src = rawDataUrl;
-          if (previewWrap) previewWrap.style.display = 'block';
-          return;
-        }
+        const isSvg = file.type === 'image/svg+xml';
 
         const img = new Image();
         img.onload = function() {
           try {
             const maxDim = 400;
-            let width = img.width;
-            let height = img.height;
+            let width = img.naturalWidth || img.width || 300;
+            let height = img.naturalHeight || img.height || 300;
             if (width > maxDim || height > maxDim) {
               if (width >= height) {
                 height = Math.round((height * maxDim) / width);
@@ -9908,12 +9934,22 @@
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             tempPendingLogoDataUrl = canvas.toDataURL('image/png');
           } catch (err) {
+            if (isSvg) {
+              tempPendingLogoDataUrl = '';
+              showToast('Could not convert SVG logo. Please upload a PNG or JPG logo image.', 'error');
+              return;
+            }
             tempPendingLogoDataUrl = rawDataUrl;
           }
           if (previewImg) previewImg.src = tempPendingLogoDataUrl;
           if (previewWrap) previewWrap.style.display = 'block';
         };
         img.onerror = function() {
+          if (isSvg) {
+            tempPendingLogoDataUrl = '';
+            showToast('Could not load SVG logo. Please upload a PNG or JPG logo image.', 'error');
+            return;
+          }
           tempPendingLogoDataUrl = rawDataUrl;
           if (previewImg) previewImg.src = rawDataUrl;
           if (previewWrap) previewWrap.style.display = 'block';
@@ -12939,38 +12975,14 @@
     };
 
     function openSavedOrDefaultPortal() {
-      const preferred = getActivePortalSession();
-      if (preferred === 'management' && isMgmtAdminVerified()) {
-        navTo('management');
-        return;
-      }
-      if (preferred === 'teacher' && getTeacherSession()) {
-        navTo('teacher');
-        return;
-      }
-      if (preferred === 'student' && getStudentSession()) {
-        applyPortalSyncScope('main');
-        renderStudentDashboard();
-        return;
-      }
-      // Fallback if user has a single saved session from before ACTIVE_PORTAL was introduced
+      // ALWAYS open Student Portal first on every app launch!
+      // If a student has already logged in, their Student Dashboard stays open automatically.
+      // Teacher & Management portals are never auto-opened on launch (accessible only via passcode).
       if (getStudentSession()) {
         setActivePortalSession('student');
-        applyPortalSyncScope('main');
-        renderStudentDashboard();
-        return;
+      } else {
+        clearActivePortalSession();
       }
-      if (getTeacherSession()) {
-        setActivePortalSession('teacher');
-        navTo('teacher');
-        return;
-      }
-      if (isMgmtAdminVerified()) {
-        setActivePortalSession('management');
-        navTo('management');
-        return;
-      }
-      // First-time / logged-out visitor: always show Student Portal Login only (zero PII synced)
       applyPortalSyncScope('main');
       renderStudentDashboard();
     }
