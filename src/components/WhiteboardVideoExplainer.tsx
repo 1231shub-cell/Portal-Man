@@ -10,7 +10,6 @@ import {
   Subtitles,
   Lightbulb,
   Lock,
-  Share2,
   Gift,
   CheckCircle2,
   AlertCircle,
@@ -69,52 +68,66 @@ const STORAGE_USED_KEY = 'free_explainer_videos_used';
 const STORAGE_BONUS_KEY = 'svis_explainer_bonus_credits';
 const STORAGE_RESET_DATE_KEY = 'svis_explainer_quota_date';
 
-const QUICK_TOPICS: Array<{ emoji: string; label: string; topic: string; bg: string; border: string; text: string }> = [
+const QUICK_TOPICS: Array<{
+  emoji: string;
+  label: string;
+  subject: string;
+  topic: string;
+  bg: string;
+  border: string;
+  text: string;
+}> = [
   {
     emoji: '🌱',
     label: 'Photosynthesis',
+    subject: 'Science',
     topic: 'How Photosynthesis works in plants step by step',
-    bg: 'bg-emerald-50 hover:bg-emerald-100',
+    bg: 'bg-emerald-50/80 hover:bg-emerald-100/80',
     border: 'border-emerald-200',
-    text: 'text-emerald-900',
+    text: 'text-emerald-950',
   },
   {
     emoji: '🌧️',
     label: 'Water Cycle',
+    subject: 'EVS · Geography',
     topic: 'The Water Cycle: Evaporation, Condensation, and Precipitation',
-    bg: 'bg-sky-50 hover:bg-sky-100',
+    bg: 'bg-sky-50/80 hover:bg-sky-100/80',
     border: 'border-sky-200',
-    text: 'text-sky-900',
+    text: 'text-sky-950',
   },
   {
     emoji: '🪐',
     label: 'Solar System',
+    subject: 'Space Science',
     topic: 'Our Solar System and the 8 Planets orbiting the Sun',
-    bg: 'bg-indigo-50 hover:bg-indigo-100',
+    bg: 'bg-indigo-50/80 hover:bg-indigo-100/80',
     border: 'border-indigo-200',
-    text: 'text-indigo-900',
+    text: 'text-indigo-950',
   },
   {
     emoji: '➗',
     label: 'Fractions Easy',
+    subject: 'Mathematics',
     topic: 'Understanding Fractions, Numerator, Denominator and Equivalent Fractions',
-    bg: 'bg-amber-50 hover:bg-amber-100',
+    bg: 'bg-amber-50/80 hover:bg-amber-100/80',
     border: 'border-amber-200',
     text: 'text-amber-950',
   },
   {
     emoji: '🫀',
     label: 'Digestive System',
+    subject: 'Biology',
     topic: 'How the Human Digestive System breaks down food',
-    bg: 'bg-rose-50 hover:bg-rose-100',
+    bg: 'bg-rose-50/80 hover:bg-rose-100/80',
     border: 'border-rose-200',
-    text: 'text-rose-900',
+    text: 'text-rose-950',
   },
   {
     emoji: '🇮🇳',
     label: 'Indian Constitution',
+    subject: 'Civics · SST',
     topic: 'Key Features and Fundamental Rights of the Indian Constitution',
-    bg: 'bg-orange-50 hover:bg-orange-100',
+    bg: 'bg-orange-50/80 hover:bg-orange-100/80',
     border: 'border-orange-200',
     text: 'text-orange-950',
   },
@@ -872,56 +885,45 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
     }, 1000);
   };
 
-  const handleShareUnlock = async () => {
-    const shareText = 'Solve any school chapter doubt with interactive whiteboard videos in Doubt Solver at Sanskar Valley International School Portal!';
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'SVIS Doubt Solver', text: shareText, url: window.location.href });
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(`${shareText} ${window.location.href}`);
-      }
-    } catch {
-      // Ignore user cancel
-    }
-    grantBonusVideos(3, 'Thank you for sharing! +3 Free Doubt Solver videos unlocked.');
-  };
-
   const activeScene = storyboard?.scenes[sceneIndex] || null;
   const totalScenes = storyboard?.scenes.length || 0;
   const globalTimelineValue = totalScenes > 0 ? sceneIndex + sceneProgress : 0;
 
   return (
-    <div className="svis-edu-module w-full text-slate-900">
-      {/* Cheerful Classroom Header Banner */}
-      <div className="rounded-2xl bg-gradient-to-br from-sky-600 via-blue-600 to-indigo-700 text-white p-5 sm:p-6 mb-5 shadow-md">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 text-2xl">
+    <div className="svis-edu-module w-full text-slate-900 space-y-6">
+      {/* Institutional Smart Classroom Hero Banner */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#1e1b4b] via-[#27348b] to-[#1d4ed8] text-white p-6 sm:p-8 shadow-lg">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 text-3xl shadow-sm">
               💡
             </div>
-            <div>
-              <p className="text-xs font-semibold text-sky-100 m-0 mb-0.5">
+            <div className="space-y-1.5">
+              <p className="text-xs sm:text-sm font-semibold text-sky-200 tracking-wide">
                 Smart Visual Classroom · Hindi, English &amp; Hinglish
               </p>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight m-0 leading-tight">
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
                 Doubt Solver (डाउट सॉल्वर)
               </h3>
-              <p className="text-xs sm:text-sm text-blue-100 mt-1 m-0">
+              <p className="text-sm sm:text-base text-blue-100/95 max-w-2xl leading-relaxed">
                 कोई भी कठिन टॉपिक या सवाल लिखें — टीचर बोर्ड पर चित्र बनाकर आसान भाषा में समझाएंगी!
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 self-start sm:self-center bg-white/15 border border-white/25 rounded-xl px-3.5 py-2.5">
-            <span className="text-xs sm:text-sm font-bold text-white tabular-nums whitespace-nowrap">
-              🎬 {Math.min(freeVideosLeft, FREE_VIDEOS_LIMIT)} of {FREE_VIDEOS_LIMIT} Free Left
-              {freeVideosLeft > FREE_VIDEOS_LIMIT ? ` (+${freeVideosLeft - FREE_VIDEOS_LIMIT})` : ''}
-            </span>
+          <div className="flex items-center justify-between sm:justify-start gap-4 self-stretch md:self-center bg-white/12 border border-white/25 rounded-2xl px-5 py-3.5 shrink-0">
+            <div>
+              <div className="text-[11px] font-semibold text-sky-200">Daily Free Credits</div>
+              <div className="text-sm sm:text-base font-extrabold text-white tabular-nums whitespace-nowrap mt-0.5">
+                {Math.min(freeVideosLeft, FREE_VIDEOS_LIMIT)} of {FREE_VIDEOS_LIMIT} Free Left
+                {freeVideosLeft > FREE_VIDEOS_LIMIT ? ` (+${freeVideosLeft - FREE_VIDEOS_LIMIT})` : ''}
+              </div>
+            </div>
             {freeVideosLeft === 0 && (
               <button
                 type="button"
                 onClick={() => setShowUnlockModal(true)}
-                className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-colors whitespace-nowrap"
+                className="px-4 py-2.5 min-h-[42px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap shrink-0 shadow-sm"
               >
                 Unlock +3
               </button>
@@ -930,55 +932,82 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
         </div>
       </div>
 
-      {/* Friendly Ask-Your-Doubt Card */}
-      <div className="bg-white rounded-2xl border border-sky-200 shadow-sm p-4 sm:p-5 mb-5">
-        <label htmlFor="wbTopicInput" className="block text-sm font-bold text-slate-800 mb-2">
-          ✍️ Apna Doubt ya Topic Likhein (Type your question or paste a paragraph)
-        </label>
-        <textarea
-          id="wbTopicInput"
-          rows={3}
-          value={topicInput}
-          onChange={(e) => setTopicInput(e.target.value)}
-          placeholder="जैसे: Photosynthesis kaise hota hai? या Fractions samjhaiye... या अपनी किताब का कोई पैराग्राफ पेस्ट करें"
-          className="w-full rounded-xl border-2 border-sky-100 bg-sky-50/40 px-4 py-3 text-sm sm:text-base text-slate-900 focus:outline-none focus:border-sky-500 focus:bg-white transition-colors resize-y"
-          maxLength={1500}
-        />
-
-        {/* Colorful Kid-Friendly Quick Topic Cards */}
-        <div className="mt-3.5 mb-4">
-          <p className="text-xs font-semibold text-slate-500 mb-2 m-0">
-            ✨ Popular Topics — Tap to try instantly:
+      {/* Systematic Ask-Your-Doubt Card */}
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
+        {/* Step 1: Question Box */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="wbTopicInput" className="text-base sm:text-lg font-extrabold text-slate-900">
+              01. Apna Doubt ya Topic Likhein
+            </label>
+            <span className="text-xs font-medium text-slate-500 tabular-nums">
+              {topicInput.length} / 1500
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Apna sawal likhein ya textbook ka koi paragraph paste karein.
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <textarea
+            id="wbTopicInput"
+            rows={4}
+            value={topicInput}
+            onChange={(e) => setTopicInput(e.target.value)}
+            placeholder="जैसे: Photosynthesis kaise hota hai? या Fractions samjhaiye... या अपनी किताब का कोई पैराग्राफ पेस्ट करें"
+            className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50/70 px-5 py-4 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 leading-relaxed focus:outline-none focus:border-blue-600 focus:bg-white transition-colors resize-y"
+            maxLength={1500}
+          />
+        </div>
+
+        {/* Popular School Topics Grid */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs sm:text-sm font-bold text-slate-700">
+              Popular School Topics — Tap karke try karein
+            </p>
+            {topicInput.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => setTopicInput('')}
+                className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {QUICK_TOPICS.map((item) => (
               <button
                 key={item.label}
                 type="button"
                 onClick={() => setTopicInput(item.topic)}
-                className={`flex items-center gap-1.5 px-3 py-2.5 min-h-[42px] rounded-xl border text-xs font-bold transition-all text-left ${item.bg} ${item.border} ${item.text}`}
+                className={`flex items-center gap-3.5 px-4 py-3.5 min-h-[58px] rounded-2xl border transition-all text-left ${item.bg} ${item.border} ${item.text}`}
               >
-                <span className="text-base shrink-0">{item.emoji}</span>
-                <span className="truncate">{item.label}</span>
+                <span className="text-2xl shrink-0 leading-none">{item.emoji}</span>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold leading-snug truncate">{item.label}</div>
+                  <div className="text-xs opacity-75 font-medium truncate">{item.subject}</div>
+                </div>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Language Selector + Big Tactile CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 border-t border-slate-100">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <span className="text-xs font-bold text-slate-700 whitespace-nowrap">🗣️ Language:</span>
-            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+        {/* Step 2: Language Selector + Primary CTA */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-6 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <span className="text-sm font-extrabold text-slate-800 whitespace-nowrap">
+              02. Language Chunein
+            </span>
+            <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-100 rounded-2xl border border-slate-200/80">
               {(['Hindi', 'English', 'Hinglish'] as VoiceLanguageMode[]).map((lang) => (
                 <button
                   key={lang}
                   type="button"
                   onClick={() => setLanguage(lang)}
-                  className={`py-2 px-3.5 min-h-[40px] text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
+                  className={`py-2.5 px-4 min-h-[44px] text-xs sm:text-sm font-bold rounded-xl transition-all whitespace-nowrap ${
                     language === lang
-                      ? 'bg-sky-600 text-white shadow-xs'
-                      : 'bg-transparent text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#1e1b4b] text-white shadow-sm'
+                      : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60'
                   }`}
                 >
                   {lang}
@@ -991,16 +1020,16 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
             type="button"
             disabled={loading}
             onClick={() => void handleGenerate()}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 py-3 px-6 min-h-[48px] rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 disabled:opacity-60 text-white text-sm font-extrabold shadow-sm transition-all whitespace-nowrap"
+            className="w-full md:w-auto flex items-center justify-center gap-2.5 py-3.5 px-7 min-h-[54px] rounded-2xl bg-gradient-to-r from-[#1e1b4b] via-[#2b3087] to-[#2563eb] hover:opacity-95 disabled:opacity-60 text-white text-sm sm:text-base font-extrabold shadow-md transition-all whitespace-nowrap shrink-0"
           >
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Board Taiyaar Ho Raha Hai...</span>
+                <Loader2 className="w-5 h-5 animate-spin shrink-0" />
+                <span>Board Taiyaar Ho Raha Hai…</span>
               </>
             ) : (
               <>
-                <Lightbulb className="w-4 h-4" />
+                <Lightbulb className="w-5 h-5 shrink-0" />
                 <span>Solve My Doubt on Whiteboard</span>
               </>
             )}
@@ -1008,95 +1037,95 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
         </div>
 
         {errorMsg && (
-          <div className="mt-3.5 flex items-start gap-2 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-3 rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm font-medium text-rose-800">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
             <span>{errorMsg}</span>
           </div>
         )}
       </div>
 
-      {/* Cheerful Loading Card */}
+      {/* Loading Card */}
       {loading && (
-        <div className="bg-white border-2 border-sky-200 rounded-2xl p-8 sm:p-10 text-center shadow-sm">
-          <div className="w-14 h-14 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center mx-auto mb-3">
-            <Loader2 className="w-7 h-7 animate-spin" />
+        <div className="bg-white border border-blue-200 rounded-3xl p-10 sm:p-14 text-center shadow-sm space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
+            <Loader2 className="w-8 h-8 animate-spin" />
           </div>
-          <h4 className="text-base sm:text-lg font-extrabold text-slate-900 m-0 mb-1">
-            Teacher aapke liye Whiteboard Lesson bana rahi hain...
+          <h4 className="text-lg sm:text-xl font-extrabold text-slate-900">
+            Teacher aapke liye Whiteboard Lesson bana rahi hain…
           </h4>
-          <p className="text-xs sm:text-sm text-slate-600 m-0">
-            5–6 visual diagrams, aasan points aur Indian Female teacher voice taiyaar ki ja rahi hai.
+          <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+            5–6 visual diagrams, aasan revision points aur natural teacher voice taiyaar ki ja rahi hai.
           </p>
         </div>
       )}
 
-      {/* Interactive Kid-Friendly Whiteboard Player */}
+      {/* Interactive Classroom Whiteboard Player */}
       {!loading && storyboard && activeScene && (
-        <div className="space-y-4">
-          {/* Warm Classroom Whiteboard Frame */}
-          <div className="rounded-2xl bg-gradient-to-b from-amber-200 via-amber-100 to-amber-200 p-2.5 sm:p-3.5 shadow-md border-2 border-amber-300">
-            {/* Inner Clean Whiteboard Surface */}
-            <div className="bg-white rounded-xl border border-amber-200/80 overflow-hidden">
+        <div className="space-y-6">
+          {/* Classroom Whiteboard Frame */}
+          <div className="rounded-3xl bg-gradient-to-b from-amber-200 via-amber-100 to-amber-200 p-3 sm:p-4 shadow-md border-2 border-amber-300/90">
+            <div className="bg-white rounded-2xl border border-amber-200/80 overflow-hidden">
               {/* Top Whiteboard Info Bar */}
-              <div className="px-4 py-3 bg-sky-50/80 border-b border-sky-100 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-sky-700 m-0">
+              <div className="px-5 sm:px-7 py-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-xs font-bold text-blue-700">
                     {storyboard.subjectArea} · Step {sceneIndex + 1} of {totalScenes}
                   </p>
-                  <h4 className="text-sm sm:text-base font-extrabold text-slate-900 truncate m-0">
+                  <h4 className="text-base sm:text-xl font-extrabold text-slate-900 truncate">
                     {storyboard.topicTitle}
                   </h4>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCaptions((v) => !v)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                  className={`flex items-center gap-2 px-4 py-2 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
                     showCaptions
-                      ? 'bg-sky-600 text-white'
-                      : 'bg-white border border-slate-300 text-slate-700'
+                      ? 'bg-[#1e1b4b] text-white'
+                      : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                   }`}
                   title="Show / Hide Subtitles"
                 >
-                  <Subtitles className="w-3.5 h-3.5" />
-                  <span>Captions</span>
+                  <Subtitles className="w-4 h-4 shrink-0" />
+                  <span>{showCaptions ? 'Captions On' : 'Captions Off'}</span>
                 </button>
               </div>
 
-              <div className="p-3 sm:p-4">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <h5 className="text-sm sm:text-base font-extrabold text-indigo-950 m-0">
+              <div className="p-5 sm:p-7 space-y-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h5 className="text-base sm:text-lg font-extrabold text-slate-900">
                     {sceneIndex + 1}. {activeScene.title}
                   </h5>
-                  <span className="text-xs font-mono font-bold tabular-nums text-sky-700 whitespace-nowrap">
+                  <span className="text-xs sm:text-sm font-mono font-bold tabular-nums text-blue-700 whitespace-nowrap">
                     {Math.round(sceneProgress * 100)}%
                   </span>
                 </div>
 
-                {/* Animated Diagram */}
-                <div className="rounded-xl overflow-hidden border border-sky-100">
+                {/* Animated Diagram Stage */}
+                <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50/40">
                   <WhiteboardDiagramCanvas scene={activeScene} progress={sceneProgress} />
                 </div>
 
                 {/* 3 Crisp Progressive Takeaways */}
-                <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-2">
+                <div className="pt-4 border-t border-slate-100 space-y-3">
+                  <p className="text-xs font-bold text-slate-500">Key Points to Remember</p>
                   {(activeScene.bullets || []).slice(0, 3).map((bullet, bIdx) => {
                     const thresholds = [0.28, 0.54, 0.76];
                     const visible = sceneProgress >= thresholds[bIdx];
                     return (
                       <div
                         key={`${sceneIndex}-b-${bIdx}`}
-                        className={`flex items-start gap-2.5 p-2.5 rounded-xl transition-all duration-300 ${
+                        className={`flex items-start gap-3.5 p-4 rounded-2xl transition-all duration-300 ${
                           visible
-                            ? 'bg-emerald-50/70 border border-emerald-200/70 opacity-100 svis-wb-fade'
-                            : 'bg-slate-50 border border-transparent opacity-25'
+                            ? 'bg-emerald-50/75 border border-emerald-200/80 opacity-100 svis-wb-fade'
+                            : 'bg-slate-50 border border-slate-100 opacity-35'
                         }`}
                       >
                         <CheckCircle2
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
+                          className={`w-5 h-5 shrink-0 mt-0.5 ${
                             visible ? 'text-emerald-600' : 'text-slate-300'
                           }`}
                         />
-                        <span className="text-xs sm:text-sm font-medium text-slate-800 leading-snug">
+                        <span className="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
                           {bullet}
                         </span>
                       </div>
@@ -1107,8 +1136,8 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
 
               {/* Synchronized Subtitle Bar */}
               {showCaptions && (
-                <div className="bg-slate-900 px-4 py-3 text-center">
-                  <p className="text-xs sm:text-sm font-medium text-white leading-relaxed m-0">
+                <div className="bg-slate-900 px-6 py-4 text-center">
+                  <p className="text-sm sm:text-base font-medium text-white leading-relaxed max-w-3xl mx-auto">
                     {activeScene.captionText}
                   </p>
                 </div>
@@ -1116,24 +1145,22 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
             </div>
 
             {/* Classroom Marker Tray */}
-            <div className="flex items-center justify-between px-3 pt-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-9 h-2 rounded-full bg-sky-600 shadow-xs" />
-                <span className="inline-block w-9 h-2 rounded-full bg-emerald-600 shadow-xs" />
-                <span className="inline-block w-9 h-2 rounded-full bg-rose-500 shadow-xs" />
-                <span className="inline-block w-7 h-2.5 rounded-sm bg-slate-700 ml-2" />
+            <div className="flex items-center justify-between px-4 pt-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-block w-10 h-2 rounded-full bg-blue-600 shadow-xs" />
+                <span className="inline-block w-10 h-2 rounded-full bg-emerald-600 shadow-xs" />
+                <span className="inline-block w-10 h-2 rounded-full bg-rose-500 shadow-xs" />
+                <span className="inline-block w-8 h-2.5 rounded-sm bg-slate-700 ml-2" />
               </div>
-              <span className="text-[11px] font-bold text-amber-900">
-                Smart Classroom Board
-              </span>
+              <span className="text-xs font-bold text-amber-950">Smart Classroom Board</span>
             </div>
           </div>
 
-          {/* Mobile-Friendly Playback Control Deck */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="text-xs font-mono font-bold tabular-nums text-slate-600 whitespace-nowrap">
-                Scene {sceneIndex + 1}/{totalScenes}
+          {/* Playback Control Deck */}
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-4">
+              <span className="text-xs sm:text-sm font-mono font-bold tabular-nums text-slate-600 whitespace-nowrap">
+                Scene {sceneIndex + 1} / {totalScenes}
               </span>
               <input
                 type="range"
@@ -1143,32 +1170,32 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
                 value={globalTimelineValue}
                 onChange={(e) => handleScrub(parseFloat(e.target.value))}
                 aria-label="Lesson timeline scrubber"
-                className="flex-1 accent-sky-600 cursor-pointer h-2.5"
+                className="flex-1 accent-blue-700 cursor-pointer h-2.5"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => handleStepScene(-1)}
                   disabled={sceneIndex === 0}
-                  className="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 flex items-center justify-center transition-colors"
+                  className="p-3 min-w-[46px] min-h-[46px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 flex items-center justify-center transition-colors"
                   title="Previous Scene"
                 >
-                  <SkipBack className="w-4 h-4" />
+                  <SkipBack className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={handleTogglePlay}
-                  className="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold shadow-xs transition-colors whitespace-nowrap"
+                  className="flex items-center justify-center gap-2.5 px-6 py-3 min-h-[46px] rounded-xl bg-[#1e1b4b] hover:bg-[#312e81] text-white text-sm sm:text-base font-extrabold shadow-xs transition-colors whitespace-nowrap"
                 >
                   {voiceLoading && isPlaying ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-5 h-5 animate-spin shrink-0" />
                   ) : isPlaying ? (
-                    <Pause className="w-4 h-4" />
+                    <Pause className="w-5 h-5 shrink-0" />
                   ) : (
-                    <Play className="w-4 h-4" />
+                    <Play className="w-5 h-5 shrink-0" />
                   )}
                   <span>{voiceLoading && isPlaying ? 'Loading Voice…' : isPlaying ? 'Pause' : 'Play'}</span>
                 </button>
@@ -1176,31 +1203,31 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
                   type="button"
                   onClick={() => handleStepScene(1)}
                   disabled={sceneIndex >= totalScenes - 1}
-                  className="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 flex items-center justify-center transition-colors"
+                  className="p-3 min-w-[46px] min-h-[46px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 flex items-center justify-center transition-colors"
                   title="Next Scene"
                 >
-                  <SkipForward className="w-4 h-4" />
+                  <SkipForward className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={handleReplay}
-                  className="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
+                  className="p-3 min-w-[46px] min-h-[46px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
                   title="Replay"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+              <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-1 border border-slate-200">
                   {([1, 1.25] as const).map((spd) => (
                     <button
                       key={spd}
                       type="button"
                       onClick={() => handleSpeedToggle(spd)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums transition-colors ${
+                      className={`px-3.5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold tabular-nums transition-colors whitespace-nowrap ${
                         playbackSpeed === spd
-                          ? 'bg-sky-600 text-white'
+                          ? 'bg-[#1e1b4b] text-white'
                           : 'bg-transparent text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -1218,66 +1245,78 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
                       playSceneAt(storyboard, sceneIndex, playbackSpeed, selectedVoiceUri, nextMuted, language);
                     }
                   }}
-                  className={`p-2.5 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition-colors ${
+                  className={`flex items-center gap-2 px-4 py-2.5 min-h-[46px] rounded-xl border text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                     muted
-                      ? 'bg-rose-50 border-rose-200 text-rose-600'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      ? 'bg-rose-50 border-rose-200 text-rose-700'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   }`}
                   title={muted ? 'Unmute Voice' : 'Mute Voice'}
                 >
-                  {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  {muted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
+                  <span>{muted ? 'Muted' : 'Audio On'}</span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Bottom Grid: Scene Steps + Teacher Voice Settings */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Bottom 2-Column Split: Lesson Steps + Teacher Voice Settings */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Storyboard Scenes */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-              <div className="flex items-center gap-2 mb-3">
-                <BookOpen className="w-4 h-4 text-sky-700" />
-                <h5 className="text-sm font-extrabold text-slate-900 m-0">
-                  Lesson Steps ({totalScenes} Scenes)
-                </h5>
+            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-6 shadow-sm flex flex-col justify-between space-y-5">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <BookOpen className="w-5 h-5 text-blue-700 shrink-0" />
+                    <h5 className="text-base font-extrabold text-slate-900">
+                      Lesson Steps ({totalScenes} Scenes)
+                    </h5>
+                  </div>
+                  <span className="text-xs font-medium text-slate-500">Tap any step to jump</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {storyboard.scenes.map((sc, idx) => {
+                    const active = idx === sceneIndex;
+                    return (
+                      <button
+                        key={`sc-${sc.sceneNumber ?? idx}-${idx}`}
+                        type="button"
+                        onClick={() => playSceneAt(storyboard, idx, playbackSpeed, selectedVoiceUri, muted, language)}
+                        className={`text-left px-4 py-3.5 min-h-[54px] rounded-2xl border text-xs sm:text-sm transition-all flex items-center justify-between gap-3 ${
+                          active
+                            ? 'bg-blue-50 border-blue-500 text-slate-900 font-extrabold shadow-xs'
+                            : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {idx + 1}. {sc.title}
+                        </span>
+                        <span className="text-xs font-bold text-blue-700 shrink-0 whitespace-nowrap">
+                          {active && isPlaying ? 'Playing' : 'Play'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {storyboard.scenes.map((sc, idx) => {
-                  const active = idx === sceneIndex;
-                  return (
-                    <button
-                      key={`sc-${sc.sceneNumber ?? idx}-${idx}`}
-                      type="button"
-                      onClick={() => playSceneAt(storyboard, idx, playbackSpeed, selectedVoiceUri, muted, language)}
-                      className={`text-left px-3.5 py-2.5 min-h-[44px] rounded-xl border text-xs transition-all flex items-center justify-between gap-2 ${
-                        active
-                          ? 'bg-sky-50 border-sky-400 text-sky-950 font-extrabold shadow-xs'
-                          : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="truncate">
-                        {idx + 1}. {sc.title}
-                      </span>
-                      <span className="text-[11px] font-bold text-sky-700 shrink-0">
-                        {active && isPlaying ? '▶ Playing' : 'Play'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+
               {storyboard.summaryLine && (
-                <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-700 leading-relaxed">
-                  <strong className="text-indigo-900">⭐ Key Takeaway:</strong> {storyboard.summaryLine}
+                <div className="pt-4 border-t border-slate-100 text-sm text-slate-700 leading-relaxed">
+                  <strong className="text-slate-900">Key Takeaway:</strong> {storyboard.summaryLine}
                 </div>
               )}
             </div>
 
             {/* Natural Human AI Teacher Voice Picker */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <h5 className="text-sm font-extrabold text-slate-900 m-0">👩‍🏫 Teacher Voice</h5>
-                  <span className="text-[11px] font-bold text-emerald-700">Natural Human Voice</span>
+            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 shadow-sm flex flex-col justify-between space-y-5">
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h5 className="text-base font-extrabold text-slate-900">Teacher Voice</h5>
+                    <span className="text-xs font-bold text-emerald-700">Natural Voice</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-500">
+                    Apni pasand ke teacher ki awaaz chunein.
+                  </p>
                 </div>
                 <select
                   value={selectedVoiceUri}
@@ -1295,7 +1334,7 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
                     }
                   }}
                   aria-label="Choose Natural Teacher Voice"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 mb-3"
+                  className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-600"
                 >
                   {voiceOptions.map((v, vIdx) => (
                     <option key={`${v.uri}-${vIdx}`} value={v.uri}>
@@ -1307,19 +1346,19 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
               <button
                 type="button"
                 onClick={handleTestVoice}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 min-h-[44px] rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-extrabold text-sky-900 transition-colors"
+                className="w-full flex items-center justify-center gap-2.5 py-3.5 px-5 min-h-[50px] rounded-2xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 text-sm font-extrabold text-blue-950 transition-colors"
               >
                 {voiceLoading && testingVoice ? (
-                  <Loader2 className="w-4 h-4 text-sky-700 animate-spin" />
+                  <Loader2 className="w-4 h-4 text-blue-700 animate-spin shrink-0" />
                 ) : (
-                  <Volume2 className="w-4 h-4 text-sky-700" />
+                  <Volume2 className="w-4 h-4 text-blue-700 shrink-0" />
                 )}
                 <span>
                   {voiceLoading && testingVoice
                     ? 'Preparing Natural Voice…'
                     : testingVoice
                       ? 'Stop Voice Test'
-                      : '🎧 Test Natural Voice'}
+                      : 'Test Teacher Voice'}
                 </span>
               </button>
             </div>
@@ -1327,94 +1366,103 @@ export const WhiteboardVideoExplainer: React.FC<WhiteboardVideoExplainerProps> =
         </div>
       )}
 
-      {/* Kid-Friendly Welcome Empty State */}
+      {/* Spacious Welcome Empty State */}
       {!loading && !storyboard && (
-        <div className="bg-gradient-to-br from-sky-50 via-white to-indigo-50 border-2 border-dashed border-sky-200 rounded-2xl p-7 sm:p-9 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center mx-auto mb-3 text-2xl">
-            <Sparkles className="w-7 h-7" />
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-8 sm:p-10 shadow-sm space-y-7">
+          <div className="text-center max-w-2xl mx-auto space-y-2.5">
+            <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center mx-auto">
+              <Sparkles className="w-8 h-8" />
+            </div>
+            <h4 className="text-lg sm:text-xl font-extrabold text-slate-900">
+              Koi bhi mushkil chapter 1 minute mein samjhein!
+            </h4>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Upar apna sawal likhein ya popular topic chunein. Teacher whiteboard par visual diagram bana kar aasan Hindi, English ya Hinglish mein samjhayengi.
+            </p>
           </div>
-          <h4 className="text-base sm:text-lg font-extrabold text-slate-900 mb-1.5 m-0">
-            Koi bhi mushkil chapter 1 minute mein samjhein!
-          </h4>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto mb-4 leading-relaxed">
-            Upar koi bhi topic choose karein ya apna homework question likhein. Doubt Solver aapko sundar whiteboard diagrams aur aasan Hindi/English voice mein step-by-step samjhayega.
-          </p>
-          <div className="flex items-center justify-center gap-3 text-xs font-semibold text-sky-800 flex-wrap">
-            <span>🎨 Animated Whiteboard</span>
-            <span aria-hidden="true">·</span>
-            <span>👩‍🏫 Indian Teacher Voice</span>
-            <span aria-hidden="true">·</span>
-            <span>📝 3 Easy Revision Points</span>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 space-y-1.5">
+              <div className="text-xs font-extrabold text-blue-700">Step 1</div>
+              <div className="text-sm font-extrabold text-slate-900">Animated Whiteboard</div>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Har concept ke liye 5–6 clean visual diagrams aur formulas.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 space-y-1.5">
+              <div className="text-xs font-extrabold text-emerald-700">Step 2</div>
+              <div className="text-sm font-extrabold text-slate-900">Natural Teacher Voice</div>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Real classroom jaisi aasan aur clear Hindi, English ya Hinglish voice.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 space-y-1.5">
+              <div className="text-xs font-extrabold text-amber-700">Step 3</div>
+              <div className="text-sm font-extrabold text-slate-900">Easy Revision Points</div>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Har scene ke 3 quick exam points aur synchronized captions.
+              </p>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Freemium Unlock Modal */}
+      {/* Watch-Ad-Only Freemium Unlock Modal */}
       {showUnlockModal && (
         <div
-          className="fixed inset-0 z-[10050] bg-slate-950/65 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[10050] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-5"
           onClick={() => adCountdown === null && setShowUnlockModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6"
+            className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 space-y-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                <Lock className="w-5 h-5" />
+            <div className="flex items-start gap-4">
+              <div className="w-13 h-13 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <Lock className="w-6 h-6" />
               </div>
-              <div>
-                <h4 className="text-base font-extrabold text-slate-900 m-0">
+              <div className="space-y-1">
+                <h4 className="text-lg font-extrabold text-slate-900 leading-snug">
                   Aaj ke 3 Free Videos Poore Ho Gaye!
                 </h4>
-                <p className="text-xs text-slate-500 m-0">
-                  Neeche diye gaye free option se +3 aur videos turant unlock karein
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Chhota sa ad dekh kar +3 aur Doubt Solver videos turant free unlock karein.
                 </p>
               </div>
             </div>
 
             {unlockFeedback ? (
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm font-bold text-emerald-800 text-center my-4">
-                🎉 {unlockFeedback}
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 text-sm sm:text-base font-bold text-emerald-800 text-center">
+                {unlockFeedback}
               </div>
             ) : (
-              <div className="space-y-3 my-4">
+              <div className="space-y-4">
                 <button
                   type="button"
                   disabled={adCountdown !== null}
                   onClick={handleRewardedAdUnlock}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-75 text-white text-sm font-extrabold transition-colors"
+                  className="w-full flex items-center justify-center gap-2.5 px-5 py-4 min-h-[54px] rounded-2xl bg-gradient-to-r from-[#1e1b4b] to-[#2563eb] hover:opacity-95 disabled:opacity-75 text-white text-sm sm:text-base font-extrabold shadow-md transition-all"
                 >
-                  <Gift className="w-4 h-4" />
+                  <Gift className="w-5 h-5 shrink-0" />
                   <span>
                     {adCountdown !== null
-                      ? `Unlocking +3 Videos in ${adCountdown}s...`
-                      : 'Watch Short Sponsor Clip (+3 Free Videos)'}
+                      ? `Unlocking +3 Videos in ${adCountdown}s…`
+                      : 'Watch Ad & Unlock +3 Free Videos'}
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  disabled={adCountdown !== null}
-                  onClick={() => void handleShareUnlock()}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-sm font-extrabold transition-colors"
-                >
-                  <Share2 className="w-4 h-4 text-emerald-700" />
-                  <span>Share with a Classmate (+3 Free Videos)</span>
-                </button>
-
-                <p className="text-xs text-slate-500 text-center pt-1 m-0">
+                <p className="text-xs sm:text-sm text-slate-500 text-center leading-relaxed">
                   Har naye din 3 free videos apne aap reset ho jaate hain.
                 </p>
               </div>
             )}
 
-            <div className="flex justify-end pt-2 border-t border-slate-100">
+            <div className="flex justify-end pt-4 border-t border-slate-100">
               <button
                 type="button"
                 disabled={adCountdown !== null}
                 onClick={() => setShowUnlockModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
+                className="px-5 py-2.5 min-h-[42px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-700 transition-colors"
               >
                 Close
               </button>

@@ -1,20 +1,59 @@
+@layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-.svis-edu-module {
-  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, sans-serif;
-  color: #0f172a;
-}
+@layer base {
+  .svis-edu-module {
+    font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
 
-.svis-edu-module *,
-.svis-edu-module *::before,
-.svis-edu-module *::after {
-  box-sizing: border-box;
-}
+  .svis-edu-module *,
+  .svis-edu-module *::before,
+  .svis-edu-module *::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: #e2e8f0;
+  }
 
-.svis-edu-module button {
-  font-family: inherit;
-  cursor: pointer;
+  .svis-edu-module h1,
+  .svis-edu-module h2,
+  .svis-edu-module h3,
+  .svis-edu-module h4,
+  .svis-edu-module h5,
+  .svis-edu-module h6,
+  .svis-edu-module p,
+  .svis-edu-module pre {
+    margin: 0;
+  }
+
+  .svis-edu-module button,
+  .svis-edu-module input,
+  .svis-edu-module select,
+  .svis-edu-module textarea {
+    font-family: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+  }
+
+  .svis-edu-module button {
+    cursor: pointer;
+  }
+
+  .svis-edu-module button:disabled {
+    cursor: not-allowed;
+  }
+
+  .svis-edu-module img,
+  .svis-edu-module svg {
+    display: block;
+    max-width: 100%;
+  }
 }
 
 @keyframes svisWbStrokeDraw {

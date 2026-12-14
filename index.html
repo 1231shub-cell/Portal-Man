@@ -51,11 +51,16 @@
       --font-brand: 'Cinzel', serif;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :where(*:not(.svis-edu-module):not(.svis-edu-module *)) {
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
     }
 
     html {
