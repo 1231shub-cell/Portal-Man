@@ -2356,10 +2356,34 @@
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="studDobInput">Date of Birth (DDMMYYYY)</label>
-            <input type="text" id="studDobInput" class="form-input" inputmode="numeric" autocomplete="off" placeholder="e.g. 15082012" maxlength="10" required>
+            <label class="form-label" for="studDobDatePicker">🎂 Date of Birth (जन्म तिथि चुनें)</label>
+            <input type="hidden" id="studDobInput" value="">
+            <div style="position: relative; margin-bottom: 10px;">
+              <input
+                type="date"
+                id="studDobDatePicker"
+                class="form-input"
+                min="2000-01-01"
+                max="2026-12-31"
+                onchange="syncStudDobFromCalendar()"
+                oninput="syncStudDobFromCalendar()"
+                style="font-weight: 700; font-size: 0.96rem; padding: 11px 12px; cursor: pointer;"
+              >
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; gap: 8px; margin-bottom: 6px;">
+              <select id="studDobDay" class="form-select" onchange="syncStudDobFromDropdowns()" aria-label="Birth Day" style="padding: 8px 8px; font-size: 0.84rem; font-weight: 700;">
+                <option value="">Day</option>
+              </select>
+              <select id="studDobMonth" class="form-select" onchange="syncStudDobFromDropdowns()" aria-label="Birth Month" style="padding: 8px 8px; font-size: 0.84rem; font-weight: 700;">
+                <option value="">Month</option>
+              </select>
+              <select id="studDobYear" class="form-select" onchange="syncStudDobFromDropdowns()" aria-label="Birth Year" style="padding: 8px 8px; font-size: 0.84rem; font-weight: 700;">
+                <option value="">Year</option>
+              </select>
+            </div>
+            <div id="studDobPreviewBadge" style="display: none; font-size: 0.78rem; font-weight: 800; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 6px 10px; margin-top: 4px; text-align: left;"></div>
             <span style="font-size: 0.74rem; color: #64748b; margin-top: 4px; display: block; text-align: left;">
-              8-digit date format (DDMMYYYY). Session stays saved automatically!
+              Tap the calendar above or pick Day / Month / Year. Session stays saved automatically!
             </span>
           </div>
 
@@ -2490,6 +2514,17 @@
                 <div class="stack-nav-text">
                   <span class="stack-nav-name">6. Doubt Solver (डाउट सॉल्वर)</span>
                   <span class="stack-nav-desc">Ask any question — learn visually on whiteboard</span>
+                </div>
+              </div>
+              <div class="stack-nav-indicator">Open →</div>
+            </button>
+
+            <button type="button" class="stack-nav-btn" id="tabBtnStudDailyQuiz" onclick="switchStudentTab('daily-quiz')">
+              <div class="stack-nav-left">
+                <div class="stack-nav-icon">🏆</div>
+                <div class="stack-nav-text">
+                  <span class="stack-nav-name">7. Daily Quiz Arena (रोज़ाना क्विज़ • 7–11 PM)</span>
+                  <span class="stack-nav-desc">Class-level 10 daily MCQs, live rank &amp; date-wise results</span>
                 </div>
               </div>
               <div class="stack-nav-indicator">Open →</div>
@@ -2697,9 +2732,14 @@
           <div id="studPtNotesFeed"></div>
         </div>
 
-        <!-- 7. DOUBT SOLVER (WHITEBOARD VISUAL CLASSROOM) PANE -->
+        <!-- 6. DOUBT SOLVER (WHITEBOARD VISUAL CLASSROOM) PANE -->
         <div id="paneStudDoubtSolver" style="display:none;">
           <div id="svis-doubt-solver-root"></div>
+        </div>
+
+        <!-- 7. DAILY QUIZ ARENA (7 PM – 11 PM IST CLASS QUIZ & DATE-WISE RESULTS) PANE -->
+        <div id="paneStudDailyQuiz" style="display:none;">
+          <div id="svis-daily-quiz-root"></div>
         </div>
 
       </div>
@@ -6237,6 +6277,116 @@
       } catch (e) { return null; }
     }
 
+    function initStudentDobPicker() {
+      const daySel = document.getElementById('studDobDay');
+      const monthSel = document.getElementById('studDobMonth');
+      const yearSel = document.getElementById('studDobYear');
+      if (!daySel || !monthSel || !yearSel) return;
+
+      if (daySel.options.length <= 1) {
+        for (let d = 1; d <= 31; d++) {
+          const v = String(d).padStart(2, '0');
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = v;
+          daySel.appendChild(opt);
+        }
+      }
+      if (monthSel.options.length <= 1) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        months.forEach((label, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx + 1).padStart(2, '0');
+          opt.textContent = `${String(idx + 1).padStart(2, '0')} - ${label}`;
+          monthSel.appendChild(opt);
+        });
+      }
+      if (yearSel.options.length <= 1) {
+        const maxYear = new Date().getFullYear();
+        for (let y = maxYear; y >= 2000; y--) {
+          const opt = document.createElement('option');
+          opt.value = String(y);
+          opt.textContent = String(y);
+          yearSel.appendChild(opt);
+        }
+      }
+    }
+
+    function updateStudDobPreview(dd, mm, yyyy) {
+      const hidden = document.getElementById('studDobInput');
+      const badge = document.getElementById('studDobPreviewBadge');
+      if (dd && mm && yyyy && /^\d{2}$/.test(dd) && /^\d{2}$/.test(mm) && /^\d{4}$/.test(yyyy)) {
+        const ddmmyyyy = `${dd}${mm}${yyyy}`;
+        if (hidden) hidden.value = ddmmyyyy;
+        if (badge) {
+          badge.style.display = 'block';
+          badge.textContent = `✅ Selected Date of Birth: ${formatDobReadable(ddmmyyyy)}`;
+        }
+      } else {
+        if (hidden) hidden.value = '';
+        if (badge) {
+          badge.style.display = 'none';
+          badge.textContent = '';
+        }
+      }
+    }
+
+    function syncStudDobFromCalendar() {
+      const picker = document.getElementById('studDobDatePicker');
+      const daySel = document.getElementById('studDobDay');
+      const monthSel = document.getElementById('studDobMonth');
+      const yearSel = document.getElementById('studDobYear');
+      const val = picker ? String(picker.value || '').trim() : '';
+      const match = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) {
+        updateStudDobPreview('', '', '');
+        return;
+      }
+      const [, yyyy, mm, dd] = match;
+      if (daySel) daySel.value = dd;
+      if (monthSel) monthSel.value = mm;
+      if (yearSel) yearSel.value = yyyy;
+      updateStudDobPreview(dd, mm, yyyy);
+    }
+
+    function syncStudDobFromDropdowns() {
+      const picker = document.getElementById('studDobDatePicker');
+      const daySel = document.getElementById('studDobDay');
+      const monthSel = document.getElementById('studDobMonth');
+      const yearSel = document.getElementById('studDobYear');
+      const dd = daySel ? daySel.value : '';
+      const mm = monthSel ? monthSel.value : '';
+      const yyyy = yearSel ? yearSel.value : '';
+      if (dd && mm && yyyy) {
+        const maxDaysInMonth = new Date(Number(yyyy), Number(mm), 0).getDate();
+        const clampedDay = String(Math.min(Number(dd), maxDaysInMonth)).padStart(2, '0');
+        if (daySel && clampedDay !== dd) daySel.value = clampedDay;
+        if (picker) picker.value = `${yyyy}-${mm}-${clampedDay}`;
+        updateStudDobPreview(clampedDay, mm, yyyy);
+      } else {
+        if (picker) picker.value = '';
+        updateStudDobPreview('', '', '');
+      }
+    }
+
+    function resolveSelectedStudentDobDigits() {
+      const picker = document.getElementById('studDobDatePicker');
+      const pickerVal = picker ? String(picker.value || '').trim() : '';
+      const isoMatch = pickerVal.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (isoMatch) {
+        const [, yyyy, mm, dd] = isoMatch;
+        return `${dd}${mm}${yyyy}`;
+      }
+      const d = document.getElementById('studDobDay')?.value || '';
+      const m = document.getElementById('studDobMonth')?.value || '';
+      const y = document.getElementById('studDobYear')?.value || '';
+      if (d && m && y) {
+        return `${d}${m}${y}`;
+      }
+      const hiddenVal = document.getElementById('studDobInput')?.value || '';
+      return String(hiddenVal).replace(/\D/g, '');
+    }
+
     async function handleStudentLogin(e) {
       e.preventDefault();
       const lockedSec = checkLoginRateLimit('student');
@@ -6247,10 +6397,9 @@
 
       const selClass = document.getElementById('studClassSelect').value;
       const selSection = normalizeSection(document.getElementById('studSectionSelect') ? document.getElementById('studSectionSelect').value : 'Section A', selClass);
-      const rawDob = document.getElementById('studDobInput').value.trim();
-      const dob = rawDob.replace(/\D/g, '');
+      const dob = resolveSelectedStudentDobDigits();
       if (dob.length !== 8) {
-        showToast('Please enter valid 8-digit Date of Birth (DDMMYYYY), e.g. 15082012.', 'error');
+        showToast('Please select your Date of Birth from the calendar (or Day / Month / Year).', 'error');
         return;
       }
 
@@ -6322,6 +6471,7 @@
       }
 
       showToast(`Welcome, ${match.name}! (${formatClassSectionLabel(session.studentClass, session.section)})`, 'success');
+      window.dispatchEvent(new Event('svisStudentSessionUpdated'));
       renderStudentDashboard();
     }
 
@@ -6462,6 +6612,7 @@
       renderStudentSyllabus();
       renderStudentAttendance();
       renderStudentPtNotes();
+      window.dispatchEvent(new Event('svisStudentSessionUpdated'));
       if (!skipNav) navTo('main', true);
     }
 
@@ -6472,7 +6623,8 @@
         { key: 'syllabus', btn: 'tabBtnStudSyllabus', pane: 'paneStudSyllabus' },
         { key: 'attendance', btn: 'tabBtnStudAttendance', pane: 'paneStudAttendance' },
         { key: 'pt-connect', btn: 'tabBtnStudPtConnect', pane: 'paneStudPtConnect' },
-        { key: 'doubt-solver', btn: 'tabBtnStudDoubtSolver', pane: 'paneStudDoubtSolver' }
+        { key: 'doubt-solver', btn: 'tabBtnStudDoubtSolver', pane: 'paneStudDoubtSolver' },
+        { key: 'daily-quiz', btn: 'tabBtnStudDailyQuiz', pane: 'paneStudDailyQuiz' }
       ];
       tabs.forEach(t => {
         const b = document.getElementById(t.btn);
@@ -7169,6 +7321,12 @@
       if (window.__SVIS_BRIDGE && typeof window.__SVIS_BRIDGE.clearSensitiveSnapshots === 'function') {
         window.__SVIS_BRIDGE.clearSensitiveSnapshots();
       }
+      ['studDobDatePicker', 'studDobDay', 'studDobMonth', 'studDobYear', 'studDobInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (typeof updateStudDobPreview === 'function') updateStudDobPreview('', '', '');
+      window.dispatchEvent(new Event('svisStudentSessionUpdated'));
       showToast('Logged out of student session.', 'info');
       renderStudentDashboard();
       navTo('main');
@@ -13529,6 +13687,7 @@
       if (document.getElementById('attRegMonthInput')) document.getElementById('attRegMonthInput').value = getCurrentYearMonth();
 
       initAddTeacherClassCheckboxes();
+      initStudentDobPicker();
       populateClassDropdowns();
       populateSubjectDropdowns();
       openSavedOrDefaultPortal();

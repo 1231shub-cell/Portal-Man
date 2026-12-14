@@ -7,6 +7,7 @@ import {
   handleDailyGk,
   handleTts,
   handleScanChapterHomework,
+  handleDailyQuiz,
 } from './server/gemini-handlers.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -32,6 +33,10 @@ async function startServer() {
 
   app.post('/api/gemini/scan-chapter-homework', (req, res) => {
     void handleScanChapterHomework(req, res);
+  });
+
+  app.post('/api/gemini/daily-quiz', (req, res) => {
+    void handleDailyQuiz(req, res);
   });
 
   // Mount Vite middleware in development, or serve built dist/ in production

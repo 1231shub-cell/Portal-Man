@@ -1,4 +1,5 @@
 import { GoogleGenAI, ThinkingLevel, Type, type GenerateContentResponse } from '@google/genai';
+import { getClassSyllabusProfile, type DailyQuizQuestion } from '../src/utils/dailyQuizBank.ts';
 
 const MODEL_NAME = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL_NAME = 'gemini-4-hydrogen';
@@ -944,3 +945,176 @@ Return valid JSON matching the exact schema. Do NOT include question numbers lik
     res.status(friendly.statusCode).json({ error: friendly.error, retryable: friendly.retryable });
   }
 }
+
+const DAILY_QUIZ_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    questions: {
+      type: Type.ARRAY,
+      description: 'Exactly 10 multiple-choice questions strictly matched to the requested Indian school class NCERT/CBSE syllabus and age-appropriate GK.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          q: { type: Type.STRING, description: 'Clear, unambiguous question text matching the exact class level.' },
+          options: {
+            type: Type.ARRAY,
+            description: 'Exactly 4 distinct, concise answer choices.',
+            items: { type: Type.STRING },
+          },
+          answerIndex: { type: Type.INTEGER, description: '0-based index (0, 1, 2, or 3) of the single correct option.' },
+          subject: { type: Type.STRING, description: 'Short subject tag like Science, Maths, English, EVS, Social Science, GK, Physics, etc.' },
+          explanation: { type: Type.STRING, description: 'Crisp 1-sentence learning explanation why the answer is correct.' },
+        },
+        required: ['q', 'options', 'answerIndex', 'subject', 'explanation'],
+      },
+    },
+  },
+  required: ['questions'],
+};
+
+interface CachedDailyQuizEntry {
+  questions: DailyQuizQuestion[];
+  cachedAt: number;
+}
+
+const dailyQuizServerCache = new Map<string, CachedDailyQuizEntry>();
+const MAX_DAILY_QUIZ_CACHE = 80;
+
+function sanitizeAiQuizQuestions(rawList: unknown): DailyQuizQuestion[] | null {
+  if (!Array.isArray(rawList) || rawList.length < 10) return null;
+  const cleaned: DailyQuizQuestion[] = [];
+  for (const item of rawList.slice(0, 10)) {
+    if (!item || typeof item !== 'object') return null;
+    const rec = item as Record<string, unknown>;
+    const q = String(rec.q || '').trim().slice(0, 320);
+    const rawOpts = Array.isArray(rec.options) ? rec.options : [];
+    const opts = rawOpts.slice(0, 4).map((o) => String(o || '').trim().slice(0, 120));
+    const answerIndex = Number(rec.answerIndex);
+    const subject = String(rec.subject || 'General').trim().slice(0, 40) || 'General';
+    const explanation = String(rec.explanation || '').trim().slice(0, 260) || 'Well done! Keep learning every day.';
+    if (
+      !q ||
+      opts.length !== 4 ||
+      opts.some((o) => !o) ||
+      !Number.isInteger(answerIndex) ||
+      answerIndex < 0 ||
+      answerIndex > 3
+    ) {
+      return null;
+    }
+    cleaned.push({
+      q,
+      options: [opts[0], opts[1], opts[2], opts[3]],
+      answerIndex,
+      subject,
+      explanation,
+    });
+  }
+  return cleaned.length === 10 ? cleaned : null;
+}
+
+export async function handleDailyQuiz(req: ApiLikeRequest, res: ApiLikeResponse): Promise<void> {
+  if (req.method && req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed. Use POST.' });
+    return;
+  }
+
+  try {
+    const body = parseRequestBody(req.body);
+    const rawClass = String(body.studentClass || 'Class 6').trim().slice(0, 30);
+    const rawDate = String(body.dateKey || '').trim();
+    const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+      ? rawDate
+      : new Date().toISOString().slice(0, 10);
+
+    const profile = getClassSyllabusProfile(rawClass);
+    const cacheKey = `${dateKey}::${profile.classLabel}`;
+    const cached = dailyQuizServerCache.get(cacheKey);
+    if (cached && Date.now() - cached.cachedAt < 24 * 60 * 60 * 1000) {
+      res.status(200).json({
+        ok: true,
+        cached: true,
+        dateKey,
+        studentClass: profile.classLabel,
+        generatedBy: 'ai',
+        questions: cached.questions,
+      });
+      return;
+    }
+
+    const prompt = `Create today's official 10-question Daily School Quiz for Indian CBSE/NCERT school students.
+
+DATE: ${dateKey}
+TARGET CLASS: ${profile.classLabel} (Age group: ${profile.ageRange})
+EXACT NCERT/CBSE SYLLABUS SCOPE:
+${profile.syllabusFocus}
+
+STRICT DIFFICULTY RULE (CRITICAL):
+${profile.difficultyRule}
+
+COMPOSITION OF THE 10 QUESTIONS:
+- 7 questions directly from ${profile.classLabel} NCERT/CBSE textbooks & core subjects (varied across subjects appropriate for ${profile.classLabel}).
+- 3 questions from age-appropriate Indian & World General Knowledge / Science Wonders suitable strictly for ${profile.classLabel}.
+- NEVER ask questions meant for higher classes or too childish for ${profile.classLabel}.
+- Every question MUST have 100% factually verified, unambiguous correct answer and 4 distinct options (do NOT prefix options with "A)", "B)", etc. and do NOT prefix questions with "1.", "2.").
+- Keep wording crisp, engaging, and easy to read on a mobile screen. For Nursery, LKG, UKG, Class 1, and Class 2, keep questions super short and joyful.
+- Vary the topic mix freshly for date ${dateKey}.`;
+
+    const ai = getGeminiClient();
+    const quizAttempts = [
+      { model: 'gemini-4-hydrogen', useThinkingLow: true, delayMs: 0 },
+      { model: 'gemini-3.5-flash-lite', useThinkingLow: false, delayMs: 350 },
+    ];
+    let parsed: { questions?: unknown } | null = null;
+    let lastQuizErr: unknown = new Error('Quiz generation failed.');
+    for (const step of quizAttempts) {
+      if (step.delayMs > 0) await sleep(step.delayMs);
+      try {
+        const response: GenerateContentResponse = await ai.models.generateContent({
+          model: step.model,
+          contents: prompt,
+          config: {
+            systemInstruction:
+              'You are a senior Indian NCERT/CBSE curriculum expert creating daily class-exact 10-question MCQ quizzes for Nursery to Class 12. Return strictly valid JSON matching the schema with 100% factually accurate answers.',
+            responseMimeType: 'application/json',
+            responseSchema: DAILY_QUIZ_SCHEMA,
+            ...(step.useThinkingLow ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          },
+        });
+        const rawText = (response.text || '').trim();
+        if (!rawText) throw new Error('Empty AI response');
+        parsed = parseAiJson<{ questions?: unknown }>(rawText);
+        break;
+      } catch (err) {
+        lastQuizErr = err;
+      }
+    }
+    if (!parsed) throw lastQuizErr;
+
+    const questions = sanitizeAiQuizQuestions(parsed?.questions);
+    if (!questions) {
+      throw new Error('Generated quiz did not contain 10 valid MCQs.');
+    }
+
+    if (dailyQuizServerCache.size >= MAX_DAILY_QUIZ_CACHE) {
+      const oldestKey = dailyQuizServerCache.keys().next().value;
+      if (oldestKey) dailyQuizServerCache.delete(oldestKey);
+    }
+    dailyQuizServerCache.set(cacheKey, { questions, cachedAt: Date.now() });
+
+    res.status(200).json({
+      ok: true,
+      cached: false,
+      dateKey,
+      studentClass: profile.classLabel,
+      generatedBy: 'ai',
+      questions,
+    });
+  } catch (err: unknown) {
+    const rawMessage = extractErrorMessage(err);
+    console.error('Daily Quiz API error:', rawMessage);
+    const friendly = buildFriendlyApiError(rawMessage);
+    res.status(friendly.statusCode).json({ error: friendly.error, retryable: friendly.retryable });
+  }
+}
+

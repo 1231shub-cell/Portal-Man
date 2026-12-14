@@ -248,6 +248,45 @@
         "subjectTitle", "message", "status", "unreadForParent", "unreadForTeacher",
         "createdDate", "updatedAt", "replies"
       ]
+    },
+    "DailyQuiz": {
+      "title": "DailyQuiz",
+      "description": "Auto-generated daily 10-question NCERT/CBSE + GK quiz set shared identically by all students of a class on a given IST date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "studentClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "questions": { "type": "array" },
+        "generatedBy": { "type": "string", "enum": ["ai", "bank"] },
+        "createdAt": { "type": "string", "minLength": 8, "maxLength": 60 }
+      },
+      "required": ["id", "schoolId", "dateKey", "studentClass", "questions", "generatedBy", "createdAt"]
+    },
+    "DailyQuizAttempt": {
+      "title": "DailyQuizAttempt",
+      "description": "Immutable single daily official attempt per student with score and stopwatch duration for class-scoped ranking and date-wise history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["svis_main"] },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentRoll": { "type": "string", "maxLength": 40 },
+        "studentClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "enum": ["Section A", "Section B", "Section C", "Section D"] },
+        "score": { "type": "number" },
+        "total": { "type": "number" },
+        "timeTakenSec": { "type": "number" },
+        "answers": { "type": "array" },
+        "submittedAt": { "type": "string", "minLength": 8, "maxLength": 60 }
+      },
+      "required": [
+        "id", "schoolId", "dateKey", "studentId", "studentName", "studentClass",
+        "section", "score", "total", "timeTakenSec", "answers", "submittedAt"
+      ]
     }
   },
   "firestore": {
@@ -298,6 +337,14 @@
     "/parent_teacher_notes/{noteId}": {
       "schema": { "$ref": "#/entities/ParentTeacherNote" },
       "description": "Teacher-Parent communication notes, complaints, appreciation remarks, and replies monitored by Management"
+    },
+    "/daily_quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/DailyQuiz" },
+      "description": "Daily class-scoped 10-question quiz papers keyed by IST date and class"
+    },
+    "/daily_quiz_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/DailyQuizAttempt" },
+      "description": "Immutable student quiz submissions keyed by dateKey_studentId for class ranking and date-wise results"
     }
   }
 }

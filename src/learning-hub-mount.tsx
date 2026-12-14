@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import './learning-hub.css';
 import { WhiteboardVideoExplainer } from './components/WhiteboardVideoExplainer';
+import { DailyQuizArena } from './components/DailyQuizArena';
 import { type VoiceLanguageMode, stopIndianVoice } from './utils/indianVoice';
 
 interface SharedLearningState {
@@ -80,13 +81,36 @@ const DoubtSolverTabHost: React.FC = () => {
   );
 };
 
+const DailyQuizTabHost: React.FC = () => {
+  const state = useSharedLearningState();
+  return <DailyQuizArena isActive={state.activeStudentTab === 'daily-quiz'} />;
+};
+
 function mountLearningModules() {
+  const quizPane = document.getElementById('paneStudDailyQuiz');
+  const doubtPane = document.getElementById('paneStudDoubtSolver');
+  if (quizPane && quizPane.style.display !== 'none' && sharedState.activeStudentTab !== 'daily-quiz') {
+    updateSharedState({ activeStudentTab: 'daily-quiz' });
+  } else if (doubtPane && doubtPane.style.display !== 'none' && sharedState.activeStudentTab !== 'doubt-solver') {
+    updateSharedState({ activeStudentTab: 'doubt-solver' });
+  }
+
   const doubtRoot = document.getElementById('svis-doubt-solver-root');
   if (doubtRoot && !doubtRoot.hasAttribute('data-mounted')) {
     doubtRoot.setAttribute('data-mounted', 'true');
     createRoot(doubtRoot).render(
       <React.StrictMode>
         <DoubtSolverTabHost />
+      </React.StrictMode>
+    );
+  }
+
+  const quizRoot = document.getElementById('svis-daily-quiz-root');
+  if (quizRoot && !quizRoot.hasAttribute('data-mounted')) {
+    quizRoot.setAttribute('data-mounted', 'true');
+    createRoot(quizRoot).render(
+      <React.StrictMode>
+        <DailyQuizTabHost />
       </React.StrictMode>
     );
   }

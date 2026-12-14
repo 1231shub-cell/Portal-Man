@@ -336,6 +336,53 @@ service cloud.firestore {
         isReqStr(data, 'data', 1, 480000);
     }
 
+    function isValidDailyQuiz(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'dateKey', 'studentClass', 'questions', 'generatedBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'dateKey', 'studentClass', 'questions', 'generatedBy', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidSchool(data) &&
+        isReqStr(data, 'dateKey', 10, 10) &&
+        data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isReqStr(data, 'studentClass', 1, 30) &&
+        (data.questions is list) &&
+        data.questions.size() == 10 &&
+        (data.questions[0] is map) &&
+        data.generatedBy in ['ai', 'bank'] &&
+        isReqStr(data, 'createdAt', 8, 60);
+    }
+
+    function isValidDailyQuizAttempt(data) {
+      return data.keys().hasAll([
+          'id', 'schoolId', 'dateKey', 'studentId', 'studentName', 'studentClass',
+          'section', 'score', 'total', 'timeTakenSec', 'answers', 'submittedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'schoolId', 'dateKey', 'studentId', 'studentName', 'studentRoll', 'studentClass',
+          'section', 'score', 'total', 'timeTakenSec', 'answers', 'submittedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidSchool(data) &&
+        isReqStr(data, 'dateKey', 10, 10) &&
+        data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isValidId(data.studentId) &&
+        isReqStr(data, 'studentName', 1, 120) &&
+        isOptStr(data, 'studentRoll', 40) &&
+        isReqStr(data, 'studentClass', 1, 30) &&
+        isValidSection(data.section) &&
+        (data.score is int) &&
+        data.score >= 0 &&
+        data.score <= 10 &&
+        (data.total is int) &&
+        data.total == 10 &&
+        (data.timeTakenSec is int) &&
+        data.timeTakenSec >= 1 &&
+        data.timeTakenSec <= 14400 &&
+        (data.answers is list) &&
+        data.answers.size() == 10 &&
+        (data.answers[0] is int) &&
+        isReqStr(data, 'submittedAt', 8, 60);
+    }
+
     // =========================================================================
     // COLLECTION MATCH BLOCKS (Query-Provable schoolId Scoping + Strict Schema)
     // =========================================================================
@@ -448,6 +495,22 @@ service cloud.firestore {
       allow create: if isValidId(chunkId) && isValidCloudFileChunk(incoming()) && incoming().id == chunkId;
       allow update: if isValidId(chunkId) && isValidCloudFileChunk(incoming()) && incoming().id == existing().id && preservesSchoolId();
       allow delete: if isValidId(chunkId) && canDeleteSchoolDoc();
+    }
+
+    match /daily_quizzes/{quizId} {
+      allow get: if isValidId(quizId);
+      allow list: if existing().schoolId == 'svis_main';
+      allow create: if isValidId(quizId) && isValidDailyQuiz(incoming()) && incoming().id == quizId;
+      allow update: if isAdmin() && isValidId(quizId) && isValidDailyQuiz(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(quizId) && isAdmin();
+    }
+
+    match /daily_quiz_attempts/{attemptId} {
+      allow get: if isValidId(attemptId);
+      allow list: if existing().schoolId == 'svis_main';
+      allow create: if isValidId(attemptId) && isValidDailyQuizAttempt(incoming()) && incoming().id == attemptId;
+      allow update: if isAdmin() && isValidId(attemptId) && isValidDailyQuizAttempt(incoming()) && incoming().id == existing().id && preservesSchoolId();
+      allow delete: if isValidId(attemptId) && isAdmin();
     }
   }
 }

@@ -24,6 +24,11 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import {
+  getFallbackDailyQuizQuestions,
+  getClassSyllabusProfile,
+  type DailyQuizQuestion,
+} from './utils/dailyQuizBank';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -477,7 +482,56 @@ declare global {
       onPortalAction?: (eventName: string) => void;
       saveBase64File?: (dataUrl: string, fileName: string, mimeType: string) => void;
     };
+    __svisDailyQuiz?: {
+      getOrCreateDailyQuiz: (dateKey: string, studentClass: string) => Promise<DailyQuizDoc>;
+      getDailyQuizIfExists: (dateKey: string, studentClass: string) => Promise<DailyQuizDoc | null>;
+      getStudentAttempt: (dateKey: string, studentId: string) => Promise<DailyQuizAttemptDoc | null>;
+      submitDailyQuizAttempt: (payload: {
+        dateKey: string;
+        studentId: string;
+        studentName: string;
+        studentRoll: string;
+        studentClass: string;
+        section: string;
+        score: number;
+        timeTakenSec: number;
+        answers: number[];
+      }) => Promise<DailyQuizAttemptDoc>;
+      fetchClassQuizAttempts: (studentClass: string, section: string) => Promise<DailyQuizAttemptDoc[]>;
+      fetchClassQuizAttemptsForDate: (
+        dateKey: string,
+        studentClass: string,
+        section: string
+      ) => Promise<DailyQuizAttemptDoc[]>;
+      fetchStudentOwnQuizAttempts: (studentId: string) => Promise<DailyQuizAttemptDoc[]>;
+    };
   }
+}
+
+export interface DailyQuizDoc {
+  id: string;
+  schoolId: string;
+  dateKey: string;
+  studentClass: string;
+  questions: DailyQuizQuestion[];
+  generatedBy: 'ai' | 'bank';
+  createdAt: string;
+}
+
+export interface DailyQuizAttemptDoc {
+  id: string;
+  schoolId: string;
+  dateKey: string;
+  studentId: string;
+  studentName: string;
+  studentRoll: string;
+  studentClass: string;
+  section: string;
+  score: number;
+  total: number;
+  timeTakenSec: number;
+  answers: number[];
+  submittedAt: string;
 }
 
 const ARRAY_COLLECTION_MAP: Array<{
@@ -1911,6 +1965,330 @@ window.__svisLoadCloudFile = loadCloudFile;
 window.__svisDownloadCloudFile = downloadCloudFile;
 window.__svisDeleteCloudFile = deleteCloudFile;
 window.__svisDeleteCloudDoc = deleteCloudDoc;
+
+// =============================================================================
+// DAILY QUIZ ARENA (7 PM – 11 PM IST) — CLASS-SCOPED FIRESTORE ENGINE
+// =============================================================================
+function makeDailyQuizDocId(dateKey: string, studentClass: string): string {
+  const canonicalClass = getClassSyllabusProfile(studentClass).classLabel;
+  return toSafeId(`${dateKey}_${canonicalClass}`, 'quiz');
+}
+
+function makeDailyQuizAttemptId(dateKey: string, studentId: string): string {
+  return toSafeId(`${dateKey}_${studentId}`, 'attempt');
+}
+
+function parseDailyQuizDoc(raw: Record<string, unknown>, fallbackId: string): DailyQuizDoc | null {
+  const rawQuestions = Array.isArray(raw.questions) ? raw.questions : [];
+  if (rawQuestions.length !== 10) return null;
+  const questions: DailyQuizQuestion[] = [];
+  for (const item of rawQuestions) {
+    if (!item || typeof item !== 'object') return null;
+    const rec = item as Record<string, unknown>;
+    const opts = Array.isArray(rec.options) ? rec.options.map((o) => String(o || '')) : [];
+    const ans = Number(rec.answerIndex);
+    if (!rec.q || opts.length !== 4 || !Number.isInteger(ans) || ans < 0 || ans > 3) return null;
+    questions.push({
+      q: String(rec.q),
+      options: [opts[0], opts[1], opts[2], opts[3]],
+      answerIndex: ans,
+      subject: String(rec.subject || 'General'),
+      explanation: String(rec.explanation || ''),
+    });
+  }
+  return {
+    id: String(raw.id || fallbackId),
+    schoolId: SCHOOL_ID,
+    dateKey: String(raw.dateKey || ''),
+    studentClass: String(raw.studentClass || ''),
+    questions,
+    generatedBy: raw.generatedBy === 'ai' ? 'ai' : 'bank',
+    createdAt: String(raw.createdAt || ''),
+  };
+}
+
+function parseDailyQuizAttemptDoc(raw: Record<string, unknown>, fallbackId: string): DailyQuizAttemptDoc {
+  const rawAns = Array.isArray(raw.answers) ? raw.answers : [];
+  const answers = Array.from({ length: 10 }, (_, i) => {
+    const n = Number(rawAns[i]);
+    return Number.isInteger(n) && n >= -1 && n <= 3 ? n : -1;
+  });
+  return {
+    id: String(raw.id || fallbackId),
+    schoolId: SCHOOL_ID,
+    dateKey: String(raw.dateKey || ''),
+    studentId: String(raw.studentId || ''),
+    studentName: String(raw.studentName || 'Student'),
+    studentRoll: String(raw.studentRoll || ''),
+    studentClass: String(raw.studentClass || ''),
+    section: normSection(raw.section),
+    score: Math.max(0, Math.min(10, Math.round(Number(raw.score || 0)))),
+    total: 10,
+    timeTakenSec: Math.max(1, Math.min(14400, Math.round(Number(raw.timeTakenSec || 1)))),
+    answers,
+    submittedAt: String(raw.submittedAt || ''),
+  };
+}
+
+async function getDailyQuizIfExists(dateKey: string, studentClass: string): Promise<DailyQuizDoc | null> {
+  await bootstrapReadyPromise;
+  const quizId = makeDailyQuizDocId(dateKey, studentClass);
+  try {
+    const snap = await getDoc(doc(db, 'daily_quizzes', quizId));
+    if (!snap.exists()) return null;
+    return parseDailyQuizDoc(snap.data() as Record<string, unknown>, quizId);
+  } catch (err) {
+    console.warn('getDailyQuizIfExists warning:', err);
+    return null;
+  }
+}
+
+async function getOrCreateDailyQuiz(dateKey: string, studentClass: string): Promise<DailyQuizDoc> {
+  await bootstrapReadyPromise;
+  const canonicalClass = getClassSyllabusProfile(studentClass).classLabel;
+  const quizId = makeDailyQuizDocId(dateKey, canonicalClass);
+  const quizRef = doc(db, 'daily_quizzes', quizId);
+
+  // 1. Check Firestore first so ALL students of this class get the exact same 10 questions (0 AI calls after 1st student)
+  try {
+    const existingSnap = await getDoc(quizRef);
+    if (existingSnap.exists()) {
+      const parsed = parseDailyQuizDoc(existingSnap.data() as Record<string, unknown>, quizId);
+      if (parsed) return parsed;
+    }
+  } catch (err) {
+    console.warn('Daily quiz initial read warning:', err);
+  }
+
+  // 2. Auto-generate fresh class-exact NCERT/CBSE + GK 10-question quiz via server Gemini API
+  let questions: DailyQuizQuestion[] | null = null;
+  let generatedBy: 'ai' | 'bank' = 'bank';
+
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20000);
+    try {
+      const resp = await fetch('/api/gemini/daily-quiz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dateKey, studentClass: canonicalClass }),
+        signal: controller.signal,
+      });
+      if (resp.ok) {
+        const json = (await resp.json()) as { ok?: boolean; questions?: DailyQuizQuestion[] };
+        if (json.ok && Array.isArray(json.questions) && json.questions.length === 10) {
+          questions = json.questions;
+          generatedBy = 'ai';
+        }
+      }
+    } finally {
+      window.clearTimeout(timer);
+    }
+  } catch (err) {
+    console.warn('Daily quiz AI endpoint fallback triggered:', err);
+  }
+
+  if (!questions) {
+    questions = getFallbackDailyQuizQuestions(dateKey, canonicalClass);
+    generatedBy = 'bank';
+  }
+
+  const newDoc: DailyQuizDoc = {
+    id: quizId,
+    schoolId: SCHOOL_ID,
+    dateKey,
+    studentClass: canonicalClass,
+    questions,
+    generatedBy,
+    createdAt: new Date().toISOString(),
+  };
+
+  // 3. Persist once to Firestore. Because updates are admin-only, if another student created it
+  // milliseconds earlier, setDoc rejects cleanly and we re-read the canonical doc!
+  try {
+    await setDoc(quizRef, newDoc);
+    return newDoc;
+  } catch {
+    try {
+      const raceSnap = await getDoc(quizRef);
+      if (raceSnap.exists()) {
+        const parsed = parseDailyQuizDoc(raceSnap.data() as Record<string, unknown>, quizId);
+        if (parsed) return parsed;
+      }
+    } catch {
+      // Fallback to local copy if offline
+    }
+    return newDoc;
+  }
+}
+
+async function getStudentAttempt(dateKey: string, studentId: string): Promise<DailyQuizAttemptDoc | null> {
+  await bootstrapReadyPromise;
+  if (!dateKey || !studentId) return null;
+  const attemptId = makeDailyQuizAttemptId(dateKey, studentId);
+  try {
+    const snap = await getDoc(doc(db, 'daily_quiz_attempts', attemptId));
+    if (!snap.exists()) return null;
+    return parseDailyQuizAttemptDoc(snap.data() as Record<string, unknown>, attemptId);
+  } catch (err) {
+    console.warn('getStudentAttempt warning:', err);
+    return null;
+  }
+}
+
+async function submitDailyQuizAttempt(payload: {
+  dateKey: string;
+  studentId: string;
+  studentName: string;
+  studentRoll: string;
+  studentClass: string;
+  section: string;
+  score: number;
+  timeTakenSec: number;
+  answers: number[];
+}): Promise<DailyQuizAttemptDoc> {
+  await bootstrapReadyPromise;
+  const safeDateKey = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.dateKey || '').trim())
+    ? String(payload.dateKey).trim()
+    : new Date().toISOString().slice(0, 10);
+  const safeStudentId = toSafeId(payload.studentId, 'stud');
+  const attemptId = makeDailyQuizAttemptId(safeDateKey, safeStudentId);
+  const canonicalClass = getClassSyllabusProfile(payload.studentClass).classLabel;
+  const normalizedSection = SECTIONED_CLASSES.has(canonicalClass) ? normSection(payload.section) : 'Section A';
+  const cleanAnswers = Array.from({ length: 10 }, (_, i) => {
+    const n = Number(payload.answers?.[i]);
+    return Number.isInteger(n) && n >= -1 && n <= 3 ? n : -1;
+  });
+
+  const attemptDoc: DailyQuizAttemptDoc = {
+    id: attemptId,
+    schoolId: SCHOOL_ID,
+    dateKey: safeDateKey,
+    studentId: safeStudentId,
+    studentName: clampReqStr(payload.studentName, 1, 120, 'Student'),
+    studentRoll: clampStr(payload.studentRoll, 40),
+    studentClass: canonicalClass,
+    section: normalizedSection,
+    score: Math.max(0, Math.min(10, Math.round(Number(payload.score || 0)))),
+    total: 10,
+    timeTakenSec: Math.max(1, Math.min(14400, Math.round(Number(payload.timeTakenSec || 1)))),
+    answers: cleanAnswers,
+    submittedAt: new Date().toISOString(),
+  };
+
+  const ref = doc(db, 'daily_quiz_attempts', attemptId);
+  // Check if student already submitted today (1 official attempt per day)
+  const existingSnap = await getDoc(ref);
+  if (existingSnap.exists()) {
+    return parseDailyQuizAttemptDoc(existingSnap.data() as Record<string, unknown>, attemptId);
+  }
+
+  try {
+    await setDoc(ref, attemptDoc);
+    return attemptDoc;
+  } catch (err) {
+    // Handle rare concurrent double-click race gracefully
+    const raceSnap = await getDoc(ref).catch(() => null);
+    if (raceSnap && raceSnap.exists()) {
+      return parseDailyQuizAttemptDoc(raceSnap.data() as Record<string, unknown>, attemptId);
+    }
+    handleFirestoreError(err, OperationType.CREATE, `daily_quiz_attempts/${attemptId}`);
+  }
+}
+
+async function fetchClassQuizAttemptsForDate(
+  dateKey: string,
+  studentClass: string,
+  section: string
+): Promise<DailyQuizAttemptDoc[]> {
+  await bootstrapReadyPromise;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || '').trim())) return [];
+  const canonicalClass = getClassSyllabusProfile(studentClass).classLabel;
+  const isSectioned = SECTIONED_CLASSES.has(canonicalClass);
+  const targetSection = normSection(section);
+
+  try {
+    const q = query(
+      collection(db, 'daily_quiz_attempts'),
+      where('schoolId', '==', SCHOOL_ID),
+      where('studentClass', '==', canonicalClass),
+      where('dateKey', '==', dateKey),
+      limit(250)
+    );
+    const snap = await getDocs(q);
+    const items: DailyQuizAttemptDoc[] = [];
+    snap.forEach((docSnap) => {
+      const parsed = parseDailyQuizAttemptDoc(docSnap.data() as Record<string, unknown>, docSnap.id);
+      if (isSectioned && parsed.section !== targetSection) {
+        return;
+      }
+      items.push(parsed);
+    });
+    return items;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'daily_quiz_attempts');
+  }
+}
+
+async function fetchStudentOwnQuizAttempts(studentId: string): Promise<DailyQuizAttemptDoc[]> {
+  await bootstrapReadyPromise;
+  if (!studentId) return [];
+  const safeStudentId = toSafeId(studentId, 'stud');
+  try {
+    const q = query(
+      collection(db, 'daily_quiz_attempts'),
+      where('schoolId', '==', SCHOOL_ID),
+      where('studentId', '==', safeStudentId),
+      limit(365)
+    );
+    const snap = await getDocs(q);
+    const items: DailyQuizAttemptDoc[] = [];
+    snap.forEach((docSnap) => {
+      items.push(parseDailyQuizAttemptDoc(docSnap.data() as Record<string, unknown>, docSnap.id));
+    });
+    return items;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'daily_quiz_attempts');
+  }
+}
+
+async function fetchClassQuizAttempts(studentClass: string, section: string): Promise<DailyQuizAttemptDoc[]> {
+  await bootstrapReadyPromise;
+  const canonicalClass = getClassSyllabusProfile(studentClass).classLabel;
+  const isSectioned = SECTIONED_CLASSES.has(canonicalClass);
+  const targetSection = normSection(section);
+
+  try {
+    const q = query(
+      collection(db, 'daily_quiz_attempts'),
+      where('schoolId', '==', SCHOOL_ID),
+      where('studentClass', '==', canonicalClass),
+      limit(400)
+    );
+    const snap = await getDocs(q);
+    const items: DailyQuizAttemptDoc[] = [];
+    snap.forEach((docSnap) => {
+      const parsed = parseDailyQuizAttemptDoc(docSnap.data() as Record<string, unknown>, docSnap.id);
+      if (isSectioned && parsed.section !== targetSection) {
+        return;
+      }
+      items.push(parsed);
+    });
+    return items;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'daily_quiz_attempts');
+  }
+}
+
+window.__svisDailyQuiz = {
+  getOrCreateDailyQuiz,
+  getDailyQuizIfExists,
+  getStudentAttempt,
+  submitDailyQuizAttempt,
+  fetchClassQuizAttempts,
+  fetchClassQuizAttemptsForDate,
+  fetchStudentOwnQuizAttempts,
+};
 
 let authStateReady = false;
 let adminAuthVerified = false;
