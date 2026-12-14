@@ -359,8 +359,9 @@ export const ChapterHomeworkScanner: React.FC = () => {
       }
       if (!res.ok || !data?.homework) {
         if (res.status === 404 || !data) {
+          const snippet = rawBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
           throw new Error(
-            'Chapter Scanner AI server se connect nahi ho pa raha. Kripya latest update deploy karein aur GEMINI_API_KEY hosting settings mein set karein.'
+            `Chapter Scanner server error (HTTP ${res.status}${snippet ? `: ${snippet}` : ''}). Kripya latest code GitHub par push karein aur Vercel par deploy complete hone dein.`
           );
         }
         throw new Error(data?.error || 'Could not extract homework questions. Please retry with clearer photos.');

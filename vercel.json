@@ -1,12 +1,9 @@
 {
-  "functions": {
-    "api/**/*.ts": {
-      "maxDuration": 60
-    }
-  },
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/)(?!.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
