@@ -2417,7 +2417,7 @@
         <!-- LIVE NOTIFICATION ALERT BANNER FOR UNREAD TEACHER NOTES / COMPLAINTS -->
         <div id="studPtNoteAlertBanner" style="display: none;"></div>
 
-        <!-- 6 Systematic Navigation Cards: 1. Homework, 2. Lesson Planner, 3. Syllabus Tracker, 4. Book Index, 5. My Attendance, 6. Parent-Teacher Diary -->
+        <!-- 6 Systematic Navigation Cards: 1. Homework, 2. Lesson Planner, 3. Syllabus Tracker, 4. My Attendance, 5. Teacher Notes & Diary, 6. Doubt Solver -->
         <div class="stack-nav-menu">
           <div class="stack-nav-header">
             <span class="stack-nav-title">
@@ -2462,22 +2462,11 @@
               <div class="stack-nav-indicator">Open →</div>
             </button>
 
-            <button class="stack-nav-btn" id="tabBtnStudBookIndex" onclick="switchStudentTab('book-index')">
-              <div class="stack-nav-left">
-                <div class="stack-nav-icon">📕</div>
-                <div class="stack-nav-text">
-                  <span class="stack-nav-name">4. Book Index (पुस्तक सूची)</span>
-                  <span class="stack-nav-desc">Subject-wise complete chapter list</span>
-                </div>
-              </div>
-              <div class="stack-nav-indicator">Open →</div>
-            </button>
-
             <button class="stack-nav-btn" id="tabBtnStudAttendance" onclick="switchStudentTab('attendance')">
               <div class="stack-nav-left">
                 <div class="stack-nav-icon">📋</div>
                 <div class="stack-nav-text">
-                  <span class="stack-nav-name">5. My Attendance (मेरी उपस्थिति)</span>
+                  <span class="stack-nav-name">4. My Attendance (मेरी उपस्थिति)</span>
                   <span class="stack-nav-desc">Today & monthly Present/Absent sheet</span>
                 </div>
               </div>
@@ -2488,7 +2477,7 @@
               <div class="stack-nav-left">
                 <div class="stack-nav-icon">💬</div>
                 <div class="stack-nav-text">
-                  <span class="stack-nav-name">6. Teacher Notes &amp; Diary (शिक्षक संवाद)<span id="studPtUnreadBadge" class="pt-unread-pill" style="display:none;">0</span></span>
+                  <span class="stack-nav-name">5. Teacher Notes &amp; Diary (शिक्षक संवाद)<span id="studPtUnreadBadge" class="pt-unread-pill" style="display:none;">0</span></span>
                   <span class="stack-nav-desc">Complaints, remarks, fee notes &amp; parent replies</span>
                 </div>
               </div>
@@ -2499,7 +2488,7 @@
               <div class="stack-nav-left">
                 <div class="stack-nav-icon">💡</div>
                 <div class="stack-nav-text">
-                  <span class="stack-nav-name">7. Doubt Solver (डाउट सॉल्वर)</span>
+                  <span class="stack-nav-name">6. Doubt Solver (डाउट सॉल्वर)</span>
                   <span class="stack-nav-desc">Ask any question — learn visually on whiteboard</span>
                 </div>
               </div>
@@ -2589,39 +2578,7 @@
           <div id="studSyllabusFeed"></div>
         </div>
 
-        <!-- 4. STUDENT BOOK INDEX PANE -->
-        <div id="paneStudBookIndex" style="display:none;">
-          <div class="portal-action-bar" style="padding: 16px 20px; margin-bottom: 16px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; width:100%;">
-              <div>
-                <h3 style="font-size: 1.25rem; font-family: var(--font-heading); color: #1e3a8a; margin: 0;">📕 Book Chapter Index (अध्याय सूची)</h3>
-                <p style="font-size: 0.84rem; color: #64748b; margin: 2px 0 0;">Select any subject below to see total chapters and complete book index.</p>
-              </div>
-              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                <select id="studBookIdxSubjectSelect" class="form-select" style="padding:7px 14px; font-size:0.88rem; width:auto; min-width:190px;" onchange="renderStudentBookIndex()"></select>
-                <span class="badge badge-primary" id="studBookIdxTotalBadge" style="font-size:0.86rem; padding:6px 14px;">Total Chapters: 0</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="glass-card" style="padding: 18px;">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th style="width: 120px;">Chapter No.</th>
-                    <th>Chapter Name (अध्याय का नाम)</th>
-                    <th style="width: 180px;">Subject</th>
-                    <th style="width: 180px;">Updated By</th>
-                  </tr>
-                </thead>
-                <tbody id="studBookIndexTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. STUDENT MY ATTENDANCE PANE -->
+        <!-- 4. STUDENT MY ATTENDANCE PANE -->
         <div id="paneStudAttendance" style="display:none;">
           <div id="studAttTodayHero" class="glass-card" style="margin-bottom: 18px; border: 2px solid #93c5fd;"></div>
 
@@ -2910,35 +2867,23 @@
             </button>
 
             <!-- Tab 7 -->
-            <button class="stack-nav-btn" onclick="switchTeacherSubTab('book-index')">
-              <div class="stack-nav-left">
-                <div class="stack-nav-icon">📕</div>
-                <div class="stack-nav-text">
-                  <span class="stack-nav-name">7. Book Index (अध्याय सूची)</span>
-                  <span class="stack-nav-desc">Add single or bulk book chapters</span>
-                </div>
-              </div>
-              <div class="stack-nav-indicator">Open →</div>
-            </button>
-
-            <!-- Tab 8 -->
             <button class="stack-nav-btn" onclick="switchTeacherSubTab('attendance')">
               <div class="stack-nav-left">
                 <div class="stack-nav-icon">✅</div>
                 <div class="stack-nav-text">
-                  <span class="stack-nav-name">8. Attendance (उपस्थिति रजिस्टर)</span>
+                  <span class="stack-nav-name">7. Attendance (उपस्थिति रजिस्टर)</span>
                   <span class="stack-nav-desc">Daily P/A/L & monthly Excel sheet</span>
                 </div>
               </div>
               <div class="stack-nav-indicator">Open →</div>
             </button>
 
-            <!-- Tab 9 -->
+            <!-- Tab 8 -->
             <button class="stack-nav-btn" onclick="switchTeacherSubTab('pt-connect')">
               <div class="stack-nav-left">
                 <div class="stack-nav-icon">💬</div>
                 <div class="stack-nav-text">
-                  <span class="stack-nav-name">9. Parent–Teacher Diary (शिकायत व संवाद)<span id="teacherPtUnreadBadge" class="pt-unread-pill" style="display:none;">0</span></span>
+                  <span class="stack-nav-name">8. Parent–Teacher Diary (शिकायत व संवाद)<span id="teacherPtUnreadBadge" class="pt-unread-pill" style="display:none;">0</span></span>
                   <span class="stack-nav-desc">Send student complaints, notes &amp; view parent replies</span>
                 </div>
               </div>
@@ -3248,7 +3193,7 @@
                 </div>
               </div>
               <span style="display: block; font-size: 0.78rem; color: #64748b;">
-                💡 Jo subjects aap is class ke liye rakhenge, wahi is class ke Homework, Lesson Plan, Syllabus, Book Index aur Student Portal mein dikhenge.
+                💡 Jo subjects aap is class ke liye rakhenge, wahi is class ke Homework, Lesson Plan, Syllabus aur Student Portal mein dikhenge.
               </span>
             </form>
 
@@ -3428,87 +3373,7 @@
           </div>
         </div>
 
-        <!-- TEACHER TAB 7: BOOK INDEX MANAGER -->
-        <div id="teacher-pane-book-index" class="teacher-pane" style="display:none;">
-          <div class="glass-card" style="margin-bottom: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-              <div>
-                <h3 style="margin-bottom: 4px; font-family: var(--font-heading); color: #1e1b4b;">📕 Book Chapter Index Manager</h3>
-                <p style="color: #64748b; font-size: 0.86rem;">
-                  Select your allotted Class, Section & Subject to add chapters (one by one or bulk multiple lines).
-                </p>
-              </div>
-              <span class="badge badge-primary" id="teacherBookIdxCountBadge">0 Chapters</span>
-            </div>
-
-            <form onsubmit="handleTeacherAddSingleBookChapter(event)" class="mobile-spaced-form">
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 14px;">
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Class *</label>
-                  <select id="bookIdxClassSelect" class="form-select" onchange="syncTeacherSectionSelect('bookIdxClassSelect', 'bookIdxSectionSelect', renderTeacherBookIndex)" required></select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Section *</label>
-                  <select id="bookIdxSectionSelect" class="form-select" onchange="renderTeacherBookIndex()" required></select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Subject *</label>
-                  <select id="bookIdxSubjectSelect" class="form-select" onchange="renderTeacherBookIndex()" required></select>
-                </div>
-              </div>
-
-              <!-- Single Chapter Add -->
-              <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-                <div style="font-size: 0.86rem; font-weight: 800; color: #1e1b4b; margin-bottom: 10px;">➕ Add Single Chapter</div>
-                <div class="book-idx-add-grid">
-                  <div class="form-group" style="margin-bottom: 0;">
-                    <label class="form-label">Chapter No. *</label>
-                    <input type="text" id="bookIdxChapNo" class="form-input" placeholder="e.g. 1" required>
-                  </div>
-                  <div class="form-group" style="margin-bottom: 0;">
-                    <label class="form-label">Chapter Name *</label>
-                    <input type="text" id="bookIdxChapName" class="form-input" placeholder="e.g. Large Numbers & Place Value" required>
-                  </div>
-                  <button type="submit" class="btn btn-primary" style="white-space: nowrap;">➕ Add Chapter</button>
-                </div>
-              </div>
-
-              <!-- Bulk Multiple Chapters Add -->
-              <div style="background: #f0fdf4; border: 1.5px dashed #86efac; border-radius: 10px; padding: 14px;">
-                <div style="font-size: 0.86rem; font-weight: 800; color: #065f46; margin-bottom: 6px;">📥 OR Add Multiple Chapters Together (एक साथ कई अध्याय जोड़ें)</div>
-                <p style="font-size: 0.78rem; color: #475569; margin: 0 0 8px;">
-                  Write one chapter per line (e.g. <code>1 | Knowing Our Numbers</code> or just chapter name on each line for auto-numbering).
-                </p>
-                <textarea id="bookIdxBulkText" class="form-textarea" rows="4" placeholder="1 | Numbers & Counting&#10;2 | Addition & Subtraction&#10;3 | Multiplication Tables"></textarea>
-                <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
-                  <button type="button" class="btn btn-success btn-sm" onclick="handleTeacherBulkAddBookIndex()">
-                    📥 Save All Listed Chapters
-                  </button>
-                </div>
-              </div>
-            </form>
-
-            <h4 style="font-size: 1.05rem; color: #1e1b4b; margin: 20px 0 10px; font-family: var(--font-heading);">
-              📋 Current Book Index (Selected Class, Section & Subject)
-            </h4>
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th style="width:120px;">Chapter No.</th>
-                    <th>Chapter Name</th>
-                    <th>Class & Section</th>
-                    <th>Subject</th>
-                    <th>Added By</th>
-                  </tr>
-                </thead>
-                <tbody id="teacherBookIndexBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- TEACHER TAB 8: DAILY & MONTHLY ATTENDANCE (CLASS TEACHER ONLY) -->
+        <!-- TEACHER TAB 7: DAILY & MONTHLY ATTENDANCE (CLASS TEACHER ONLY) -->
         <div id="teacher-pane-attendance" class="teacher-pane" style="display:none;">
           <div class="glass-card" style="margin-bottom: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
@@ -3541,7 +3406,7 @@
                 Aapko abhi kisi bhi class ka <strong>Class Teacher</strong> assign nahi kiya gaya hai. Attendance dekhne aur lagane ka adhikar keval us class ke assigned Class Teacher ke paas hota hai.
               </p>
               <p style="font-size: 0.82rem; color: #64748b; max-width: 520px; margin: 10px auto 0; line-height: 1.5;">
-                Aap baaki saare tabs (Homework, Lesson Planner, Syllabus, Book Index, Student IDs, Parent Calling aur Diary) apni allotted classes ke liye use kar sakte hain. Class Teacher banne ke liye Management se sampark karein.
+                Aap baaki saare tabs (Homework, Lesson Planner, Syllabus, Student IDs, Parent Calling aur Diary) apni allotted classes ke liye use kar sakte hain. Class Teacher banne ke liye Management se sampark karein.
               </p>
             </div>
 
@@ -3836,10 +3701,6 @@
           <div style="font-size: 0.76rem; color: #047857; font-weight: 800; letter-spacing: 0.05em;">TODAY ATTENDANCE</div>
           <div style="font-size: 1.7rem; font-weight: 800; color: #065f46; margin-top: 4px;" id="mgmtCountAttendanceToday">0/0</div>
         </div>
-        <div class="mgmt-kpi-card kpi-indigo" style="cursor: pointer; transition: transform 0.15s ease;" onclick="switchMgmtTab('book-index-audit')" title="Click to view Book Index Overview">
-          <div style="font-size: 0.76rem; color: #4338ca; font-weight: 800; letter-spacing: 0.05em;">BOOK CHAPTERS</div>
-          <div style="font-size: 1.7rem; font-weight: 800; color: #312e81; margin-top: 4px;" id="mgmtCountBookIndex">0</div>
-        </div>
         <div class="mgmt-kpi-card kpi-rose" style="cursor: pointer; transition: transform 0.15s ease;" onclick="switchMgmtTab('pt-connect')" title="Click to monitor all Teacher-Parent complaints & replies">
           <div style="font-size: 0.76rem; color: #be185d; font-weight: 800; letter-spacing: 0.05em;">💬 PARENT–TEACHER NOTES</div>
           <div style="font-size: 1.7rem; font-weight: 800; color: #9f1239; margin-top: 4px;" id="mgmtCountPtNotes">0</div>
@@ -3958,35 +3819,23 @@
           </button>
 
           <!-- Tab 9 -->
-          <button class="stack-nav-btn" onclick="switchMgmtTab('book-index-audit')">
-            <div class="stack-nav-left">
-              <div class="stack-nav-icon">📕</div>
-              <div class="stack-nav-text">
-                <span class="stack-nav-name">9. Book Index (पुस्तक अध्याय ऑडिट)</span>
-                <span class="stack-nav-desc">Subject chapter matrix & delete controls</span>
-              </div>
-            </div>
-            <div class="stack-nav-indicator">Open →</div>
-          </button>
-
-          <!-- Tab 10 -->
           <button class="stack-nav-btn" onclick="switchMgmtTab('attendance-audit')">
             <div class="stack-nav-left">
               <div class="stack-nav-icon">✅</div>
               <div class="stack-nav-text">
-                <span class="stack-nav-name">10. Attendance Audit (उपस्थिति ऑडिट)</span>
+                <span class="stack-nav-name">9. Attendance Audit (उपस्थिति ऑडिट)</span>
                 <span class="stack-nav-desc">Teacher ✔️/❌ tracker & monthly Excel</span>
               </div>
             </div>
             <div class="stack-nav-indicator">Open →</div>
           </button>
 
-          <!-- Tab 11 -->
+          <!-- Tab 10 -->
           <button class="stack-nav-btn" onclick="switchMgmtTab('pt-connect')">
             <div class="stack-nav-left">
               <div class="stack-nav-icon">💬</div>
               <div class="stack-nav-text">
-                <span class="stack-nav-name">11. Parent–Teacher Connect (शिकायत व संवाद ऑडिट)<span id="mgmtPtOpenBadge" class="pt-unread-pill" style="display:none;">0</span></span>
+                <span class="stack-nav-name">10. Parent–Teacher Connect (शिकायत व संवाद ऑडिट)<span id="mgmtPtOpenBadge" class="pt-unread-pill" style="display:none;">0</span></span>
                 <span class="stack-nav-desc">Monitor every teacher note, complaint &amp; parent reply</span>
               </div>
             </div>
@@ -4263,7 +4112,7 @@
                 <!-- Populated dynamically via initAddTeacherClassCheckboxes() -->
               </div>
               <div style="font-size: 0.78rem; color: #0284c7; margin-top: 8px; font-weight: 600;">
-                ℹ️ Homework, Lesson Plan, Syllabus, Book Index aur Calling allotted classes me khulega — jabki Attendance sirf upar assigned Class Teacher ko hi milega.
+                ℹ️ Homework, Lesson Plan, Syllabus aur Calling allotted classes me khulega — jabki Attendance sirf upar assigned Class Teacher ko hi milega.
               </div>
             </div>
 
@@ -4450,7 +4299,7 @@
             </div>
           </form>
 
-          <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 18px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
               <label style="font-weight: 700; font-size: 0.85rem; color: #1e293b;">Filter:</label>
               <select id="mgmtStudentClassFilter" class="form-select" style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onchange="syncSectionControlForClass('mgmtStudentClassFilter', 'mgmtStudentSectionFilter', true); renderMgmtStudentRoster()">
@@ -4459,9 +4308,27 @@
               <select id="mgmtStudentSectionFilter" class="form-select" style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onchange="renderMgmtStudentRoster()">
                 <option value="all">All Sections</option>
               </select>
+              <input type="text" id="mgmtStudentSearchInput" class="form-input" style="width: 210px; padding: 6px 12px; font-size: 0.85rem;" placeholder="🔍 Search name or scholar no..." oninput="renderMgmtStudentRoster()">
             </div>
             <div id="mgmtStudentCountBadge" style="font-size: 0.86rem; font-weight: 700; color: #1e3a8a; background: #dbeafe; padding: 6px 14px; border-radius: 9999px;">
               Total Enrolled: 0
+            </div>
+          </div>
+
+          <!-- QUICK SECTION A / B SEPARATOR BAR (NURSERY TO CLASS 2) -->
+          <div id="mgmtSectionSplitBar" style="display: none; background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%); border: 1.5px solid #93c5fd; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 14px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span style="font-weight: 800; color: #1e3a8a; font-size: 0.86rem;">⚡ Quick Section A / B Shift:</span>
+              <span id="mgmtSectionCountSummary" style="font-size: 0.82rem; font-weight: 700; color: #4338ca; background: #ffffff; border: 1px solid #c7d2fe; padding: 4px 10px; border-radius: 9999px;">Sec A: 0 • Sec B: 0</span>
+              <span id="mgmtSelectedStudCountText" style="font-size: 0.8rem; color: #475569; font-weight: 600;">Har bacche ke aage <strong>A / B</strong> dabakar turant badlein, ya tick karke ek saath shift karein.</span>
+            </div>
+            <div id="mgmtBulkShiftBtnWrap" style="display: none; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="bulkMoveMgmtSelectedStudentsSection('Section A')" style="font-weight: 700; padding: 6px 12px;">
+                ➡️ Move Selected to Section A
+              </button>
+              <button type="button" class="btn btn-sm" onclick="bulkMoveMgmtSelectedStudentsSection('Section B')" style="background: #7c3aed; color: #ffffff; border: none; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer;">
+                ➡️ Move Selected to Section B
+              </button>
             </div>
           </div>
 
@@ -4469,6 +4336,9 @@
             <table class="data-table">
               <thead>
                 <tr>
+                  <th id="mgmtStudSelectAllTh" style="width: 38px; text-align: center;">
+                    <input type="checkbox" id="mgmtStudSelectAllChk" title="Select all visible Nursery–Class 2 students" onchange="toggleMgmtStudentSelectAll(this.checked)" style="width: 16px; height: 16px; cursor: pointer; accent-color: #4f46e5;">
+                  </th>
                   <th>Scholar No. / ID</th>
                   <th>Student Name</th>
                   <th>Class &amp; Section</th>
@@ -4545,76 +4415,7 @@
         </div>
       </div>
 
-      <!-- MGMT TAB 10: BOOK INDEX OVERVIEW & DELETE CONTROLS -->
-      <div id="mgmt-pane-book-index-audit" class="mgmt-pane" style="display:none;">
-        <div class="glass-card" style="margin-bottom: 24px; border: 2px solid #818cf8;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
-            <div>
-              <h3 style="display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-family: var(--font-heading); color: #1e1b4b;">
-                <span>📕</span> Book Index Overview & Chapter Directory
-              </h3>
-              <p style="font-size: 0.86rem; color: #64748b;">
-                Track which Class-Section & Subject Book Index has been updated, view total chapters, and manage/delete entries.
-              </p>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="downloadMgmtBookIndexCSV()" style="background:#f8fafc; border:1.5px solid #cbd5e1; font-weight:700; color:#1e293b;">
-              📥 Download Book Index CSV
-            </button>
-          </div>
-
-          <h4 style="font-size: 1.02rem; color: #1e1b4b; margin: 10px 0 10px; font-family: var(--font-heading);">
-            📊 Book Index Update Summary (Class-Section & Subject)
-          </h4>
-          <div class="table-responsive" style="margin-bottom: 22px;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Class & Section</th>
-                  <th>Subject</th>
-                  <th>Total Chapters</th>
-                  <th>Last Updated By</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="mgmtBookIdxSummaryBody"></tbody>
-            </table>
-          </div>
-
-          <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <label style="font-weight: 700; font-size: 0.85rem; color: #1e293b;">Filter Chapters:</label>
-            <select id="mgmtBookIdxClassFilter" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="syncSectionControlForClass('mgmtBookIdxClassFilter', 'mgmtBookIdxSectionFilter', true); renderMgmtBookIndexAudit()">
-              <option value="all">All Classes</option>
-            </select>
-            <select id="mgmtBookIdxSectionFilter" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="renderMgmtBookIndexAudit()">
-              <option value="all">All Sections</option>
-            </select>
-            <select id="mgmtBookIdxSubjectFilter" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="renderMgmtBookIndexAudit()">
-              <option value="all">All Subjects</option>
-            </select>
-          </div>
-
-          <h4 style="font-size: 1.02rem; color: #1e1b4b; margin: 10px 0 10px; font-family: var(--font-heading);">
-            📑 All Book Index Chapters (Management Delete Access)
-          </h4>
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Class & Section</th>
-                  <th>Subject</th>
-                  <th>Chapter No.</th>
-                  <th>Chapter Name</th>
-                  <th>Added By</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="mgmtBookIdxDetailBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- MGMT TAB 11: ATTENDANCE AUDIT & MONTHLY EXCEL REGISTER -->
+      <!-- MGMT TAB 9: ATTENDANCE AUDIT & MONTHLY EXCEL REGISTER -->
       <div id="mgmt-pane-attendance-audit" class="mgmt-pane" style="display:none;">
         <div class="glass-card" style="margin-bottom: 24px; border: 2px solid #34d399;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
@@ -6659,7 +6460,6 @@
       renderStudentHomework();
       renderStudentLessonPlans();
       renderStudentSyllabus();
-      renderStudentBookIndex();
       renderStudentAttendance();
       renderStudentPtNotes();
       if (!skipNav) navTo('main', true);
@@ -6670,7 +6470,6 @@
         { key: 'hw', btn: 'tabBtnStudHw', pane: 'paneStudHw' },
         { key: 'planner', btn: 'tabBtnStudPlanner', pane: 'paneStudPlanner' },
         { key: 'syllabus', btn: 'tabBtnStudSyllabus', pane: 'paneStudSyllabus' },
-        { key: 'book-index', btn: 'tabBtnStudBookIndex', pane: 'paneStudBookIndex' },
         { key: 'attendance', btn: 'tabBtnStudAttendance', pane: 'paneStudAttendance' },
         { key: 'pt-connect', btn: 'tabBtnStudPtConnect', pane: 'paneStudPtConnect' },
         { key: 'doubt-solver', btn: 'tabBtnStudDoubtSolver', pane: 'paneStudDoubtSolver' }
@@ -6690,7 +6489,6 @@
       });
 
       if (tab === 'syllabus') renderStudentSyllabus();
-      if (tab === 'book-index') renderStudentBookIndex();
       if (tab === 'attendance') renderStudentAttendance();
       if (tab === 'pt-connect') renderStudentPtNotes();
       if (typeof window.__svisOnStudentTabChange === 'function') {
@@ -7466,8 +7264,7 @@
     const CLASS_TO_SUBJECT_SELECT_MAP = {
       hwClassSelect: 'hwSubjectSelect',
       planClassSelect: 'planSubjectSelect',
-      sylClassSelect: 'sylSubjectSelect',
-      bookIdxClassSelect: 'bookIdxSubjectSelect'
+      sylClassSelect: 'sylSubjectSelect'
     };
 
     function populateSingleSubjectSelect(subjectSelectId, className, includeAllOption = false) {
@@ -7775,9 +7572,6 @@
         renderTeacherCallingList();
         renderTeacherCallHistory();
       }
-      if (tab === 'book-index') {
-        renderTeacherBookIndex();
-      }
       if (tab === 'attendance') {
         loadTeacherDailyAttendanceList();
         renderTeacherMonthlyRegister();
@@ -7799,7 +7593,6 @@
       renderSubjectPills();
       renderTeacherCallingList();
       renderTeacherCallHistory();
-      renderTeacherBookIndex();
       loadTeacherDailyAttendanceList();
       renderTeacherMonthlyRegister();
       populateTeacherPtStudentSelect();
@@ -8440,11 +8233,25 @@
         const father = s.parentName || 'Parent / Guardian';
         const mother = String(s.motherName || '').trim();
         const classLabel = formatClassSectionLabel(s.studentClass, s.section);
+        const curSec = normalizeSection(s.section, s.studentClass);
+        const showQuickAB = classHasSections(s.studentClass) && canTeacherTransferSectionForClass(s.studentClass);
+        const quickABHtml = showQuickAB ? `
+          <div style="display:inline-flex; gap:4px; margin-left:6px; vertical-align:middle;">
+            <button type="button" onclick="quickSwitchStudentSection('${s.id}', 'Section A', 'teacher')" title="Shift to Section A"
+              style="padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800; cursor:pointer; border:1.5px solid ${curSec === 'Section A' ? '#2563eb' : '#cbd5e1'}; background:${curSec === 'Section A' ? '#2563eb' : '#ffffff'}; color:${curSec === 'Section A' ? '#ffffff' : '#475569'};">
+              A
+            </button>
+            <button type="button" onclick="quickSwitchStudentSection('${s.id}', 'Section B', 'teacher')" title="Shift to Section B"
+              style="padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800; cursor:pointer; border:1.5px solid ${curSec === 'Section B' ? '#7c3aed' : '#cbd5e1'}; background:${curSec === 'Section B' ? '#7c3aed' : '#ffffff'}; color:${curSec === 'Section B' ? '#ffffff' : '#475569'};">
+              B
+            </button>
+          </div>
+        ` : '';
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><strong style="font-family:monospace;">${escapeHtml(s.roll || '—')}</strong></td>
           <td style="font-weight:700; color:#0f172a;">${escapeHtml(s.name)}</td>
-          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span></td>
+          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span>${quickABHtml}</td>
           <td><code>${escapeHtml(s.dob)}</code></td>
           <td>
             <div style="font-weight:600; color:#1e1b4b; font-size:0.84rem;">👨 ${escapeHtml(father)}</div>
@@ -9919,9 +9726,6 @@
       if (tab === 'school-logo') {
         renderMgmtLogoPreview();
       }
-      if (tab === 'book-index-audit') {
-        renderMgmtBookIndexAudit();
-      }
       if (tab === 'attendance-audit') {
         renderMgmtAttendanceAudit();
       }
@@ -9937,7 +9741,6 @@
       const homework = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
       const plans = getStoredData(DB_KEYS.LESSON_PLANS, DEFAULT_LESSON_PLANS);
       const callLogs = getStoredData(DB_KEYS.CALL_LOGS, DEFAULT_CALL_LOGS);
-      const bookIndexList = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
       const attStore = getStoredData(DB_KEYS.ATTENDANCE, DEFAULT_ATTENDANCE);
       const ptNotes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
       const todayStr = getFormattedDate(0);
@@ -9950,16 +9753,13 @@
       if (document.getElementById('mgmtCountCalls')) {
         document.getElementById('mgmtCountCalls').innerText = callLogs.length;
       }
-      if (document.getElementById('mgmtCountBookIndex')) {
-        document.getElementById('mgmtCountBookIndex').innerText = bookIndexList.length;
-      }
       if (document.getElementById('mgmtCountPtNotes')) {
         document.getElementById('mgmtCountPtNotes').innerText = ptNotes.length;
       }
 
       // Compute Today's Attendance Marked vs Active Student Class-Sections
       const activeClassSecSet = new Set(
-        students.map(s => makeClassSectionKey(s.studentClass, normalizeSection(s.section)))
+        students.map(s => makeClassSectionKey(s.studentClass, normalizeSection(s.section, s.studentClass)))
       );
       let markedTodayCount = 0;
       activeClassSecSet.forEach(csKey => {
@@ -9984,7 +9784,6 @@
       renderMgmtSyllabusAudit();
       renderMgmtTeacherList(teachers);
       renderMgmtStudentRoster();
-      renderMgmtBookIndexAudit();
       renderMgmtAttendanceAudit();
       renderMgmtPtNotes();
       renderSchoolLogoEverywhere();
@@ -11037,6 +10836,107 @@
       refreshManagementData();
     }
 
+    function quickSwitchStudentSection(studentId, targetSection, mode = 'management') {
+      if (mode === 'management' && !isMgmtAdminVerified()) {
+        showToast('Please unlock Management Portal first.', 'error');
+        return;
+      }
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const idx = students.findIndex(s => s.id === studentId);
+      if (idx === -1) return;
+
+      const s = students[idx];
+      if (!classHasSections(s.studentClass)) return;
+
+      const cleanTarget = normalizeSection(targetSection, s.studentClass);
+      const prevSec = normalizeSection(s.section, s.studentClass);
+      if (prevSec === cleanTarget) return;
+
+      if (mode === 'teacher' && !canTeacherTransferSectionForClass(s.studentClass)) {
+        showToast('Only Nursery–Class 2 teachers or Management can switch sections.', 'error');
+        return;
+      }
+
+      students[idx] = { ...s, section: cleanTarget };
+      setStoredData(DB_KEYS.STUDENTS, students);
+      showToast(`✅ ${s.name} shifted to ${formatClassSectionLabel(s.studentClass, cleanTarget)}!`, 'success');
+
+      renderMgmtStudentRoster();
+      renderTeacherStudentRoster();
+      renderTeacherCallingList();
+      loadTeacherDailyAttendanceList();
+      populateTeacherPtStudentSelect();
+      refreshManagementData();
+      if (getStudentSession()?.id === studentId) {
+        renderStudentDashboard(true);
+      }
+    }
+
+    function toggleMgmtStudentSelectAll(checked) {
+      document.querySelectorAll('.mgmt-stud-sec-chk').forEach(chk => {
+        chk.checked = !!checked;
+      });
+      updateMgmtBulkSectionBar();
+    }
+
+    function updateMgmtBulkSectionBar() {
+      const checked = Array.from(document.querySelectorAll('.mgmt-stud-sec-chk:checked'));
+      const btnWrap = document.getElementById('mgmtBulkShiftBtnWrap');
+      const countText = document.getElementById('mgmtSelectedStudCountText');
+      if (btnWrap) {
+        btnWrap.style.display = checked.length > 0 ? 'flex' : 'none';
+      }
+      if (countText) {
+        countText.innerHTML = checked.length > 0
+          ? `✅ <strong>${checked.length} student${checked.length === 1 ? '' : 's'} selected</strong> — niche button se ek saath shift karein:`
+          : 'Har bacche ke aage <strong>A / B</strong> dabakar turant badlein, ya tick karke ek saath shift karein.';
+      }
+    }
+
+    function bulkMoveMgmtSelectedStudentsSection(targetSection) {
+      if (!isMgmtAdminVerified()) {
+        showToast('Please unlock Management Portal first.', 'error');
+        return;
+      }
+      const selectedIds = new Set(
+        Array.from(document.querySelectorAll('.mgmt-stud-sec-chk:checked')).map(c => c.value)
+      );
+      if (selectedIds.size === 0) {
+        showToast('Pehle kam se kam ek bacche ko tick (select) karein.', 'info');
+        return;
+      }
+
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      let moved = 0;
+      const updated = students.map(s => {
+        if (selectedIds.has(s.id) && classHasSections(s.studentClass)) {
+          const nextSec = normalizeSection(targetSection, s.studentClass);
+          if (normalizeSection(s.section, s.studentClass) !== nextSec) {
+            moved++;
+            return { ...s, section: nextSec };
+          }
+        }
+        return s;
+      });
+
+      if (moved === 0) {
+        showToast(`Selected students already ${targetSection} mein hain.`, 'info');
+        return;
+      }
+
+      setStoredData(DB_KEYS.STUDENTS, updated);
+      const selectAllChk = document.getElementById('mgmtStudSelectAllChk');
+      if (selectAllChk) selectAllChk.checked = false;
+      showToast(`✅ ${moved} student${moved === 1 ? '' : 's'} ko ${targetSection} mein shift kar diya gaya & Cloud sync ho gaya!`, 'success');
+
+      renderMgmtStudentRoster();
+      renderTeacherStudentRoster();
+      renderTeacherCallingList();
+      loadTeacherDailyAttendanceList();
+      populateTeacherPtStudentSelect();
+      refreshManagementData();
+    }
+
     function renderMgmtStudentRoster() {
       const tbody = document.getElementById('mgmtStudentRosterBody');
       if (!tbody) return;
@@ -11044,12 +10944,23 @@
       const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
       const filterEl = document.getElementById('mgmtStudentClassFilter');
       const secFilterEl = document.getElementById('mgmtStudentSectionFilter');
+      const searchEl = document.getElementById('mgmtStudentSearchInput');
       const classFilter = filterEl ? filterEl.value : 'all';
       const secFilter = secFilterEl ? secFilterEl.value : 'all';
+      const searchQ = searchEl ? searchEl.value.trim().toLowerCase() : '';
 
-      let filtered = classFilter === 'all' ? students : students.filter(s => s.studentClass === classFilter);
+      const classMatched = classFilter === 'all' ? students : students.filter(s => s.studentClass === classFilter);
+      let filtered = classMatched;
       if (secFilter !== 'all' && (classFilter === 'all' || classHasSections(classFilter))) {
         filtered = filtered.filter(s => !classHasSections(s.studentClass) ? false : normalizeSection(s.section, s.studentClass) === secFilter);
+      }
+      if (searchQ) {
+        filtered = filtered.filter(s =>
+          String(s.name || '').toLowerCase().includes(searchQ) ||
+          String(s.roll || '').toLowerCase().includes(searchQ) ||
+          String(s.parentName || '').toLowerCase().includes(searchQ) ||
+          String(s.parentPhone || '').includes(searchQ)
+        );
       }
 
       const countBadge = document.getElementById('mgmtStudentCountBadge');
@@ -11057,9 +10968,38 @@
         countBadge.innerText = `Total Enrolled: ${filtered.length}`;
       }
 
+      // Show Quick Section A/B Separator Bar whenever Nursery-Class 2 is selected (or visible in All Classes)
+      const splitBar = document.getElementById('mgmtSectionSplitBar');
+      const splitSummary = document.getElementById('mgmtSectionCountSummary');
+      const selectAllTh = document.getElementById('mgmtStudSelectAllTh');
+      const selectAllChk = document.getElementById('mgmtStudSelectAllChk');
+      if (selectAllChk) selectAllChk.checked = false;
+
+      const hasSectionedVisible = filtered.some(s => classHasSections(s.studentClass));
+      const isSectionedClassSelected = classFilter !== 'all' && classHasSections(classFilter);
+      const showCheckCol = isSectionedClassSelected || hasSectionedVisible;
+
+      if (selectAllTh) selectAllTh.style.display = showCheckCol ? '' : 'none';
+      if (splitBar) {
+        if (isSectionedClassSelected || hasSectionedVisible) {
+          splitBar.style.display = 'flex';
+          const secPool = isSectionedClassSelected
+            ? classMatched
+            : classMatched.filter(s => classHasSections(s.studentClass));
+          const secACount = secPool.filter(s => normalizeSection(s.section, s.studentClass) === 'Section A').length;
+          const secBCount = secPool.filter(s => normalizeSection(s.section, s.studentClass) === 'Section B').length;
+          if (splitSummary) {
+            splitSummary.innerText = `${isSectionedClassSelected ? classFilter : 'Nursery–Class 2'} → Sec A: ${secACount}  |  Sec B: ${secBCount}`;
+          }
+        } else {
+          splitBar.style.display = 'none';
+        }
+      }
+
       tbody.innerHTML = '';
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:20px;">No students enrolled for this selection.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${showCheckCol ? 8 : 7}" style="text-align:center; color:#94a3b8; padding:20px;">No students enrolled for this selection.</td></tr>`;
+        updateMgmtBulkSectionBar();
         return;
       }
 
@@ -11068,12 +11008,29 @@
         const phone2 = String(s.parentPhone2 || '').trim();
         const father = s.parentName || 'Parent / Guardian';
         const mother = String(s.motherName || '').trim();
+        const isSectioned = classHasSections(s.studentClass);
+        const curSec = normalizeSection(s.section, s.studentClass);
         const classLabel = formatClassSectionLabel(s.studentClass, s.section);
+
+        const quickToggleHtml = isSectioned ? `
+          <div style="display:inline-flex; gap:4px; margin-left:6px; vertical-align:middle;">
+            <button type="button" onclick="quickSwitchStudentSection('${s.id}', 'Section A', 'management')" title="Shift to Section A"
+              style="padding:2px 9px; border-radius:6px; font-size:0.74rem; font-weight:800; cursor:pointer; border:1.5px solid ${curSec === 'Section A' ? '#2563eb' : '#cbd5e1'}; background:${curSec === 'Section A' ? '#2563eb' : '#ffffff'}; color:${curSec === 'Section A' ? '#ffffff' : '#475569'};">
+              A
+            </button>
+            <button type="button" onclick="quickSwitchStudentSection('${s.id}', 'Section B', 'management')" title="Shift to Section B"
+              style="padding:2px 9px; border-radius:6px; font-size:0.74rem; font-weight:800; cursor:pointer; border:1.5px solid ${curSec === 'Section B' ? '#7c3aed' : '#cbd5e1'}; background:${curSec === 'Section B' ? '#7c3aed' : '#ffffff'}; color:${curSec === 'Section B' ? '#ffffff' : '#475569'};">
+              B
+            </button>
+          </div>
+        ` : '';
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
+          ${showCheckCol ? `<td style="text-align:center;">${isSectioned ? `<input type="checkbox" class="mgmt-stud-sec-chk" value="${escapeHtml(s.id)}" onchange="updateMgmtBulkSectionBar()" style="width:16px; height:16px; cursor:pointer; accent-color:#4f46e5;">` : '<span style="color:#cbd5e1;">—</span>'}</td>` : ''}
           <td><strong style="font-family:monospace;">${escapeHtml(s.roll || '—')}</strong></td>
           <td><strong>${escapeHtml(s.name)}</strong></td>
-          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span></td>
+          <td style="white-space:nowrap;"><span class="badge badge-purple">${escapeHtml(classLabel)}</span>${quickToggleHtml}</td>
           <td><code>${escapeHtml(s.dob)}</code></td>
           <td>
             <div style="font-weight:600; color:#0f172a;">👨 ${escapeHtml(father)}</div>
@@ -11096,6 +11053,7 @@
         `;
         tbody.appendChild(tr);
       });
+      updateMgmtBulkSectionBar();
     }
 
     // ==========================================================================
@@ -12431,13 +12389,12 @@
 
     function populateClassDropdowns() {
       // 1. Global Class Selects: All classes (Nursery, LKG, UKG, Class 1 to 12)
-      const globalClassFilterIds = new Set(['mgmtStudentClassFilter', 'mgmtBookIdxClassFilter', 'mgmtPtClassFilter']);
+      const globalClassFilterIds = new Set(['mgmtStudentClassFilter', 'mgmtPtClassFilter']);
       const globalSelects = [
         document.getElementById('studClassSelect'),
         document.getElementById('mgmtStudClass'),
         document.getElementById('mgmtBulkStudClass'),
         document.getElementById('mgmtStudentClassFilter'),
-        document.getElementById('mgmtBookIdxClassFilter'),
         document.getElementById('mgmtPtClassFilter'),
         document.getElementById('mgmtAttRegClass')
       ];
@@ -12480,7 +12437,6 @@
       // Global Section Filters (with 'all')
       [
         ['mgmtStudentClassFilter', 'mgmtStudentSectionFilter'],
-        ['mgmtBookIdxClassFilter', 'mgmtBookIdxSectionFilter'],
         ['mgmtPtClassFilter', 'mgmtPtSectionFilter']
       ].forEach(([clsId, secId]) => {
         syncSectionControlForClass(clsId, secId, true);
@@ -12494,7 +12450,6 @@
         ['planClassSelect', 'planSectionSelect'],
         ['sylClassSelect', 'sylSectionSelect'],
         ['genStudClass', 'genStudSection'],
-        ['bookIdxClassSelect', 'bookIdxSectionSelect'],
         ['ptClassSelect', 'ptSectionSelect']
       ];
 
@@ -12576,21 +12531,6 @@
       // Teacher syllabus filter subject dropdown (follows teacherSylClassFilter if set)
       const sylFilterCls = document.getElementById('teacherSylClassFilter');
       populateSingleSubjectSelect('teacherSylSubjectFilter', sylFilterCls ? sylFilterCls.value : 'all', true);
-
-      // Management Book Index filter shows union of all school subjects
-      const mgmtSubSel = document.getElementById('mgmtBookIdxSubjectFilter');
-      if (mgmtSubSel) {
-        const allSubjects = getAllActiveSubjectsUnion(ALL_CLASSES);
-        const prev = mgmtSubSel.value;
-        mgmtSubSel.innerHTML = '<option value="all">All Subjects</option>';
-        allSubjects.forEach(s => {
-          const opt = document.createElement('option');
-          opt.value = s;
-          opt.textContent = s;
-          mgmtSubSel.appendChild(opt);
-        });
-        if (prev && (prev === 'all' || allSubjects.includes(prev))) mgmtSubSel.value = prev;
-      }
 
       // Keep Student Portal subject filters synced to the logged-in student's class
       populateStudentSubjectFilter();
