@@ -87,6 +87,7 @@ export function handleFirestoreError(
 }
 
 const VALID_SECTIONS = ['Section A', 'Section B', 'Section C', 'Section D'] as const;
+const SECTIONED_CLASSES = new Set(['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2']);
 
 function toSafeId(raw: unknown, fallbackPrefix = 'item'): string {
   const cleaned = String(raw || '')
@@ -167,6 +168,7 @@ function sanitizeTeacher(raw: Record<string, unknown>, idx = 0) {
   const assignedClassSections = Array.isArray(raw.assignedClassSections)
     ? raw.assignedClassSections.slice(0, 80).map((c) => clampStr(c, 60)).filter(Boolean)
     : [];
+  const classTeacherOf = clampStr(raw.classTeacherOf, 60).trim();
   const status = raw.status === 'deleted' ? 'deleted' : 'active';
   const deletedAt = status === 'deleted' ? clampStr(raw.deletedAt, 40) : '';
   return {
@@ -177,6 +179,7 @@ function sanitizeTeacher(raw: Record<string, unknown>, idx = 0) {
     password: clampReqStr(raw.password, 1, 100, 'teacher123'),
     assignedClasses,
     assignedClassSections,
+    classTeacherOf,
     status,
     deletedAt,
   };
@@ -1442,23 +1445,38 @@ async function verifyStudentLoginInCloud(
   dob: string
 ): Promise<Record<string, unknown> | null> {
   const cleanClass = clampReqStr(studentClass, 1, 30, '');
-  const cleanSection = normSection(section);
+  const hasSections = SECTIONED_CLASSES.has(cleanClass);
+  const cleanSection = hasSections
+    ? (normSection(section) === 'Section B' ? 'Section B' : 'Section A')
+    : 'Section A';
   const cleanDob = String(dob || '').replace(/\D/g, '');
   if (!cleanClass || cleanDob.length !== 8) return null;
 
   try {
-    const q = query(
-      collection(db, 'students'),
-      where('schoolId', '==', SCHOOL_ID),
-      where('studentClass', '==', cleanClass),
-      where('section', '==', cleanSection),
-      where('dob', '==', cleanDob),
-      limit(5)
-    );
+    const q = hasSections
+      ? query(
+          collection(db, 'students'),
+          where('schoolId', '==', SCHOOL_ID),
+          where('studentClass', '==', cleanClass),
+          where('section', '==', cleanSection),
+          where('dob', '==', cleanDob),
+          limit(5)
+        )
+      : query(
+          collection(db, 'students'),
+          where('schoolId', '==', SCHOOL_ID),
+          where('studentClass', '==', cleanClass),
+          where('dob', '==', cleanDob),
+          limit(5)
+        );
     const snap = await getDocs(q);
     if (snap.empty) return null;
     const first = snap.docs[0];
-    return sanitizeStudent({ id: first.id, ...(first.data() as Record<string, unknown>) }, 0);
+    const clean = sanitizeStudent({ id: first.id, ...(first.data() as Record<string, unknown>) }, 0);
+    if (!hasSections) {
+      clean.section = 'Section A';
+    }
+    return clean;
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'students');
   }

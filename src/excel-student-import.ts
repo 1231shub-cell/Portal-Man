@@ -38,6 +38,8 @@ const VALID_CLASSES = [
   'Class 9', 'Class 10', 'Class 11', 'Class 12',
 ];
 
+const SECTIONED_CLASSES = new Set(['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2']);
+
 const ROMAN_TO_CLASS: Record<string, string> = {
   i: 'Class 1',
   ii: 'Class 2',
@@ -110,15 +112,17 @@ function normalizeExcelClass(raw: unknown, fallback: string): string {
   return tryRecognizeClass(raw) || fallback;
 }
 
-function normalizeExcelSection(raw: unknown, fallback: string): string {
+function normalizeExcelSection(raw: unknown, fallback: string, studentClass?: string): string {
+  if (studentClass && !SECTIONED_CLASSES.has(studentClass)) {
+    return 'Section A';
+  }
+  const safeFallback = fallback === 'Section B' ? 'Section B' : 'Section A';
   const s = String(raw || '').trim();
-  if (!s) return fallback;
+  if (!s) return safeFallback;
   const cleaned = s.toLowerCase().replace(/^(section|sec|div|division)\s*/i, '').trim().toUpperCase();
   if (cleaned === 'A') return 'Section A';
   if (cleaned === 'B') return 'Section B';
-  if (cleaned === 'C') return 'Section C';
-  if (cleaned === 'D') return 'Section D';
-  return fallback;
+  return safeFallback;
 }
 
 function pad2(n: number): string {
@@ -504,8 +508,8 @@ async function parseStudentExcelFile(
       ? options.defaultClass
       : normalizeExcelClass(rawClass, effectiveFallbackClass);
     const section = options.forceDefaultClassSection
-      ? options.defaultSection
-      : normalizeExcelSection(rawSec, options.defaultSection);
+      ? normalizeExcelSection(options.defaultSection, options.defaultSection, studentClass)
+      : normalizeExcelSection(rawSec, options.defaultSection, studentClass);
     const { dob, rawText } = normalizeExcelDob(rawDobCell);
     const { phone1, phone2 } = extractPhones(rawPhone1, rawPhone2);
 
@@ -575,7 +579,10 @@ function downloadSampleStudentExcel(defaultClass = 'Nursery', defaultSection = '
   ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
   XLSX.utils.book_append_sheet(wb, ws, defaultClass.slice(0, 28));
 
-  const fileName = `SVIS_Students_${defaultClass.replace(/\s+/g, '_')}_${defaultSection.replace(/\s+/g, '_')}.xlsx`;
+  const hasSec = SECTIONED_CLASSES.has(defaultClass);
+  const fileName = hasSec
+    ? `SVIS_Students_${defaultClass.replace(/\s+/g, '_')}_${defaultSection.replace(/\s+/g, '_')}.xlsx`
+    : `SVIS_Students_${defaultClass.replace(/\s+/g, '_')}.xlsx`;
 
   const androidBridge = (window as unknown as {
     AndroidAdBridge?: { saveBase64File?: (dataUrl: string, fileName: string, mimeType: string) => void };

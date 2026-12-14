@@ -1980,10 +1980,23 @@
               <input type="text" id="mgmtEditTeacherPasswordInput" class="form-input" placeholder="e.g. sunita123" required>
             </div>
           </div>
+          <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #cbd5e1;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mgmtEditClassTeacherOf" style="color: #7c2d12; font-weight: 800;">
+                👑 Class Teacher Assignment (Attendance Authority)
+              </label>
+              <select id="mgmtEditClassTeacherOf" class="form-select" onchange="handleEditModalClassTeacherChange()">
+                <option value="">None — Subject Teacher Only (No Attendance Access)</option>
+              </select>
+              <span style="display: block; font-size: 0.76rem; color: #64748b; margin-top: 4px;">
+                Sirf assigned Class Teacher hi apni class ke bachon ka Attendance dekh aur laga sakta hai. Baaki teachers ke liye Attendance locked rahega.
+              </span>
+            </div>
+          </div>
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-          <span style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">Check Allowed Classes &amp; Sections (A, B, C, D):</span>
+          <span style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">Check Allowed Teaching Classes (Nursery–Class 2: Sec A &amp; B • Class 3–12: No Section):</span>
           <div style="display: flex; gap: 5px; flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('all')" style="font-size: 0.74rem; padding: 3px 8px;">All</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="setEditModalClassPreset('pre-primary')" style="font-size: 0.74rem; padding: 3px 8px;">Nursery-UKG</button>
@@ -2332,12 +2345,12 @@
         </p>
 
         <form onsubmit="handleStudentLogin(event)">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px;">
             <div class="form-group">
               <label class="form-label" for="studClassSelect">Select Class</label>
-              <select id="studClassSelect" class="form-select" required></select>
+              <select id="studClassSelect" class="form-select" onchange="syncSectionControlForClass('studClassSelect', 'studSectionSelect', false)" required></select>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="studSectionSelectGroup">
               <label class="form-label" for="studSectionSelect">Select Section</label>
               <select id="studSectionSelect" class="form-select" required></select>
             </div>
@@ -3178,7 +3191,7 @@
                   📋 Active Planned Chapters:
                 </h4>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <select id="teacherSylClassFilter" class="form-select" style="width:auto; padding:5px 12px; font-size:0.84rem;" onchange="populateSingleSubjectSelect('teacherSylSubjectFilter', this.value, true); renderTeacherSyllabus();">
+                  <select id="teacherSylClassFilter" class="form-select" style="width:auto; padding:5px 12px; font-size:0.84rem;" onchange="syncSectionControlForClass('teacherSylClassFilter', 'teacherSylSectionFilter', true); populateSingleSubjectSelect('teacherSylSubjectFilter', this.value, true); renderTeacherSyllabus();">
                     <option value="all">All Classes</option>
                   </select>
                   <select id="teacherSylSectionFilter" class="form-select" style="width:auto; padding:5px 12px; font-size:0.84rem;" onchange="renderTeacherSyllabus()">
@@ -3324,7 +3337,7 @@
               <h4 style="font-size: 1.05rem; font-family: var(--font-heading); color: #1e1b4b; margin: 0;">Enrolled Students Roster:</h4>
               <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <label style="font-size:0.84rem; font-weight:700; color:#475569;">Filter:</label>
-                <select id="rosterClassFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="renderTeacherStudentRoster()">
+                <select id="rosterClassFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="syncSectionControlForClass('rosterClassFilter', 'rosterSectionFilter', true); renderTeacherStudentRoster()">
                   <option value="all">All Classes</option>
                 </select>
                 <select id="rosterSectionFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="renderTeacherStudentRoster()">
@@ -3368,7 +3381,7 @@
             <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
               <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                 <label style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">Select Class & Section:</label>
-                <select id="callingClassFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="renderTeacherCallingList()">
+                <select id="callingClassFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="syncSectionControlForClass('callingClassFilter', 'callingSectionFilter', true); renderTeacherCallingList()">
                   <option value="all">All Classes</option>
                 </select>
                 <select id="callingSectionFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="renderTeacherCallingList()">
@@ -3495,17 +3508,17 @@
           </div>
         </div>
 
-        <!-- TEACHER TAB 8: DAILY & MONTHLY ATTENDANCE -->
+        <!-- TEACHER TAB 8: DAILY & MONTHLY ATTENDANCE (CLASS TEACHER ONLY) -->
         <div id="teacher-pane-attendance" class="teacher-pane" style="display:none;">
           <div class="glass-card" style="margin-bottom: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
               <div>
                 <h3 style="margin-bottom: 4px; font-family: var(--font-heading); color: #1e1b4b;">✅ Student Attendance Register</h3>
                 <p style="color: #64748b; font-size: 0.86rem;">
-                  Mark Daily Attendance (Present / Absent / Leave) or inspect full Monthly Excel Register.
+                  Mark Daily Attendance (Present / Absent / Leave) or inspect full Monthly Excel Register (Class Teacher Only).
                 </p>
               </div>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <div id="teacherAttModeToggle" style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button type="button" id="btnTeacherAttDaily" class="btn btn-primary btn-sm" onclick="switchTeacherAttMode('daily')">
                   ✅ Mark Daily Attendance
                 </button>
@@ -3515,12 +3528,29 @@
               </div>
             </div>
 
+            <!-- CLASS TEACHER AUTHORITY BANNER -->
+            <div id="teacherAttClassTeacherBanner" style="display: none; background: linear-gradient(135deg, #fefce8 0%, #eff6ff 100%); border: 1.5px solid #f59e0b; border-radius: 12px; padding: 11px 16px; margin-bottom: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;"></div>
+
+            <!-- STRICT LOCK NOTICE FOR SUBJECT TEACHERS (NON-CLASS TEACHERS) -->
+            <div id="teacherAttLockedNotice" style="display: none; background: #fff7ed; border: 2px solid #fdba74; border-radius: 14px; padding: 28px 20px; text-align: center;">
+              <div style="font-size: 2.3rem; margin-bottom: 8px;">🔒</div>
+              <h4 style="font-size: 1.12rem; font-family: var(--font-heading); color: #9a3412; margin: 0 0 8px;">
+                Attendance Sirf Class Teacher Laga Sakte Hain
+              </h4>
+              <p style="font-size: 0.88rem; color: #7c2d12; max-width: 540px; margin: 0 auto; line-height: 1.6;">
+                Aapko abhi kisi bhi class ka <strong>Class Teacher</strong> assign nahi kiya gaya hai. Attendance dekhne aur lagane ka adhikar keval us class ke assigned Class Teacher ke paas hota hai.
+              </p>
+              <p style="font-size: 0.82rem; color: #64748b; max-width: 520px; margin: 10px auto 0; line-height: 1.5;">
+                Aap baaki saare tabs (Homework, Lesson Planner, Syllabus, Book Index, Student IDs, Parent Calling aur Diary) apni allotted classes ke liye use kar sakte hain. Class Teacher banne ke liye Management se sampark karein.
+              </p>
+            </div>
+
             <!-- SUB-VIEW A: MARK DAILY ATTENDANCE -->
             <div id="teacherAttDailyBox">
               <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: flex-end;">
                 <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Class *</label>
-                  <select id="attClassSelect" class="form-select" onchange="syncTeacherSectionSelect('attClassSelect', 'attSectionSelect', loadTeacherDailyAttendanceList)"></select>
+                  <label class="form-label">Assigned Class Teacher Class *</label>
+                  <select id="attClassSelect" class="form-select" onchange="syncTeacherAttendanceSectionSelect('attClassSelect', 'attSectionSelect', loadTeacherDailyAttendanceList)"></select>
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Section *</label>
@@ -3545,7 +3575,7 @@
                     <tr>
                       <th style="width: 90px;">Roll No</th>
                       <th>Student Name</th>
-                      <th>Class & Section</th>
+                      <th>Class</th>
                       <th>Mark Attendance (P / A / L)</th>
                     </tr>
                   </thead>
@@ -3565,8 +3595,8 @@
               <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
                   <div class="form-group" style="margin-bottom: 0;">
-                    <label class="form-label">Class</label>
-                    <select id="attRegClassSelect" class="form-select" onchange="syncTeacherSectionSelect('attRegClassSelect', 'attRegSectionSelect', renderTeacherMonthlyRegister)"></select>
+                    <label class="form-label">Assigned Class</label>
+                    <select id="attRegClassSelect" class="form-select" onchange="syncTeacherAttendanceSectionSelect('attRegClassSelect', 'attRegSectionSelect', renderTeacherMonthlyRegister)"></select>
                   </div>
                   <div class="form-group" style="margin-bottom: 0;">
                     <label class="form-label">Section</label>
@@ -4194,15 +4224,28 @@
               </div>
             </div>
 
+            <!-- Class Teacher Assignment (Strict Attendance Authority) -->
+            <div style="margin-top: 16px; background: linear-gradient(135deg, #fffbeb 0%, #fefce8 100%); border: 1.5px solid #f59e0b; border-radius: var(--radius-md); padding: 14px 16px;">
+              <label class="form-label" for="mTeachClassTeacherOf" style="margin-bottom: 4px; font-size: 0.92rem; color: #92400e; display: flex; align-items: center; gap: 6px; font-weight: 800;">
+                <span>👑</span> Class Teacher Assignment (Attendance Authority / कक्षा अध्यापक)
+              </label>
+              <select id="mTeachClassTeacherOf" class="form-select" onchange="handleAddTeacherClassTeacherChange()" style="background: #ffffff; border-color: #fbbf24;">
+                <option value="">None — Subject Teacher Only (No Attendance Access)</option>
+              </select>
+              <p style="font-size: 0.78rem; color: #78350f; margin: 6px 0 0; line-height: 1.45;">
+                ✅ Jis class ka <strong>Class Teacher</strong> assign karenge, sirf wahi teacher us class ke bachon ka <strong>Attendance</strong> dekh aur laga sakega. Agar sirf Subject Teacher hain to <strong>None</strong> rakhein.
+              </p>
+            </div>
+
             <!-- Class Allocation / Access Control Section -->
             <div style="margin-top: 16px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: var(--radius-md); padding: 14px 16px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
                 <div>
                   <label class="form-label" style="margin-bottom: 2px; font-size: 0.92rem; color: #1e1b4b; display: flex; align-items: center; gap: 6px;">
-                    <span>🔐</span> <strong>Class Access Allotment (कक्षा आवंटन / अधिकार) *</strong>
+                    <span>🔐</span> <strong>Teaching Class Access Allotment (कक्षा आवंटन / अधिकार) *</strong>
                   </label>
                   <p style="font-size: 0.8rem; color: #64748b; margin: 0;">
-                    Select authorized classes for this teacher. Teacher will ONLY have access to these selected classes.
+                    Select authorized teaching classes. Nursery–Class 2 have Sections A &amp; B; Class 3–12 have no sections.
                   </p>
                 </div>
                 <div style="display: flex; gap: 5px; flex-wrap: wrap;">
@@ -4215,18 +4258,18 @@
                 </div>
               </div>
 
-              <!-- Interactive Checkbox Grid for Nursery, LKG, UKG, Class 1 to 12 with Sections A, B, C, D -->
-              <div id="mTeachClassesCheckboxContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; margin-top: 10px;">
+              <!-- Interactive Checkbox Grid: Nursery-Class 2 (Sec A & B) and Class 3-12 (Single Class) -->
+              <div id="mTeachClassesCheckboxContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; margin-top: 10px;">
                 <!-- Populated dynamically via initAddTeacherClassCheckboxes() -->
               </div>
               <div style="font-size: 0.78rem; color: #0284c7; margin-top: 8px; font-weight: 600;">
-                ℹ️ Jis teacher ko jo Class + Section (A, B, C, D) di jayengi, teacher portal me keval unhi classes aur sections ka homework, attendance, book index aur calling khulega.
+                ℹ️ Homework, Lesson Plan, Syllabus, Book Index aur Calling allotted classes me khulega — jabki Attendance sirf upar assigned Class Teacher ko hi milega.
               </div>
             </div>
 
             <div style="margin-top: 16px; text-align: right;">
               <button type="submit" class="btn btn-primary btn-sm">
-                ➕ Add Teacher & Allocate Classes
+                ➕ Add Teacher &amp; Allocate Classes
               </button>
             </div>
           </form>
@@ -4237,7 +4280,7 @@
               <thead>
                 <tr>
                   <th>Teacher ID</th>
-                  <th>Faculty Name</th>
+                  <th>Faculty Name &amp; Role</th>
                   <th>Department</th>
                   <th>Allotted Classes (Access Control)</th>
                   <th>Assigned Password</th>
@@ -4326,7 +4369,7 @@
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" for="mgmtBulkStudClass">Default / Target Class</label>
-                <select id="mgmtBulkStudClass" class="form-select" onchange="reparseMgmtBulkExcel()"></select>
+                <select id="mgmtBulkStudClass" class="form-select" onchange="syncSectionControlForClass('mgmtBulkStudClass', 'mgmtBulkStudSection', false); reparseMgmtBulkExcel()"></select>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" for="mgmtBulkStudSection">Default / Target Section</label>
@@ -4365,7 +4408,7 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Class *</label>
-                <select id="mgmtStudClass" class="form-select" required></select>
+                <select id="mgmtStudClass" class="form-select" onchange="syncSectionControlForClass('mgmtStudClass', 'mgmtStudSection', false)" required></select>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Section *</label>
@@ -4410,7 +4453,7 @@
           <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
               <label style="font-weight: 700; font-size: 0.85rem; color: #1e293b;">Filter:</label>
-              <select id="mgmtStudentClassFilter" class="form-select" style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onchange="renderMgmtStudentRoster()">
+              <select id="mgmtStudentClassFilter" class="form-select" style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onchange="syncSectionControlForClass('mgmtStudentClassFilter', 'mgmtStudentSectionFilter', true); renderMgmtStudentRoster()">
                 <option value="all">All Classes (Nursery to 12)</option>
               </select>
               <select id="mgmtStudentSectionFilter" class="form-select" style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onchange="renderMgmtStudentRoster()">
@@ -4539,7 +4582,7 @@
 
           <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <label style="font-weight: 700; font-size: 0.85rem; color: #1e293b;">Filter Chapters:</label>
-            <select id="mgmtBookIdxClassFilter" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="renderMgmtBookIndexAudit()">
+            <select id="mgmtBookIdxClassFilter" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="syncSectionControlForClass('mgmtBookIdxClassFilter', 'mgmtBookIdxSectionFilter', true); renderMgmtBookIndexAudit()">
               <option value="all">All Classes</option>
             </select>
             <select id="mgmtBookIdxSectionFilter" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="renderMgmtBookIndexAudit()">
@@ -4624,9 +4667,9 @@
           <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
             <div style="display:flex; gap:8px; align-items:center;">
               <label style="font-weight:700; font-size:0.84rem;">Class:</label>
-              <select id="mgmtAttRegClass" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="renderMgmtAttendanceAudit()"></select>
+              <select id="mgmtAttRegClass" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="syncSectionControlForClass('mgmtAttRegClass', 'mgmtAttRegSection', false); renderMgmtAttendanceAudit()"></select>
             </div>
-            <div style="display:flex; gap:8px; align-items:center;">
+            <div id="mgmtAttRegSectionWrap" style="display:flex; gap:8px; align-items:center;">
               <label style="font-weight:700; font-size:0.84rem;">Section:</label>
               <select id="mgmtAttRegSection" class="form-select" style="width:auto; padding:6px 12px; font-size:0.85rem;" onchange="renderMgmtAttendanceAudit()"></select>
             </div>
@@ -4679,7 +4722,7 @@
 
           <!-- Comprehensive Filter Bar -->
           <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:var(--radius-md); padding:12px 14px; margin-bottom:18px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <select id="mgmtPtClassFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()"></select>
+            <select id="mgmtPtClassFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="syncSectionControlForClass('mgmtPtClassFilter', 'mgmtPtSectionFilter', true); renderMgmtPtNotes()"></select>
             <select id="mgmtPtSectionFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()"></select>
             <select id="mgmtPtTeacherFilter" class="form-select" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="renderMgmtPtNotes()">
               <option value="all">All Teachers</option>
@@ -4764,36 +4807,141 @@
       'Class 9', 'Class 10', 'Class 11', 'Class 12'
     ];
 
-    const ALL_SECTIONS = ['Section A', 'Section B', 'Section C', 'Section D'];
+    // Only Nursery to Class 2 have sections (strictly Section A and Section B).
+    // Class 3 to Class 12 have NO sections (stored internally as canonical 'Section A' for Firestore compatibility).
+    const SECTIONED_CLASSES = ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2'];
+    const ALL_SECTIONS = ['Section A', 'Section B'];
 
-    function normalizeSection(sec) {
-      return (sec && ALL_SECTIONS.includes(sec)) ? sec : 'Section A';
+    function classHasSections(cls) {
+      return SECTIONED_CLASSES.includes(cls);
+    }
+
+    function getSectionsForClass(cls) {
+      return classHasSections(cls) ? ['Section A', 'Section B'] : ['Section A'];
+    }
+
+    function normalizeSection(sec, cls) {
+      if (cls && !classHasSections(cls)) return 'Section A';
+      return sec === 'Section B' ? 'Section B' : 'Section A';
+    }
+
+    function formatClassSectionLabel(cls, sec) {
+      if (!cls) return '';
+      if (!classHasSections(cls)) return String(cls);
+      return `${cls} - ${normalizeSection(sec, cls)}`;
+    }
+
+    function matchesClassAndSection(itemClass, itemSec, targetClass, targetSec) {
+      if (itemClass !== targetClass) return false;
+      if (!classHasSections(targetClass)) return true;
+      return normalizeSection(itemSec, targetClass) === normalizeSection(targetSec, targetClass);
     }
 
     function makeClassSectionKey(cls, sec) {
-      return `${cls} - ${normalizeSection(sec)}`;
+      return `${cls} - ${normalizeSection(sec, cls)}`;
     }
 
     function parseClassSectionKey(key) {
       const idx = (key || '').lastIndexOf(' - ');
-      if (idx === -1) return { targetClass: key || 'Class 5', section: 'Section A' };
+      if (idx === -1) {
+        const cls = key || 'Class 5';
+        return { targetClass: cls, section: normalizeSection('Section A', cls) };
+      }
+      const cls = key.slice(0, idx);
       return {
-        targetClass: key.slice(0, idx),
-        section: normalizeSection(key.slice(idx + 3))
+        targetClass: cls,
+        section: normalizeSection(key.slice(idx + 3), cls)
       };
     }
 
-    const ALL_CLASS_SECTIONS = ALL_CLASSES.flatMap(cls => ALL_SECTIONS.map(sec => makeClassSectionKey(cls, sec)));
+    const ALL_CLASS_SECTIONS = ALL_CLASSES.flatMap(cls =>
+      getSectionsForClass(cls).map(sec => makeClassSectionKey(cls, sec))
+    );
+
+    function getNormalizedClassTeacherOf(teacher) {
+      if (!teacher || !teacher.classTeacherOf) return '';
+      const raw = String(teacher.classTeacherOf || '').trim();
+      if (!raw) return '';
+      const { targetClass, section } = parseClassSectionKey(raw);
+      if (!ALL_CLASSES.includes(targetClass)) return '';
+      return makeClassSectionKey(targetClass, section);
+    }
 
     function expandTeacherClassSections(teacher) {
       if (!teacher) return [...ALL_CLASS_SECTIONS];
+      const set = new Set();
       if (Array.isArray(teacher.assignedClassSections) && teacher.assignedClassSections.length > 0) {
-        return teacher.assignedClassSections;
+        teacher.assignedClassSections.forEach(rawKey => {
+          const { targetClass, section } = parseClassSectionKey(rawKey);
+          if (ALL_CLASSES.includes(targetClass)) {
+            set.add(makeClassSectionKey(targetClass, section));
+          }
+        });
+      } else if (Array.isArray(teacher.assignedClasses) && teacher.assignedClasses.length > 0) {
+        teacher.assignedClasses.forEach(cls => {
+          if (ALL_CLASSES.includes(cls)) {
+            getSectionsForClass(cls).forEach(sec => set.add(makeClassSectionKey(cls, sec)));
+          }
+        });
+      } else {
+        ALL_CLASS_SECTIONS.forEach(k => set.add(k));
       }
-      if (Array.isArray(teacher.assignedClasses) && teacher.assignedClasses.length > 0) {
-        return teacher.assignedClasses.flatMap(cls => ALL_SECTIONS.map(sec => makeClassSectionKey(cls, sec)));
+      // Ensure assigned Class Teacher class is always included in teaching scope
+      const ctKey = getNormalizedClassTeacherOf(teacher);
+      if (ctKey) set.add(ctKey);
+      return ALL_CLASS_SECTIONS.filter(k => set.has(k));
+    }
+
+    function syncSectionControlForClass(classSelectId, sectionSelectId, includeAllOption = false) {
+      const clsEl = document.getElementById(classSelectId);
+      const secEl = document.getElementById(sectionSelectId);
+      if (!clsEl || !secEl) return;
+
+      const selectedCls = clsEl.value;
+      const isAllClasses = includeAllOption && (!selectedCls || selectedCls === 'all');
+      const showSection = isAllClasses || classHasSections(selectedCls);
+
+      const wrapper = secEl.closest('.form-group') || (sectionSelectId === 'mgmtAttRegSection' ? document.getElementById('mgmtAttRegSectionWrap') : null);
+      if (includeAllOption) {
+        secEl.style.display = showSection ? '' : 'none';
+      } else if (wrapper) {
+        wrapper.style.display = showSection ? '' : 'none';
+      } else {
+        secEl.style.display = showSection ? '' : 'none';
       }
-      return [...ALL_CLASS_SECTIONS];
+
+      const prevVal = secEl.value;
+      if (includeAllOption) {
+        secEl.innerHTML = '<option value="all">All Sections</option>';
+        ALL_SECTIONS.forEach(sec => {
+          const opt = document.createElement('option');
+          opt.value = sec;
+          opt.textContent = sec;
+          secEl.appendChild(opt);
+        });
+        if (!showSection) {
+          secEl.value = 'all';
+        } else if (prevVal && (prevVal === 'all' || ALL_SECTIONS.includes(prevVal))) {
+          secEl.value = prevVal;
+        } else {
+          secEl.value = 'all';
+        }
+      } else {
+        const secs = getSectionsForClass(selectedCls);
+        secEl.innerHTML = '';
+        secs.forEach(sec => {
+          const opt = document.createElement('option');
+          opt.value = sec;
+          opt.textContent = sec;
+          secEl.appendChild(opt);
+        });
+        if (showSection && prevVal && secs.includes(prevVal)) {
+          secEl.value = prevVal;
+        } else {
+          secEl.value = secs[0] || 'Section A';
+        }
+        secEl.required = showSection && secEl.dataset.wasRequired === '1';
+      }
     }
 
     function getCurrentYearMonth() {
@@ -4893,14 +5041,16 @@
         name: 'Mrs. Sunita Sharma',
         subject: 'Mathematics',
         password: 'teacher123',
+        classTeacherOf: 'Class 5 - Section A',
         assignedClasses: ['Class 4', 'Class 5', 'Class 6'],
-        assignedClassSections: ['Class 4 - Section A', 'Class 5 - Section A', 'Class 5 - Section B', 'Class 6 - Section A']
+        assignedClassSections: ['Class 4 - Section A', 'Class 5 - Section A', 'Class 6 - Section A']
       },
       {
         id: 'TCH-102',
         name: 'Mr. Rajesh Verma',
         subject: 'General Science',
         password: 'teacher123',
+        classTeacherOf: '',
         assignedClasses: ['Class 5', 'Class 8', 'Class 10', 'Class 12'],
         assignedClassSections: ['Class 5 - Section A', 'Class 8 - Section A', 'Class 10 - Section A', 'Class 12 - Section A']
       },
@@ -4909,6 +5059,7 @@
         name: 'Ms. Ananya Roy',
         subject: 'English',
         password: 'teacher123',
+        classTeacherOf: 'Nursery - Section A',
         assignedClasses: ['Nursery', 'LKG', 'UKG', 'Class 5'],
         assignedClassSections: ['Nursery - Section A', 'Nursery - Section B', 'LKG - Section A', 'UKG - Section A', 'Class 5 - Section A']
       }
@@ -4922,7 +5073,7 @@
       { id: 's1', roll: '501', name: 'Aarav Sharma', studentClass: 'Class 5', section: 'Section A', dob: '15082012', parentName: 'Mr. Mukesh Sharma', parentPhone: '9876543210' },
       { id: 's2', roll: '502', name: 'Priya Mukherjee', studentClass: 'Class 5', section: 'Section A', dob: '22112012', parentName: 'Mr. Subhash Mukherjee', parentPhone: '9823456781' },
       { id: 's_5a_3', roll: '503', name: 'Kabir Singh', studentClass: 'Class 5', section: 'Section A', dob: '19032012', parentName: 'Mr. Vikram Singh', parentPhone: '9876543219' },
-      { id: 's_5b_1', roll: '521', name: 'Rohan Kulkarni', studentClass: 'Class 5', section: 'Section B', dob: '14042012', parentName: 'Mr. Suresh Kulkarni', parentPhone: '9822334455' },
+      { id: 's_5b_1', roll: '521', name: 'Rohan Kulkarni', studentClass: 'Class 5', section: 'Section A', dob: '14042012', parentName: 'Mr. Suresh Kulkarni', parentPhone: '9822334455' },
       { id: 's3', roll: '1001', name: 'Diya Patel', studentClass: 'Class 10', section: 'Section A', dob: '02102009', parentName: 'Mr. Ramesh Patel', parentPhone: '9812345678' },
       { id: 's4', roll: '801', name: 'Ishaan Gupta', studentClass: 'Class 8', section: 'Section A', dob: '18092011', parentName: 'Mrs. Suman Gupta', parentPhone: '9890123456' },
       { id: 's5', roll: '1201', name: 'Neha Chawla', studentClass: 'Class 12', section: 'Section A', dob: '10012007', parentName: 'Mr. Harish Chawla', parentPhone: '9871234560' }
@@ -6272,7 +6423,7 @@
             parsed.roll = match.roll || parsed.roll;
             parsed.name = match.name || parsed.name;
             parsed.studentClass = match.studentClass || parsed.studentClass;
-            parsed.section = normalizeSection(match.section);
+            parsed.section = normalizeSection(match.section, match.studentClass || parsed.studentClass);
             parsed.dob = match.dob || parsed.dob;
           } else {
             // Student was removed by Management in Cloud
@@ -6294,7 +6445,7 @@
       }
 
       const selClass = document.getElementById('studClassSelect').value;
-      const selSection = normalizeSection(document.getElementById('studSectionSelect') ? document.getElementById('studSectionSelect').value : 'Section A');
+      const selSection = normalizeSection(document.getElementById('studSectionSelect') ? document.getElementById('studSectionSelect').value : 'Section A', selClass);
       const rawDob = document.getElementById('studDobInput').value.trim();
       const dob = rawDob.replace(/\D/g, '');
       if (dob.length !== 8) {
@@ -6322,7 +6473,7 @@
           match = await window.__svisVerifyStudentLogin(selClass, selSection, dob);
         } else if (Object.prototype.hasOwnProperty.call(CLOUD_MEMORY_STORE, DB_KEYS.STUDENTS)) {
           const students = CLOUD_MEMORY_STORE[DB_KEYS.STUDENTS] || [];
-          match = students.find(s => s.studentClass === selClass && normalizeSection(s.section) === selSection && String(s.dob || '').replace(/\D/g, '') === dob) || null;
+          match = students.find(s => matchesClassAndSection(s.studentClass, s.section, selClass, selSection) && String(s.dob || '').replace(/\D/g, '') === dob) || null;
         }
       } catch (err) {
         console.error('Student verification error:', err);
@@ -6340,7 +6491,7 @@
         if (nextLockSec > 0) {
           showToast(`Too many failed attempts. Please wait ${nextLockSec} seconds before retrying.`, 'error');
         } else {
-          showToast(`No student found in ${selClass} - ${selSection} with DOB ${dob}`, 'error');
+          showToast(`No student found in ${formatClassSectionLabel(selClass, selSection)} with DOB ${dob}`, 'error');
         }
         return;
       }
@@ -6351,7 +6502,7 @@
         roll: match.roll || '101',
         name: match.name,
         studentClass: match.studentClass,
-        section: normalizeSection(match.section),
+        section: normalizeSection(match.section, match.studentClass),
         dob: match.dob,
         parentName: match.parentName || '',
         motherName: match.motherName || '',
@@ -6369,7 +6520,7 @@
         });
       }
 
-      showToast(`Welcome, ${match.name}! (${session.studentClass} - ${session.section})`, 'success');
+      showToast(`Welcome, ${match.name}! (${formatClassSectionLabel(session.studentClass, session.section)})`, 'success');
       renderStudentDashboard();
     }
 
@@ -6429,8 +6580,8 @@
           <div style="${valStyle}; font-family:monospace; color:#1e3a8a;">${escapeHtml(student.roll || '—')}</div>
         </div>
         <div style="${cardStyle}">
-          <div style="${lblStyle}">🏫 Class &amp; Section</div>
-          <div style="${valStyle}">${escapeHtml(student.studentClass || '—')} - ${escapeHtml(normalizeSection(student.section))}</div>
+          <div style="${lblStyle}">🏫 ${classHasSections(student.studentClass) ? 'Class &amp; Section' : 'Class'}</div>
+          <div style="${valStyle}">${escapeHtml(formatClassSectionLabel(student.studentClass, student.section) || '—')}</div>
         </div>
         <div style="${cardStyle}">
           <div style="${lblStyle}">🎂 Date of Birth</div>
@@ -6463,14 +6614,13 @@
         return;
       }
 
-      session.section = normalizeSection(session.section);
+      session.section = normalizeSection(session.section, session.studentClass);
 
       // Sync live profile details from Cloud STUDENTS record so edits by Teacher/Management show instantly
       const allStudents = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
       const liveMatch = allStudents.find(s => s.id === session.id) ||
         allStudents.find(s =>
-          s.studentClass === session.studentClass &&
-          normalizeSection(s.section) === session.section &&
+          matchesClassAndSection(s.studentClass, s.section, session.studentClass, session.section) &&
           s.dob === session.dob &&
           String(s.name || '').trim().toLowerCase() === String(session.name || '').trim().toLowerCase()
         );
@@ -6481,7 +6631,7 @@
           roll: liveMatch.roll || session.roll || '',
           name: liveMatch.name || session.name,
           studentClass: liveMatch.studentClass || session.studentClass,
-          section: normalizeSection(liveMatch.section),
+          section: normalizeSection(liveMatch.section, liveMatch.studentClass || session.studentClass),
           dob: liveMatch.dob || session.dob,
           parentName: liveMatch.parentName || '',
           motherName: liveMatch.motherName || '',
@@ -6496,7 +6646,7 @@
       loginBox.style.display = 'none';
       dashBox.style.display = 'block';
 
-      document.getElementById('studBadgeClass').innerText = `${session.studentClass} - ${session.section} • Scholar No: ${session.roll || 'N/A'}`;
+      document.getElementById('studBadgeClass').innerText = `${formatClassSectionLabel(session.studentClass, session.section)} • Scholar No: ${session.roll || 'N/A'}`;
       document.getElementById('studGreetingName').innerText = `Welcome, ${session.name}! 🌟`;
       renderStudentProfileCard(session);
 
@@ -6662,9 +6812,9 @@
       const selectedDate = dateInput ? dateInput.value.trim() : '';
       const dateActiveBadge = document.getElementById('studHwDateActiveBadge');
 
-      const studentSection = normalizeSection(session.section);
+      const studentSection = normalizeSection(session.section, session.studentClass);
       let classHw = allHw.filter(h => {
-        if (h.hwClass !== session.studentClass || normalizeSection(h.section) !== studentSection) return false;
+        if (!matchesClassAndSection(h.hwClass, h.section, session.studentClass, studentSection)) return false;
         if (h.assignedDate && h.assignedDate < minDate) return false;
         return true;
       });
@@ -6867,13 +7017,13 @@
       const container = document.getElementById('studPlannerFeed');
       const allPlans = getStoredData(DB_KEYS.LESSON_PLANS, DEFAULT_LESSON_PLANS);
 
-      const studentSection = normalizeSection(session.section);
-      const classPlans = allPlans.filter(p => p.planClass === session.studentClass && normalizeSection(p.section) === studentSection);
+      const studentSection = normalizeSection(session.section, session.studentClass);
+      const classPlans = allPlans.filter(p => matchesClassAndSection(p.planClass, p.section, session.studentClass, studentSection));
       document.getElementById('studPlannerCountBadge').innerText = `${classPlans.length} Plan(s)`;
 
       container.innerHTML = '';
       if (classPlans.length === 0) {
-        container.innerHTML = `<div class="glass-card" style="text-align:center; color:#94a3b8; padding:34px;">📅 No lesson plan uploaded yet for ${session.studentClass} - ${studentSection}.</div>`;
+        container.innerHTML = `<div class="glass-card" style="text-align:center; color:#94a3b8; padding:34px;">📅 No lesson plan uploaded yet for ${escapeHtml(formatClassSectionLabel(session.studentClass, studentSection))}.</div>`;
         return;
       }
 
@@ -6948,8 +7098,8 @@
       const allSyllabus = getStoredData(DB_KEYS.SYLLABUS, DEFAULT_SYLLABUS);
       const subjectFilter = document.getElementById('studSyllabusSubjectFilter') ? document.getElementById('studSyllabusSubjectFilter').value : 'all';
 
-      const studentSection = normalizeSection(session.section);
-      let list = allSyllabus.filter(s => s.targetClass === session.studentClass && normalizeSection(s.section) === studentSection);
+      const studentSection = normalizeSection(session.section, session.studentClass);
+      let list = allSyllabus.filter(s => matchesClassAndSection(s.targetClass, s.section, session.studentClass, studentSection));
 
       // Subject Filter
       if (subjectFilter !== 'all') {
@@ -7046,13 +7196,12 @@
       const subSel = document.getElementById('studBookIdxSubjectSelect');
       if (!tbody) return;
 
-      const studentSection = normalizeSection(session.section);
+      const studentSection = normalizeSection(session.section, session.studentClass);
       const selectedSubject = subSel ? subSel.value : '';
       const allIndex = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
 
       let chapters = allIndex.filter(item =>
-        item.targetClass === session.studentClass &&
-        normalizeSection(item.section) === studentSection &&
+        matchesClassAndSection(item.targetClass, item.section, session.studentClass, studentSection) &&
         (!selectedSubject || item.subject === selectedSubject)
       );
 
@@ -7072,7 +7221,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="4" style="text-align:center; color:#94a3b8; padding:26px;">
-              📕 No book chapters uploaded yet for <strong>${escapeHtml(session.studentClass)} - ${escapeHtml(studentSection)}</strong> (${escapeHtml(selectedSubject || 'Selected Subject')}).
+              📕 No book chapters uploaded yet for <strong>${escapeHtml(formatClassSectionLabel(session.studentClass, studentSection))}</strong> (${escapeHtml(selectedSubject || 'Selected Subject')}).
             </td>
           </tr>
         `;
@@ -7095,7 +7244,7 @@
       const session = getStudentSession();
       if (!session) return;
 
-      const studentSection = normalizeSection(session.section);
+      const studentSection = normalizeSection(session.section, session.studentClass);
       const attStore = getStoredData(DB_KEYS.ATTENDANCE, DEFAULT_ATTENDANCE);
       const todayStr = getFormattedDate(0);
       const todayKey = `${todayStr}|${session.studentClass}|${studentSection}`;
@@ -7135,7 +7284,7 @@
                 📅 Today's Attendance Status • ${formatReadableDate(todayStr)}
               </div>
               <h4 style="font-size:1.18rem; font-weight:800; color:#0f172a; margin:4px 0;">
-                ${escapeHtml(session.name)} (${escapeHtml(session.studentClass)} - ${escapeHtml(studentSection)})
+                ${escapeHtml(session.name)} (${escapeHtml(formatClassSectionLabel(session.studentClass, studentSection))})
               </h4>
               <p style="font-size:0.86rem; color:#334155; margin:0;">${escapeHtml(heroText)}</p>
             </div>
@@ -7250,6 +7399,7 @@
               clearActivePortalSession('teacher');
               return null;
             }
+            s.classTeacherOf = getNormalizedClassTeacherOf(match);
             s.assignedClassSections = expandTeacherClassSections(match);
             s.assignedClasses = ALL_CLASSES.filter(cls =>
               s.assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
@@ -7263,6 +7413,7 @@
             return null;
           }
         } else {
+          s.classTeacherOf = getNormalizedClassTeacherOf(s);
           s.assignedClassSections = expandTeacherClassSections(s);
           s.assignedClasses = ALL_CLASSES.filter(cls =>
             s.assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
@@ -7286,14 +7437,30 @@
     }
 
     function getTeacherSectionsForClass(cls) {
+      if (!classHasSections(cls)) return ['Section A'];
       const classSections = getTeacherAssignedClassSections();
       const secs = ALL_SECTIONS.filter(sec => classSections.includes(makeClassSectionKey(cls, sec)));
-      return secs;
+      return secs.length > 0 ? secs : ['Section A'];
     }
 
     function teacherCanAccess(cls, sec) {
       const classSections = getTeacherAssignedClassSections();
-      return classSections.includes(makeClassSectionKey(cls, normalizeSection(sec)));
+      return classSections.includes(makeClassSectionKey(cls, normalizeSection(sec, cls)));
+    }
+
+    // Strict Attendance Authority: ONLY the assigned Class Teacher can view/mark attendance for their ONE assigned class/section!
+    function getTeacherAttendanceClassSections(teacherOverride) {
+      const session = teacherOverride || getTeacherSession();
+      if (!session) return [];
+      const ctKey = getNormalizedClassTeacherOf(session);
+      return ctKey ? [ctKey] : [];
+    }
+
+    function teacherCanManageAttendance(cls, sec) {
+      if (!cls) return false;
+      const allowed = getTeacherAttendanceClassSections();
+      if (allowed.length === 0) return false;
+      return allowed.includes(makeClassSectionKey(cls, normalizeSection(sec, cls)));
     }
 
     const CLASS_TO_SUBJECT_SELECT_MAP = {
@@ -7333,7 +7500,8 @@
 
       const selectedCls = clsEl.value;
       const prevSec = secEl.value;
-      const allowedSecs = getTeacherSectionsForClass(selectedCls);
+      const hasSecs = classHasSections(selectedCls);
+      const allowedSecs = hasSecs ? getTeacherSectionsForClass(selectedCls) : ['Section A'];
 
       secEl.innerHTML = '';
       allowedSecs.forEach(sec => {
@@ -7343,15 +7511,58 @@
         secEl.appendChild(opt);
       });
 
-      if (prevSec && allowedSecs.includes(prevSec)) {
+      if (hasSecs && prevSec && allowedSecs.includes(prevSec)) {
         secEl.value = prevSec;
       } else if (allowedSecs.length > 0) {
         secEl.value = allowedSecs[0];
       }
 
+      const wrapper = secEl.closest('.form-group');
+      if (wrapper) {
+        wrapper.style.display = hasSecs ? '' : 'none';
+      } else {
+        secEl.style.display = hasSecs ? '' : 'none';
+      }
+      if (!hasSecs) secEl.required = false;
+
       const pairedSubId = CLASS_TO_SUBJECT_SELECT_MAP[classSelectId];
       if (pairedSubId) {
         populateSingleSubjectSelect(pairedSubId, selectedCls, false);
+      }
+
+      if (typeof callbackFn === 'function') {
+        callbackFn();
+      }
+    }
+
+    function syncTeacherAttendanceSectionSelect(classSelectId, sectionSelectId, callbackFn) {
+      const clsEl = document.getElementById(classSelectId);
+      const secEl = document.getElementById(sectionSelectId);
+      if (!clsEl || !secEl) return;
+
+      const selectedCls = clsEl.value;
+      const hasSecs = classHasSections(selectedCls);
+      const allowedKeys = getTeacherAttendanceClassSections();
+      const allowedSecs = allowedKeys
+        .map(k => parseClassSectionKey(k))
+        .filter(p => p.targetClass === selectedCls)
+        .map(p => p.section);
+
+      const finalSecs = allowedSecs.length > 0 ? allowedSecs : (hasSecs ? [] : ['Section A']);
+      secEl.innerHTML = '';
+      finalSecs.forEach(sec => {
+        const opt = document.createElement('option');
+        opt.value = sec;
+        opt.textContent = sec;
+        secEl.appendChild(opt);
+      });
+      if (finalSecs.length > 0) secEl.value = finalSecs[0];
+
+      const wrapper = secEl.closest('.form-group');
+      if (wrapper) {
+        wrapper.style.display = (hasSecs && finalSecs.length > 0) ? '' : 'none';
+      } else {
+        secEl.style.display = (hasSecs && finalSecs.length > 0) ? '' : 'none';
       }
 
       if (typeof callbackFn === 'function') {
@@ -7426,6 +7637,7 @@
       }
 
       resetLoginFailures('teacher');
+      const classTeacherOf = getNormalizedClassTeacherOf(match);
       const assignedClassSections = expandTeacherClassSections(match);
       const assignedClasses = ALL_CLASSES.filter(cls =>
         assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
@@ -7434,6 +7646,7 @@
         id: match.id,
         name: match.name,
         subject: match.subject,
+        classTeacherOf,
         assignedClasses,
         assignedClassSections
       };
@@ -7447,7 +7660,8 @@
         });
       }
 
-      showToast(`Welcome, ${match.name}! Authorized for ${assignedClassSections.length} class-section(s).`, 'success');
+      const ctLabel = classTeacherOf ? ` • Class Teacher: ${formatClassSectionLabel(parseClassSectionKey(classTeacherOf).targetClass, parseClassSectionKey(classTeacherOf).section)}` : '';
+      showToast(`Welcome, ${match.name}! Authorized for ${assignedClassSections.length} class(es)${ctLabel}.`, 'success');
       renderTeacherSection();
     }
 
@@ -7467,7 +7681,7 @@
 
     function formatClassSectionsBadgeHtml(classSections) {
       if (!classSections || classSections.length === ALL_CLASS_SECTIONS.length) {
-        return '<span class="badge badge-primary" style="background:#22c55e; color:#ffffff; font-weight:800; border:none;">🌟 All Classes &amp; Sections (Nursery to 12)</span>';
+        return '<span class="badge badge-primary" style="background:#22c55e; color:#ffffff; font-weight:800; border:none;">🌟 All Classes (Nursery to 12)</span>';
       }
       const grouped = {};
       classSections.forEach(cs => {
@@ -7478,8 +7692,11 @@
       });
       return ALL_CLASSES.filter(c => grouped[c]).map(c => {
         const isPre = c === 'Nursery' || c === 'LKG' || c === 'UKG';
-        const secs = grouped[c].join(', ');
-        return `<span class="badge ${isPre ? 'badge-success' : 'badge-purple'}" style="margin:2px 3px; font-size:0.78rem; font-weight:700;">${escapeHtml(c)} (Sec ${escapeHtml(secs)})</span>`;
+        if (classHasSections(c)) {
+          const secs = grouped[c].join(', ');
+          return `<span class="badge ${isPre ? 'badge-success' : 'badge-purple'}" style="margin:2px 3px; font-size:0.78rem; font-weight:700;">${escapeHtml(c)} (Sec ${escapeHtml(secs)})</span>`;
+        }
+        return `<span class="badge badge-purple" style="margin:2px 3px; font-size:0.78rem; font-weight:700;">${escapeHtml(c)}</span>`;
       }).join(' ');
     }
 
@@ -7497,10 +7714,20 @@
 
         const assignedClassSections = getTeacherAssignedClassSections();
         const assignedBadges = formatClassSectionsBadgeHtml(assignedClassSections);
+        const ctKey = getNormalizedClassTeacherOf(session);
+        const ctBadgeHtml = ctKey
+          ? (() => {
+              const p = parseClassSectionKey(ctKey);
+              return `<span class="badge badge-gold" style="background:#f59e0b; color:#ffffff; border:none; font-weight:800; font-size:0.78rem;">👑 Class Teacher: ${escapeHtml(formatClassSectionLabel(p.targetClass, p.section))} (Attendance)</span>`;
+            })()
+          : `<span class="badge" style="background:rgba(255,255,255,0.16); color:#f1f5f9; border:1px solid rgba(255,255,255,0.3); font-size:0.76rem;">📘 Subject Teacher (No Attendance)</span>`;
 
         document.getElementById('teacherWelcomeTitle').innerText = `${session.name}`;
         document.getElementById('teacherDeptSub').innerHTML = `
           Teacher ID: <strong>${escapeHtml(session.id)}</strong> • Department: <strong>${escapeHtml(session.subject)}</strong>
+          <div style="margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            ${ctBadgeHtml}
+          </div>
           <div style="margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <strong style="color:#ffffff; font-size:0.84rem;">🏫 Allotted Access:</strong>
             ${assignedBadges}
@@ -7678,9 +7905,9 @@
       if (!teacherSession) return;
 
       const hwClass = document.getElementById('hwClassSelect').value;
-      const section = normalizeSection(document.getElementById('hwSectionSelect') ? document.getElementById('hwSectionSelect').value : 'Section A');
+      const section = normalizeSection(document.getElementById('hwSectionSelect') ? document.getElementById('hwSectionSelect').value : 'Section A', hwClass);
       if (!teacherCanAccess(hwClass, section)) {
-        showToast(`Access denied for ${hwClass} - ${section}!`, 'error');
+        showToast(`Access denied for ${formatClassSectionLabel(hwClass, section)}!`, 'error');
         return;
       }
 
@@ -7755,7 +7982,7 @@
         homeworkList.unshift(newEntry);
         setStoredData(DB_KEYS.HOMEWORK, homeworkList);
 
-        showToast(`Homework & attachments posted for ${hwClass} - ${section}!`, 'success');
+        showToast(`Homework & attachments posted for ${formatClassSectionLabel(hwClass, section)}!`, 'success');
 
         document.getElementById('hwTitle').value = '';
         document.getElementById('hwTextInstructions').value = '';
@@ -7790,16 +8017,16 @@
       const allHw = getStoredData(DB_KEYS.HOMEWORK, DEFAULT_HOMEWORK);
       container.innerHTML = '';
 
-      const filtered = allHw.filter(hw => teacherCanAccess(hw.hwClass, normalizeSection(hw.section)));
+      const filtered = allHw.filter(hw => teacherCanAccess(hw.hwClass, normalizeSection(hw.section, hw.hwClass)));
 
       if (filtered.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:#94a3b8; padding:24px;">No homework posted yet for your allotted Class-Sections.</p>`;
+        container.innerHTML = `<p style="text-align:center; color:#94a3b8; padding:24px;">No homework posted yet for your allotted classes.</p>`;
         return;
       }
 
       filtered.forEach(hw => {
         const subInfo = getSubjectClassAndIcon(hw.subject);
-        const secLabel = normalizeSection(hw.section);
+        const classLabel = formatClassSectionLabel(hw.hwClass, hw.section);
         const pFileId = hw.photoFileId || '';
         const pFallbackUrl = hw.photoUrl || '';
         const pName = hw.photoName || `${hw.subject || 'Homework'}_Photo.jpg`;
@@ -7821,7 +8048,7 @@
               </span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <span class="badge badge-primary">${escapeHtml(hw.hwClass)} - ${escapeHtml(secLabel)}</span>
+              <span class="badge badge-primary">${escapeHtml(classLabel)}</span>
             </div>
           </div>
           <div class="hw-card-body">
@@ -7914,9 +8141,9 @@
       if (!teacherSession) return;
 
       const planClass = document.getElementById('planClassSelect').value;
-      const section = normalizeSection(document.getElementById('planSectionSelect') ? document.getElementById('planSectionSelect').value : 'Section A');
+      const section = normalizeSection(document.getElementById('planSectionSelect') ? document.getElementById('planSectionSelect').value : 'Section A', planClass);
       if (!teacherCanAccess(planClass, section)) {
-        showToast(`Access denied for ${planClass} - ${section}!`, 'error');
+        showToast(`Access denied for ${formatClassSectionLabel(planClass, section)}!`, 'error');
         return;
       }
 
@@ -7946,7 +8173,7 @@
       });
 
       setStoredData(DB_KEYS.LESSON_PLANS, plans);
-      showToast(`Lesson plan saved for ${planClass} - ${section}!`, 'success');
+      showToast(`Lesson plan saved for ${formatClassSectionLabel(planClass, section)}!`, 'success');
 
       document.getElementById('planTopicInput').value = '';
       document.getElementById('planDescInput').value = '';
@@ -7963,21 +8190,21 @@
       const allPlans = getStoredData(DB_KEYS.LESSON_PLANS, DEFAULT_LESSON_PLANS);
       container.innerHTML = '';
 
-      const filtered = allPlans.filter(p => teacherCanAccess(p.planClass, normalizeSection(p.section)));
+      const filtered = allPlans.filter(p => teacherCanAccess(p.planClass, normalizeSection(p.section, p.planClass)));
 
       if (filtered.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:#94a3b8; padding:24px;">No lesson plans created yet for your allotted Class-Sections.</p>`;
+        container.innerHTML = `<p style="text-align:center; color:#94a3b8; padding:24px;">No lesson plans created yet for your allotted classes.</p>`;
         return;
       }
 
       filtered.forEach(p => {
-        const secLabel = normalizeSection(p.section);
+        const classLabel = formatClassSectionLabel(p.planClass, p.section);
         const card = document.createElement('div');
         card.className = 'planner-card';
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <span class="badge badge-purple">${escapeHtml(p.planClass)} - ${escapeHtml(secLabel)}</span>
+              <span class="badge badge-purple">${escapeHtml(classLabel)}</span>
               <span class="badge badge-cyan">${escapeHtml(p.subject)}</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
@@ -8137,9 +8364,9 @@
     function handleGenerateStudent(e) {
       e.preventDefault();
       const studentClass = document.getElementById('genStudClass').value;
-      const section = normalizeSection(document.getElementById('genStudSection') ? document.getElementById('genStudSection').value : 'Section A');
+      const section = normalizeSection(document.getElementById('genStudSection') ? document.getElementById('genStudSection').value : 'Section A', studentClass);
       if (!teacherCanAccess(studentClass, section)) {
-        showToast(`Access denied for ${studentClass} - ${section}!`, 'error');
+        showToast(`Access denied for ${formatClassSectionLabel(studentClass, section)}!`, 'error');
         return;
       }
 
@@ -8171,7 +8398,7 @@
       });
 
       setStoredData(DB_KEYS.STUDENTS, students);
-      showToast(`Student ID for ${name} (${studentClass} - ${section}) created!`, 'success');
+      showToast(`Student ID for ${name} (${formatClassSectionLabel(studentClass, section)}) created!`, 'success');
 
       document.getElementById('genStudName').value = '';
       document.getElementById('genStudDob').value = '';
@@ -8196,12 +8423,14 @@
       if (!tbody) return;
       tbody.innerHTML = '';
 
-      let teacherStudents = students.filter(s => teacherCanAccess(s.studentClass, normalizeSection(s.section)));
+      let teacherStudents = students.filter(s => teacherCanAccess(s.studentClass, normalizeSection(s.section, s.studentClass)));
       if (classFilter !== 'all') teacherStudents = teacherStudents.filter(s => s.studentClass === classFilter);
-      if (secFilter !== 'all') teacherStudents = teacherStudents.filter(s => normalizeSection(s.section) === secFilter);
+      if (secFilter !== 'all' && (classFilter === 'all' || classHasSections(classFilter))) {
+        teacherStudents = teacherStudents.filter(s => classHasSections(s.studentClass) && normalizeSection(s.section, s.studentClass) === secFilter);
+      }
 
       if (teacherStudents.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">No students registered for the selected Class &amp; Section.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">No students registered for the selected class.</td></tr>`;
         return;
       }
 
@@ -8210,12 +8439,12 @@
         const phone2 = String(s.parentPhone2 || '').trim();
         const father = s.parentName || 'Parent / Guardian';
         const mother = String(s.motherName || '').trim();
-        const secLabel = normalizeSection(s.section);
+        const classLabel = formatClassSectionLabel(s.studentClass, s.section);
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><strong style="font-family:monospace;">${escapeHtml(s.roll || '—')}</strong></td>
           <td style="font-weight:700; color:#0f172a;">${escapeHtml(s.name)}</td>
-          <td><span class="badge badge-purple">${escapeHtml(s.studentClass)} - ${escapeHtml(secLabel)}</span></td>
+          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span></td>
           <td><code>${escapeHtml(s.dob)}</code></td>
           <td>
             <div style="font-weight:600; color:#1e1b4b; font-size:0.84rem;">👨 ${escapeHtml(father)}</div>
@@ -8300,10 +8529,9 @@
         return;
       }
 
-      const secLabel = normalizeSection(target.section);
       openSvisConfirmModal({
         title: 'Remove Student Permanently',
-        subtitle: `${target.studentClass} - ${secLabel} • Scholar No: ${target.roll || 'N/A'}`,
+        subtitle: `${formatClassSectionLabel(target.studentClass, target.section)} • Scholar No: ${target.roll || 'N/A'}`,
         message: `Are you sure you want to remove "${target.name}" from the school roster? This student will be deleted permanently from Firebase Cloud across all portals.`,
         confirmText: '🗑️ Yes, Remove Student',
         isDanger: true,
@@ -8341,10 +8569,15 @@
     function populateEditStudSectionSelect(mode, selectedClass, preferredSection) {
       const secSel = document.getElementById('editStudSection');
       if (!secSel) return;
-      const secs = (mode === 'teacher' && !canTeacherTransferSectionForClass(selectedClass))
-        ? getTeacherSectionsForClass(selectedClass)
-        : ALL_SECTIONS;
-      const finalSecs = secs.length > 0 ? secs : ALL_SECTIONS;
+      const hasSecs = classHasSections(selectedClass);
+      const wrapper = secSel.closest('.form-group');
+      if (wrapper) wrapper.style.display = hasSecs ? '' : 'none';
+      const secs = !hasSecs
+        ? ['Section A']
+        : ((mode === 'teacher' && !canTeacherTransferSectionForClass(selectedClass))
+            ? getTeacherSectionsForClass(selectedClass)
+            : ALL_SECTIONS);
+      const finalSecs = secs.length > 0 ? secs : ['Section A'];
       secSel.innerHTML = '';
       finalSecs.forEach(sec => {
         const opt = document.createElement('option');
@@ -8352,7 +8585,7 @@
         opt.textContent = sec;
         secSel.appendChild(opt);
       });
-      const normPref = normalizeSection(preferredSection);
+      const normPref = normalizeSection(preferredSection, selectedClass);
       if (finalSecs.includes(normPref)) {
         secSel.value = normPref;
       } else {
@@ -8412,7 +8645,7 @@
       if (subtitle) {
         subtitle.textContent = mode === 'teacher'
           ? (canTeacherTransferSectionForClass(student.studentClass)
-            ? 'Teacher Edit • You can also shift Section (A / B / C / D) for Nursery–Class 2'
+            ? 'Teacher Edit • You can also shift Section (A / B) for Nursery–Class 2'
             : 'Teacher Edit • Updates live across Student, Teacher & Management Portals')
           : 'Management Edit • Updates live across Student, Teacher & Management Portals';
       }
@@ -8442,7 +8675,7 @@
       }
 
       const studentClass = document.getElementById('editStudClass').value;
-      const section = normalizeSection(document.getElementById('editStudSection').value);
+      const section = normalizeSection(document.getElementById('editStudSection').value, studentClass);
       const roll = document.getElementById('editStudRoll').value.trim().slice(0, 40);
       const name = document.getElementById('editStudName').value.trim().slice(0, 120);
       const dob = document.getElementById('editStudDob').value.trim();
@@ -8469,7 +8702,7 @@
       }
 
       const prevClass = students[idx].studentClass;
-      const prevSection = normalizeSection(students[idx].section);
+      const prevSection = normalizeSection(students[idx].section, prevClass);
 
       if (mode === 'teacher') {
         if (!teacherCanAccess(prevClass, prevSection)) {
@@ -8478,7 +8711,7 @@
         }
         const canTransferSection = canTeacherTransferSectionForClass(studentClass);
         if (!teacherCanAccess(studentClass, section) && !canTransferSection) {
-          showToast(`You do not have access to ${studentClass} - ${section}.`, 'error');
+          showToast(`You do not have access to ${formatClassSectionLabel(studentClass, section)}.`, 'error');
           return;
         }
       }
@@ -8498,10 +8731,10 @@
 
       setStoredData(DB_KEYS.STUDENTS, students);
       closeEditStudentModal();
-      const movedSection = prevClass !== studentClass || prevSection !== section;
+      const movedSection = prevClass !== studentClass || (classHasSections(studentClass) && prevSection !== section);
       showToast(
         movedSection
-          ? `✅ ${name} moved to ${studentClass} - ${section} & synced to Cloud!`
+          ? `✅ ${name} moved to ${formatClassSectionLabel(studentClass, section)} & synced to Cloud!`
           : `✅ Updated details for ${name} & synced to Cloud!`,
         'success'
       );
@@ -8539,13 +8772,13 @@
       const filterSec = secFilterEl ? secFilterEl.value : 'all';
       const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
 
-      let list = students.filter(s => teacherCanAccess(s.studentClass, normalizeSection(s.section)));
+      let list = students.filter(s => teacherCanAccess(s.studentClass, normalizeSection(s.section, s.studentClass)));
 
       if (filterClass !== 'all') {
         list = list.filter(s => s.studentClass === filterClass);
       }
-      if (filterSec !== 'all') {
-        list = list.filter(s => normalizeSection(s.section) === filterSec);
+      if (filterSec !== 'all' && (filterClass === 'all' || classHasSections(filterClass))) {
+        list = list.filter(s => classHasSections(s.studentClass) && normalizeSection(s.section, s.studentClass) === filterSec);
       }
       if (query) {
         list = list.filter(s => 
@@ -8560,7 +8793,7 @@
 
       tbody.innerHTML = '';
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:22px;">No students found for selected Class &amp; Section.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:22px;">No students found for selected class.</td></tr>`;
         return;
       }
 
@@ -8569,8 +8802,7 @@
         const phone2 = String(s.parentPhone2 || '').trim();
         const father = s.parentName || 'Parent / Guardian';
         const mother = String(s.motherName || '').trim();
-        const secLabel = normalizeSection(s.section);
-        const classDisplay = `${s.studentClass} - ${secLabel}`;
+        const classDisplay = formatClassSectionLabel(s.studentClass, s.section);
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><strong style="font-family:monospace;">${escapeHtml(s.roll || 'N/A')}</strong></td>
@@ -8608,9 +8840,8 @@
 
       resetCallTimer();
       currentCallSession.student = student;
-      const secLabel = normalizeSection(student.section);
 
-      document.getElementById('callModalStudentTag').innerText = `${student.studentClass} - ${secLabel} • Scholar No: ${student.roll || 'N/A'}`;
+      document.getElementById('callModalStudentTag').innerText = `${formatClassSectionLabel(student.studentClass, student.section)} • Scholar No: ${student.roll || 'N/A'}`;
       document.getElementById('callModalStudentName').innerText = `${student.name}`;
       const fatherName = student.parentName || 'Parent / Guardian';
       const motherName = String(student.motherName || '').trim();
@@ -8813,12 +9044,12 @@
       teacherLogs.forEach(log => {
         const tr = document.createElement('tr');
         const badgeColor = log.outcome === 'Connected' ? 'badge-success' : 'badge-gold';
-        const secLabel = log.studentSection ? ` - ${normalizeSection(log.studentSection)}` : '';
+        const classLabel = formatClassSectionLabel(log.studentClass, log.studentSection);
         tr.innerHTML = `
           <td style="white-space:nowrap; font-size:0.84rem;">${escapeHtml(log.timestamp)}</td>
           <td>
             <strong>${escapeHtml(log.studentName)}</strong>
-            <span class="badge badge-purple" style="margin-left:4px;">${escapeHtml(log.studentClass)}${escapeHtml(secLabel)}</span>
+            <span class="badge badge-purple" style="margin-left:4px;">${escapeHtml(classLabel)}</span>
           </td>
           <td>
             <a href="tel:${escapeHtml(log.parentPhone)}" style="color:#2563eb; font-weight:700;">📞 ${escapeHtml(log.parentPhone)}</a>
@@ -8855,9 +9086,9 @@
       const session = document.getElementById('sylSessionSelect').value;
       const month = document.getElementById('sylMonthSelect').value;
       const targetClass = document.getElementById('sylClassSelect').value;
-      const section = normalizeSection(document.getElementById('sylSectionSelect') ? document.getElementById('sylSectionSelect').value : 'Section A');
+      const section = normalizeSection(document.getElementById('sylSectionSelect') ? document.getElementById('sylSectionSelect').value : 'Section A', targetClass);
       if (!teacherCanAccess(targetClass, section)) {
-        showToast(`Access denied for ${targetClass} - ${section}!`, 'error');
+        showToast(`Access denied for ${formatClassSectionLabel(targetClass, section)}!`, 'error');
         return;
       }
 
@@ -8895,7 +9126,7 @@
       syllabusList.push(newChapter);
       setStoredData(DB_KEYS.SYLLABUS, syllabusList);
 
-      showToast(`Syllabus chapter "${chapterTitle}" saved for ${targetClass} - ${section}! 📖✨`, 'success');
+      showToast(`Syllabus chapter "${chapterTitle}" saved for ${formatClassSectionLabel(targetClass, section)}! 📖✨`, 'success');
       document.getElementById('sylChapterTitle').value = '';
       document.getElementById('sylScope').value = '';
 
@@ -8955,12 +9186,12 @@
       const secFilter = document.getElementById('teacherSylSectionFilter') ? document.getElementById('teacherSylSectionFilter').value : 'all';
       const subjectFilter = document.getElementById('teacherSylSubjectFilter') ? document.getElementById('teacherSylSubjectFilter').value : 'all';
 
-      let list = allSyllabus.filter(s => teacherCanAccess(s.targetClass, normalizeSection(s.section)));
+      let list = allSyllabus.filter(s => teacherCanAccess(s.targetClass, normalizeSection(s.section, s.targetClass)));
       if (classFilter !== 'all') {
         list = list.filter(s => s.targetClass === classFilter);
       }
-      if (secFilter !== 'all') {
-        list = list.filter(s => normalizeSection(s.section) === secFilter);
+      if (secFilter !== 'all' && (classFilter === 'all' || classHasSections(classFilter))) {
+        list = list.filter(s => classHasSections(s.targetClass) && normalizeSection(s.section, s.targetClass) === secFilter);
       }
       if (subjectFilter !== 'all') {
         list = list.filter(s => s.subject === subjectFilter);
@@ -8982,7 +9213,7 @@
 
       list.forEach(chap => {
         const subInfo = getSubjectClassAndIcon(chap.subject);
-        const secLabel = normalizeSection(chap.section);
+        const classLabel = formatClassSectionLabel(chap.targetClass, chap.section);
         const isCompleted = chap.status === 'Completed';
         const isInProgress = chap.status === 'In Progress';
         let statusBadge = '<span class="badge badge-gold">⏳ Pending</span>';
@@ -9004,7 +9235,7 @@
               <span class="hw-subject-pill ${subInfo.css}" style="font-size:0.85rem; padding:4px 10px;">
                 <span>${subInfo.icon}</span> <span>${escapeHtml(chap.subject)}</span>
               </span>
-              <span class="badge badge-purple">${escapeHtml(chap.targetClass)} - ${escapeHtml(secLabel)}</span>
+              <span class="badge badge-purple">${escapeHtml(classLabel)}</span>
               <span style="font-size:0.8rem; font-weight:700; color:#4338ca; background:#e0e7ff; padding:3px 8px; border-radius:6px;">
                 🗓️ ${escapeHtml(chap.month)}
               </span>
@@ -9059,13 +9290,13 @@
       }
 
       const targetClass = document.getElementById('bookIdxClassSelect').value;
-      const section = normalizeSection(document.getElementById('bookIdxSectionSelect').value);
+      const section = normalizeSection(document.getElementById('bookIdxSectionSelect').value, targetClass);
       const subject = document.getElementById('bookIdxSubjectSelect').value;
       const chapterNo = document.getElementById('bookIdxChapNo').value.trim();
       const chapterName = document.getElementById('bookIdxChapName').value.trim();
 
       if (!teacherCanAccess(targetClass, section)) {
-        showToast(`Access denied for ${targetClass} - ${section}!`, 'error');
+        showToast(`Access denied for ${formatClassSectionLabel(targetClass, section)}!`, 'error');
         return;
       }
       if (!chapterNo || !chapterName) {
@@ -9089,7 +9320,7 @@
       setStoredData(DB_KEYS.BOOK_INDEX, list);
       document.getElementById('bookIdxChapNo').value = '';
       document.getElementById('bookIdxChapName').value = '';
-      showToast(`Chapter ${chapterNo} added to ${targetClass} - ${section} (${subject})! 📕`, 'success');
+      showToast(`Chapter ${chapterNo} added to ${formatClassSectionLabel(targetClass, section)} (${subject})! 📕`, 'success');
 
       renderTeacherBookIndex();
       renderStudentBookIndex();
@@ -9104,12 +9335,12 @@
       }
 
       const targetClass = document.getElementById('bookIdxClassSelect').value;
-      const section = normalizeSection(document.getElementById('bookIdxSectionSelect').value);
+      const section = normalizeSection(document.getElementById('bookIdxSectionSelect').value, targetClass);
       const subject = document.getElementById('bookIdxSubjectSelect').value;
       const rawText = (document.getElementById('bookIdxBulkText')?.value || '').trim();
 
       if (!teacherCanAccess(targetClass, section)) {
-        showToast(`Access denied for ${targetClass} - ${section}!`, 'error');
+        showToast(`Access denied for ${formatClassSectionLabel(targetClass, section)}!`, 'error');
         return;
       }
       if (!rawText) {
@@ -9119,7 +9350,7 @@
 
       const list = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
       const existingCount = list.filter(x =>
-        x.targetClass === targetClass && normalizeSection(x.section) === section && x.subject === subject
+        matchesClassAndSection(x.targetClass, x.section, targetClass, section) && x.subject === subject
       ).length;
 
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -9159,7 +9390,7 @@
 
       setStoredData(DB_KEYS.BOOK_INDEX, list);
       document.getElementById('bookIdxBulkText').value = '';
-      showToast(`${added} chapter(s) saved to ${targetClass} - ${section} (${subject})! 📕✅`, 'success');
+      showToast(`${added} chapter(s) saved to ${formatClassSectionLabel(targetClass, section)} (${subject})! 📕✅`, 'success');
 
       renderTeacherBookIndex();
       renderStudentBookIndex();
@@ -9176,14 +9407,13 @@
       const subEl = document.getElementById('bookIdxSubjectSelect');
 
       const targetClass = clsEl ? clsEl.value : '';
-      const section = secEl ? normalizeSection(secEl.value) : 'Section A';
+      const section = secEl ? normalizeSection(secEl.value, targetClass) : 'Section A';
       const subject = subEl ? subEl.value : '';
 
       const allIndex = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
       let chapters = allIndex.filter(item =>
-        teacherCanAccess(item.targetClass, normalizeSection(item.section)) &&
-        (!targetClass || item.targetClass === targetClass) &&
-        (!secEl || normalizeSection(item.section) === section) &&
+        teacherCanAccess(item.targetClass, normalizeSection(item.section, item.targetClass)) &&
+        (!targetClass || matchesClassAndSection(item.targetClass, item.section, targetClass, section)) &&
         (!subject || item.subject === subject)
       );
 
@@ -9198,7 +9428,8 @@
 
       tbody.innerHTML = '';
       if (chapters.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:22px;">No chapters added yet for ${escapeHtml(targetClass || 'this class')} - ${escapeHtml(section)} (${escapeHtml(subject || 'Subject')}).</td></tr>`;
+        const clsText = targetClass ? formatClassSectionLabel(targetClass, section) : 'this class';
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:22px;">No chapters added yet for ${escapeHtml(clsText)} (${escapeHtml(subject || 'Subject')}).</td></tr>`;
         return;
       }
 
@@ -9207,7 +9438,7 @@
         tr.innerHTML = `
           <td><span class="badge badge-primary" style="font-weight:800;">Ch. ${escapeHtml(ch.chapterNo || String(idx + 1))}</span></td>
           <td style="font-weight:700; color:#0f172a;">${escapeHtml(ch.chapterName)}</td>
-          <td><span class="badge badge-purple">${escapeHtml(ch.targetClass)} - ${escapeHtml(normalizeSection(ch.section))}</span></td>
+          <td><span class="badge badge-purple">${escapeHtml(formatClassSectionLabel(ch.targetClass, ch.section))}</span></td>
           <td>${escapeHtml(ch.subject)}</td>
           <td style="font-size:0.84rem; color:#475569;">👨‍🏫 ${escapeHtml(ch.createdBy || 'Faculty')}</td>
         `;
@@ -9219,14 +9450,15 @@
     // SHARED MONTHLY ATTENDANCE REGISTER & CSV BUILDER (TEACHER + MANAGEMENT)
     // ==========================================================================
     function buildMonthlyRegisterTableHtml(cls, sec, yearMonth) {
-      const normalizedSec = normalizeSection(sec);
+      const normalizedSec = normalizeSection(sec, cls);
+      const classLabel = formatClassSectionLabel(cls, normalizedSec);
       const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS)
-        .filter(s => s.studentClass === cls && normalizeSection(s.section) === normalizedSec)
+        .filter(s => matchesClassAndSection(s.studentClass, s.section, cls, normalizedSec))
         .sort((a, b) => String(a.roll || '').localeCompare(String(b.roll || ''), undefined, { numeric: true }));
 
       if (students.length === 0) {
         return `<div style="text-align:center; color:#94a3b8; padding:28px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">
-          No students enrolled in <strong>${escapeHtml(cls)} - ${escapeHtml(normalizedSec)}</strong>.
+          No students enrolled in <strong>${escapeHtml(classLabel)}</strong>.
         </div>`;
       }
 
@@ -9299,13 +9531,14 @@
     }
 
     function exportMonthlyAttCSV(cls, sec, yearMonth, filenamePrefix) {
-      const normalizedSec = normalizeSection(sec);
+      const normalizedSec = normalizeSection(sec, cls);
+      const classLabel = formatClassSectionLabel(cls, normalizedSec);
       const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS)
-        .filter(s => s.studentClass === cls && normalizeSection(s.section) === normalizedSec)
+        .filter(s => matchesClassAndSection(s.studentClass, s.section, cls, normalizedSec))
         .sort((a, b) => String(a.roll || '').localeCompare(String(b.roll || ''), undefined, { numeric: true }));
 
       if (students.length === 0) {
-        showToast(`No students found in ${cls} - ${normalizedSec} to export.`, 'info');
+        showToast(`No students found in ${classLabel} to export.`, 'info');
         return;
       }
 
@@ -9315,14 +9548,15 @@
       const daysInMonth = (!isNaN(yr) && !isNaN(mo)) ? new Date(yr, mo, 0).getDate() : 30;
       const attStore = getStoredData(DB_KEYS.ATTENDANCE, DEFAULT_ATTENDANCE);
 
-      const header = ['Roll No', 'Student Name', 'Class', 'Section'];
+      const hasSecs = classHasSections(cls);
+      const header = hasSecs ? ['Roll No', 'Student Name', 'Class', 'Section'] : ['Roll No', 'Student Name', 'Class'];
       for (let d = 1; d <= daysInMonth; d++) header.push(`Day ${d}`);
       header.push('Total Present (P)', 'Total Absent (A)', 'Total Leave (L)', 'Attendance %');
 
       const rows = [header];
       students.forEach(s => {
         let countP = 0, countA = 0, countL = 0;
-        const row = [s.roll || '', s.name || '', cls, normalizedSec];
+        const row = hasSecs ? [s.roll || '', s.name || '', cls, normalizedSec] : [s.roll || '', s.name || '', cls];
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = `${yearMonth}-${String(d).padStart(2, '0')}`;
           const rec = attStore[`${dateStr}|${cls}|${normalizedSec}`];
@@ -9338,22 +9572,99 @@
         rows.push(row);
       });
 
-      downloadCSV(`${filenamePrefix}_${cls.replace(/\s+/g, '_')}_${normalizedSec.replace(/\s+/g, '_')}_${yearMonth}.csv`, rows);
+      const fileTag = hasSecs ? `${cls.replace(/\s+/g, '_')}_${normalizedSec.replace(/\s+/g, '_')}` : cls.replace(/\s+/g, '_');
+      downloadCSV(`${filenamePrefix}_${fileTag}_${yearMonth}.csv`, rows);
     }
 
     // ==========================================================================
-    // TEACHER DAILY & MONTHLY ATTENDANCE CONTROLLER
+    // TEACHER DAILY & MONTHLY ATTENDANCE CONTROLLER (CLASS TEACHER ONLY)
     // ==========================================================================
     let teacherAttDraft = {};
     let teacherAttCurrentStudents = [];
+    let teacherAttActiveMode = 'daily';
+
+    function syncTeacherAttendanceAuthorityUI() {
+      const allowedKeys = getTeacherAttendanceClassSections();
+      const lockedNotice = document.getElementById('teacherAttLockedNotice');
+      const ctBanner = document.getElementById('teacherAttClassTeacherBanner');
+      const modeToggle = document.getElementById('teacherAttModeToggle');
+      const dailyBox = document.getElementById('teacherAttDailyBox');
+      const monthlyBox = document.getElementById('teacherAttMonthlyBox');
+
+      const attPairs = [
+        ['attClassSelect', 'attSectionSelect'],
+        ['attRegClassSelect', 'attRegSectionSelect']
+      ];
+
+      if (allowedKeys.length === 0) {
+        if (lockedNotice) lockedNotice.style.display = 'block';
+        if (ctBanner) ctBanner.style.display = 'none';
+        if (modeToggle) modeToggle.style.display = 'none';
+        if (dailyBox) dailyBox.style.display = 'none';
+        if (monthlyBox) monthlyBox.style.display = 'none';
+        attPairs.forEach(([clsId, secId]) => {
+          const cEl = document.getElementById(clsId);
+          const sEl = document.getElementById(secId);
+          if (cEl) cEl.innerHTML = '';
+          if (sEl) sEl.innerHTML = '';
+        });
+        teacherAttCurrentStudents = [];
+        teacherAttDraft = {};
+        return false;
+      }
+
+      const parsedPrimary = parseClassSectionKey(allowedKeys[0]);
+      const primaryLabel = formatClassSectionLabel(parsedPrimary.targetClass, parsedPrimary.section);
+
+      if (lockedNotice) lockedNotice.style.display = 'none';
+      if (modeToggle) modeToggle.style.display = 'flex';
+      if (ctBanner) {
+        ctBanner.style.display = 'flex';
+        ctBanner.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-gold" style="background:#f59e0b; color:#ffffff; border:none; font-weight:800; font-size:0.82rem; padding:5px 12px;">👑 Class Teacher: ${escapeHtml(primaryLabel)}</span>
+            <span style="font-size:0.84rem; font-weight:700; color:#78350f;">Aap sirf <strong>${escapeHtml(primaryLabel)}</strong> ke students ka Attendance dekh aur laga sakte hain.</span>
+          </div>
+          <span class="badge badge-success" style="font-size:0.74rem;">🔒 Authorized</span>
+        `;
+      }
+
+      if (teacherAttActiveMode === 'monthly') {
+        if (dailyBox) dailyBox.style.display = 'none';
+        if (monthlyBox) monthlyBox.style.display = 'block';
+      } else {
+        if (dailyBox) dailyBox.style.display = 'block';
+        if (monthlyBox) monthlyBox.style.display = 'none';
+      }
+
+      const allowedClasses = Array.from(new Set(allowedKeys.map(k => parseClassSectionKey(k).targetClass)));
+      attPairs.forEach(([clsId, secId]) => {
+        const clsEl = document.getElementById(clsId);
+        if (!clsEl) return;
+        clsEl.innerHTML = '';
+        allowedClasses.forEach(cls => {
+          const opt = document.createElement('option');
+          opt.value = cls;
+          opt.textContent = cls;
+          clsEl.appendChild(opt);
+        });
+        clsEl.value = allowedClasses[0];
+        syncTeacherAttendanceSectionSelect(clsId, secId);
+      });
+
+      return true;
+    }
 
     function switchTeacherAttMode(mode) {
+      teacherAttActiveMode = mode === 'monthly' ? 'monthly' : 'daily';
+      if (!syncTeacherAttendanceAuthorityUI()) return;
+
       const dailyBox = document.getElementById('teacherAttDailyBox');
       const monthlyBox = document.getElementById('teacherAttMonthlyBox');
       const btnDaily = document.getElementById('btnTeacherAttDaily');
       const btnMonthly = document.getElementById('btnTeacherAttMonthly');
 
-      if (mode === 'monthly') {
+      if (teacherAttActiveMode === 'monthly') {
         if (dailyBox) dailyBox.style.display = 'none';
         if (monthlyBox) monthlyBox.style.display = 'block';
         if (btnDaily) { btnDaily.classList.remove('btn-primary'); btnDaily.classList.add('btn-secondary'); }
@@ -9399,18 +9710,29 @@
     function loadTeacherDailyAttendanceList() {
       const tbody = document.getElementById('teacherAttDailyBody');
       if (!tbody) return;
+      if (!syncTeacherAttendanceAuthorityUI()) {
+        tbody.innerHTML = '';
+        return;
+      }
 
       const clsEl = document.getElementById('attClassSelect');
       const secEl = document.getElementById('attSectionSelect');
       const dateEl = document.getElementById('attDateInput');
 
       const cls = clsEl ? clsEl.value : '';
-      const sec = secEl ? normalizeSection(secEl.value) : 'Section A';
+      const sec = normalizeSection(secEl ? secEl.value : 'Section A', cls);
+      if (!teacherCanManageAttendance(cls, sec)) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#b91c1c; padding:22px; font-weight:700;">🔒 Attendance sirf assigned Class Teacher hi laga sakte hain.</td></tr>`;
+        teacherAttCurrentStudents = [];
+        return;
+      }
+
       if (dateEl && !dateEl.value) dateEl.value = getFormattedDate(0);
       const dateStr = dateEl ? dateEl.value : getFormattedDate(0);
+      const classLabel = formatClassSectionLabel(cls, sec);
 
       const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS)
-        .filter(s => s.studentClass === cls && normalizeSection(s.section) === sec)
+        .filter(s => matchesClassAndSection(s.studentClass, s.section, cls, sec))
         .sort((a, b) => String(a.roll || '').localeCompare(String(b.roll || ''), undefined, { numeric: true }));
 
       teacherAttCurrentStudents = students;
@@ -9422,7 +9744,7 @@
       tbody.innerHTML = '';
 
       if (students.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:22px;">No students enrolled in ${escapeHtml(cls || 'selected class')} - ${escapeHtml(sec)}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:22px;">No students enrolled in ${escapeHtml(classLabel || 'assigned class')}.</td></tr>`;
         updateTeacherAttDailySummary(false, '');
         return;
       }
@@ -9435,7 +9757,7 @@
         tr.innerHTML = `
           <td><strong>#${escapeHtml(s.roll || 'N/A')}</strong></td>
           <td><strong>${escapeHtml(s.name)}</strong></td>
-          <td><span class="badge badge-purple">${escapeHtml(s.studentClass)} - ${escapeHtml(sec)}</span></td>
+          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span></td>
           <td>
             <div class="att-toggle-group" data-student-id="${escapeHtml(s.id)}">
               <button type="button" class="att-pill-btn ${status === 'P' ? 'active-P' : ''}" onclick="setTeacherStudentAttStatus('${escapeHtml(s.id)}', 'P')">Present (P)</button>
@@ -9464,8 +9786,14 @@
     }
 
     function markAllTeacherStudentsPresent() {
+      const cls = document.getElementById('attClassSelect')?.value || '';
+      const sec = normalizeSection(document.getElementById('attSectionSelect')?.value, cls);
+      if (!teacherCanManageAttendance(cls, sec)) {
+        showToast('Attendance sirf assigned Class Teacher hi laga sakte hain!', 'error');
+        return;
+      }
       if (teacherAttCurrentStudents.length === 0) {
-        showToast('No students in this class-section to mark.', 'info');
+        showToast('No students in this class to mark.', 'info');
         return;
       }
       teacherAttCurrentStudents.forEach(s => {
@@ -9482,15 +9810,16 @@
       }
 
       const cls = document.getElementById('attClassSelect').value;
-      const sec = normalizeSection(document.getElementById('attSectionSelect').value);
+      const sec = normalizeSection(document.getElementById('attSectionSelect').value, cls);
       const dateStr = document.getElementById('attDateInput').value || getFormattedDate(0);
+      const classLabel = formatClassSectionLabel(cls, sec);
 
-      if (!teacherCanAccess(cls, sec)) {
-        showToast(`Access denied for ${cls} - ${sec}!`, 'error');
+      if (!teacherCanManageAttendance(cls, sec)) {
+        showToast(`Attendance locked! Sirf ${classLabel} ke assigned Class Teacher hi attendance save kar sakte hain.`, 'error');
         return;
       }
       if (teacherAttCurrentStudents.length === 0) {
-        showToast(`No students found in ${cls} - ${sec} to save attendance.`, 'error');
+        showToast(`No students found in ${classLabel} to save attendance.`, 'error');
         return;
       }
 
@@ -9513,7 +9842,7 @@
       };
 
       setStoredData(DB_KEYS.ATTENDANCE, attStore);
-      showToast(`Attendance saved for ${cls} - ${sec} (${formatReadableDate(dateStr)})! ✅`, 'success');
+      showToast(`Attendance saved for ${classLabel} (${formatReadableDate(dateStr)})! ✅`, 'success');
 
       loadTeacherDailyAttendanceList();
       renderTeacherMonthlyRegister();
@@ -9524,18 +9853,22 @@
     function renderTeacherMonthlyRegister() {
       const wrap = document.getElementById('teacherAttMonthlyTableWrap');
       if (!wrap) return;
+      if (!syncTeacherAttendanceAuthorityUI()) {
+        wrap.innerHTML = '';
+        return;
+      }
 
       const clsEl = document.getElementById('attRegClassSelect');
       const secEl = document.getElementById('attRegSectionSelect');
       const monthEl = document.getElementById('attRegMonthInput');
 
       const cls = clsEl ? clsEl.value : '';
-      const sec = secEl ? normalizeSection(secEl.value) : 'Section A';
+      const sec = normalizeSection(secEl ? secEl.value : 'Section A', cls);
       if (monthEl && !monthEl.value) monthEl.value = getCurrentYearMonth();
       const yearMonth = monthEl ? monthEl.value : getCurrentYearMonth();
 
-      if (!cls) {
-        wrap.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:22px;">Select an allotted class &amp; section.</div>`;
+      if (!cls || !teacherCanManageAttendance(cls, sec)) {
+        wrap.innerHTML = `<div style="text-align:center; color:#b91c1c; padding:22px; font-weight:700;">🔒 Monthly Attendance Register sirf assigned Class Teacher ke liye uplabdh hai.</div>`;
         return;
       }
       wrap.innerHTML = buildMonthlyRegisterTableHtml(cls, sec, yearMonth);
@@ -9543,9 +9876,12 @@
 
     function downloadTeacherMonthlyAttCSV() {
       const cls = document.getElementById('attRegClassSelect')?.value;
-      const sec = normalizeSection(document.getElementById('attRegSectionSelect')?.value);
+      const sec = normalizeSection(document.getElementById('attRegSectionSelect')?.value, cls);
       const yearMonth = document.getElementById('attRegMonthInput')?.value || getCurrentYearMonth();
-      if (!cls) return;
+      if (!cls || !teacherCanManageAttendance(cls, sec)) {
+        showToast('Attendance CSV sirf assigned Class Teacher download kar sakte hain!', 'error');
+        return;
+      }
       exportMonthlyAttCSV(cls, sec, yearMonth, 'Attendance_Register');
     }
 
@@ -9668,10 +10004,10 @@
 
       const allIndex = getStoredData(DB_KEYS.BOOK_INDEX, DEFAULT_BOOK_INDEX);
 
-      // Summary grouped by Class + Section + Subject
+      // Summary grouped by Class + Section (for Nursery-Class 2) + Subject
       const comboMap = {};
       allIndex.forEach(item => {
-        const sec = normalizeSection(item.section);
+        const sec = normalizeSection(item.section, item.targetClass);
         const key = `${item.targetClass}|${sec}|${item.subject}`;
         if (!comboMap[key]) {
           comboMap[key] = {
@@ -9701,10 +10037,10 @@
         combos.forEach(c => {
           const tr = document.createElement('tr');
           tr.style.cursor = 'pointer';
-          tr.title = 'Click to filter detailed chapters to this Class, Section & Subject';
+          tr.title = 'Click to filter detailed chapters to this Class & Subject';
           tr.onclick = () => filterMgmtBookIndexToCombo(c.targetClass, c.section, c.subject);
           tr.innerHTML = `
-            <td><span class="badge badge-purple">${escapeHtml(c.targetClass)} - ${escapeHtml(c.section)}</span></td>
+            <td><span class="badge badge-purple">${escapeHtml(formatClassSectionLabel(c.targetClass, c.section))}</span></td>
             <td style="font-weight:700; color:#1e1b4b;">${escapeHtml(c.subject)}</td>
             <td><span class="badge badge-primary">${c.count} Chapter(s)</span></td>
             <td style="font-size:0.84rem; color:#475569;">👨‍🏫 ${escapeHtml(c.lastBy)}</td>
@@ -9721,7 +10057,9 @@
 
       let filtered = allIndex.filter(item => {
         if (clsFilter !== 'all' && item.targetClass !== clsFilter) return false;
-        if (secFilter !== 'all' && normalizeSection(item.section) !== secFilter) return false;
+        if (secFilter !== 'all' && (clsFilter === 'all' || classHasSections(clsFilter))) {
+          if (!classHasSections(item.targetClass) || normalizeSection(item.section, item.targetClass) !== secFilter) return false;
+        }
         if (subFilter !== 'all' && item.subject !== subFilter) return false;
         return true;
       });
@@ -9729,7 +10067,7 @@
       filtered.sort((a, b) => {
         const ci = ALL_CLASSES.indexOf(a.targetClass) - ALL_CLASSES.indexOf(b.targetClass);
         if (ci !== 0) return ci;
-        const si = normalizeSection(a.section).localeCompare(normalizeSection(b.section));
+        const si = normalizeSection(a.section, a.targetClass).localeCompare(normalizeSection(b.section, b.targetClass));
         if (si !== 0) return si;
         const subi = String(a.subject || '').localeCompare(String(b.subject || ''));
         if (subi !== 0) return subi;
@@ -9748,7 +10086,7 @@
       filtered.forEach(ch => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><span class="badge badge-purple">${escapeHtml(ch.targetClass)} - ${escapeHtml(normalizeSection(ch.section))}</span></td>
+          <td><span class="badge badge-purple">${escapeHtml(formatClassSectionLabel(ch.targetClass, ch.section))}</span></td>
           <td style="font-weight:700; color:#1e1b4b;">${escapeHtml(ch.subject)}</td>
           <td><span class="badge badge-primary">Ch. ${escapeHtml(ch.chapterNo)}</span></td>
           <td style="font-weight:700; color:#0f172a;">${escapeHtml(ch.chapterName)}</td>
@@ -9768,7 +10106,8 @@
       const sEl = document.getElementById('mgmtBookIdxSectionFilter');
       const subEl = document.getElementById('mgmtBookIdxSubjectFilter');
       if (cEl) cEl.value = cls;
-      if (sEl) sEl.value = sec;
+      syncSectionControlForClass('mgmtBookIdxClassFilter', 'mgmtBookIdxSectionFilter', true);
+      if (sEl && classHasSections(cls)) sEl.value = normalizeSection(sec, cls);
       if (subEl) subEl.value = subject;
       renderMgmtBookIndexAudit();
     }
@@ -9835,69 +10174,54 @@
         const rows = [];
 
         teachers.forEach(t => {
-          const allotted = expandTeacherClassSections(t);
-          // Show class-sections allotted to this teacher that have students, OR first 6 if assigned all 60
-          let relevantCombos = allotted.filter(csKey => {
-            const { targetClass, section } = parseClassSectionKey(csKey);
-            return students.some(s => s.studentClass === targetClass && normalizeSection(s.section) === section);
-          });
-          if (relevantCombos.length === 0) {
-            relevantCombos = allotted.slice(0, 4);
-          }
+          const ctKey = getNormalizedClassTeacherOf(t);
+          if (!ctKey) return; // Only assigned Class Teachers are accountable for Attendance
 
-          // For deleted/former teachers, only show dates on or before deletion (or where they actually marked attendance)
+          const { targetClass, section } = parseClassSectionKey(ctKey);
+          const rec = attStore[`${auditDate}|${targetClass}|${section}`];
+
           if (isTeacherDeleted(t)) {
-            relevantCombos = relevantCombos.filter(csKey => {
-              const { targetClass, section } = parseClassSectionKey(csKey);
-              const rec = attStore[`${auditDate}|${targetClass}|${section}`];
-              if (rec && (rec.teacherId === t.id || rec.teacherName === t.name)) return true;
-              if (t.deletedAt && auditDate <= t.deletedAt) return true;
-              return false;
-            });
-            if (relevantCombos.length === 0) return;
+            const markedByThem = rec && (rec.teacherId === t.id || rec.teacherName === t.name);
+            if (!markedByThem && !(t.deletedAt && auditDate <= t.deletedAt)) return;
           }
 
-          relevantCombos.forEach(csKey => {
-            const { targetClass, section } = parseClassSectionKey(csKey);
-            const csStudents = students.filter(s => s.studentClass === targetClass && normalizeSection(s.section) === section);
-            const rec = attStore[`${auditDate}|${targetClass}|${section}`];
+          const csStudents = students.filter(s => matchesClassAndSection(s.studentClass, s.section, targetClass, section));
 
-            let countP = 0, countA = 0, countL = 0;
-            if (rec && rec.records) {
-              Object.values(rec.records).forEach(st => {
-                if (st === 'P') countP++;
-                else if (st === 'A') countA++;
-                else if (st === 'L') countL++;
-              });
-            }
-
-            rows.push({
-              teacherName: t.name,
-              teacherId: t.id,
-              targetClass,
-              section,
-              totalStudents: csStudents.length,
-              isMarked: Boolean(rec),
-              countP,
-              countA,
-              countL,
-              updatedAt: rec ? (rec.updatedAt || 'Recorded') : '—',
-              markedBy: rec ? (rec.teacherName || t.name) : ''
+          let countP = 0, countA = 0, countL = 0;
+          if (rec && rec.records) {
+            Object.values(rec.records).forEach(st => {
+              if (st === 'P') countP++;
+              else if (st === 'A') countA++;
+              else if (st === 'L') countL++;
             });
+          }
+
+          rows.push({
+            teacherName: t.name,
+            teacherId: t.id,
+            targetClass,
+            section,
+            totalStudents: csStudents.length,
+            isMarked: Boolean(rec),
+            countP,
+            countA,
+            countL,
+            updatedAt: rec ? (rec.updatedAt || 'Recorded') : '—',
+            markedBy: rec ? (rec.teacherName || t.name) : ''
           });
         });
 
         if (rows.length === 0) {
-          matrixBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:22px;">No teacher Class-Section allocations found.</td></tr>`;
+          matrixBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:22px;">Abhi kisi teacher ko Class Teacher assign nahi kiya gaya hai. Manage Teachers tab me Class Teacher assign karein.</td></tr>`;
         } else {
           rows.forEach(r => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
               <td>
-                <div style="font-weight:700; color:#1e1b4b;">👨‍🏫 ${escapeHtml(r.teacherName)}</div>
+                <div style="font-weight:700; color:#1e1b4b;">👑 ${escapeHtml(r.teacherName)}</div>
                 <div style="font-size:0.74rem; color:#64748b;">ID: <code>${escapeHtml(r.teacherId)}</code></div>
               </td>
-              <td><span class="badge badge-purple">${escapeHtml(r.targetClass)} - ${escapeHtml(r.section)}</span></td>
+              <td><span class="badge badge-purple">${escapeHtml(formatClassSectionLabel(r.targetClass, r.section))}</span></td>
               <td style="font-weight:700;">${r.totalStudents} Students</td>
               <td>
                 ${r.isMarked
@@ -9918,7 +10242,7 @@
 
       if (regWrap) {
         const cls = regClsEl ? (regClsEl.value || 'Class 5') : 'Class 5';
-        const sec = regSecEl ? normalizeSection(regSecEl.value) : 'Section A';
+        const sec = regSecEl ? normalizeSection(regSecEl.value, cls) : 'Section A';
         const yearMonth = (regMonthEl && regMonthEl.value) ? regMonthEl.value : getCurrentYearMonth();
         if (regMonthEl && !regMonthEl.value) regMonthEl.value = yearMonth;
         regWrap.innerHTML = buildMonthlyRegisterTableHtml(cls, sec, yearMonth);
@@ -9927,7 +10251,7 @@
 
     function downloadMgmtMonthlyAttCSV() {
       const cls = document.getElementById('mgmtAttRegClass')?.value || 'Class 5';
-      const sec = normalizeSection(document.getElementById('mgmtAttRegSection')?.value);
+      const sec = normalizeSection(document.getElementById('mgmtAttRegSection')?.value, cls);
       const yearMonth = document.getElementById('mgmtAttRegMonth')?.value || getCurrentYearMonth();
       exportMonthlyAttCSV(cls, sec, yearMonth, 'Mgmt_Attendance_Register');
     }
@@ -10326,7 +10650,9 @@
       const classFilter = filterEl ? filterEl.value : 'all';
       const secFilter = secFilterEl ? secFilterEl.value : 'all';
       let filtered = classFilter === 'all' ? students : students.filter(s => s.studentClass === classFilter);
-      if (secFilter !== 'all') filtered = filtered.filter(s => normalizeSection(s.section) === secFilter);
+      if (secFilter !== 'all' && (classFilter === 'all' || classHasSections(classFilter))) {
+        filtered = filtered.filter(s => classHasSections(s.studentClass) && normalizeSection(s.section, s.studentClass) === secFilter);
+      }
 
       const rows = [
         ['Scholar No. / ID', 'Student Name', 'Class', 'Section', 'Date of Birth (Password)', "Father's Name", "Mother's Name", 'Phone No. 1', 'Phone No. 2']
@@ -10337,7 +10663,7 @@
           s.roll || '',
           s.name || '',
           s.studentClass || '',
-          normalizeSection(s.section),
+          classHasSections(s.studentClass) ? normalizeSection(s.section, s.studentClass) : '',
           s.dob || '',
           s.parentName || 'Parent / Guardian',
           s.motherName || '',
@@ -10356,7 +10682,7 @@
     function handleMgmtAddStudent(e) {
       e.preventDefault();
       const studentClass = document.getElementById('mgmtStudClass').value;
-      const section = normalizeSection(document.getElementById('mgmtStudSection') ? document.getElementById('mgmtStudSection').value : 'Section A');
+      const section = normalizeSection(document.getElementById('mgmtStudSection') ? document.getElementById('mgmtStudSection').value : 'Section A', studentClass);
       const rollInput = (document.getElementById('mgmtStudRoll')?.value || '').trim().slice(0, 40);
       const name = document.getElementById('mgmtStudName').value.trim().slice(0, 120);
       const dob = document.getElementById('mgmtStudDob').value.trim();
@@ -10387,7 +10713,7 @@
       });
 
       setStoredData(DB_KEYS.STUDENTS, students);
-      showToast(`Student ${name} registered in ${studentClass} - ${section}!`, 'success');
+      showToast(`Student ${name} registered in ${formatClassSectionLabel(studentClass, section)}!`, 'success');
 
       if (document.getElementById('mgmtStudRoll')) document.getElementById('mgmtStudRoll').value = '';
       document.getElementById('mgmtStudName').value = '';
@@ -10417,9 +10743,9 @@
         return;
       }
       const cls = document.getElementById('mgmtBulkStudClass')?.value || 'Nursery';
-      const sec = normalizeSection(document.getElementById('mgmtBulkStudSection')?.value || 'Section A');
+      const sec = normalizeSection(document.getElementById('mgmtBulkStudSection')?.value || 'Section A', cls);
       window.__svisExcel.downloadSampleStudentExcel(cls, sec);
-      showToast(`📄 Sample Excel Template downloaded for ${cls} - ${sec}!`, 'success');
+      showToast(`📄 Sample Excel Template downloaded for ${formatClassSectionLabel(cls, sec)}!`, 'success');
     }
 
     async function handleMgmtBulkExcelFileChange(e) {
@@ -10446,7 +10772,7 @@
       const mode = document.getElementById('mgmtBulkModeSelect')?.value || 'single';
       const clsSelect = document.getElementById('mgmtBulkStudClass');
       let defaultClass = clsSelect?.value || 'Nursery';
-      const defaultSection = normalizeSection(document.getElementById('mgmtBulkStudSection')?.value || 'Section A');
+      let defaultSection = normalizeSection(document.getElementById('mgmtBulkStudSection')?.value || 'Section A', defaultClass);
 
       try {
         mgmtBulkParseResult = await window.__svisExcel.parseStudentExcelFile(mgmtBulkSelectedFile, {
@@ -10457,6 +10783,8 @@
         if (isNewFile && mgmtBulkParseResult.detectedTitleClass && clsSelect && ALL_CLASSES.includes(mgmtBulkParseResult.detectedTitleClass) && mgmtBulkParseResult.detectedTitleClass !== defaultClass) {
           clsSelect.value = mgmtBulkParseResult.detectedTitleClass;
           defaultClass = mgmtBulkParseResult.detectedTitleClass;
+          syncSectionControlForClass('mgmtBulkStudClass', 'mgmtBulkStudSection', false);
+          defaultSection = normalizeSection(document.getElementById('mgmtBulkStudSection')?.value || 'Section A', defaultClass);
           mgmtBulkParseResult = await window.__svisExcel.parseStudentExcelFile(mgmtBulkSelectedFile, {
             defaultClass,
             defaultSection,
@@ -10472,7 +10800,7 @@
     }
 
     function buildStudentDupKey(studentClass, section, name, dob) {
-      return `${String(studentClass || '').trim().toLowerCase()}|${normalizeSection(section).toLowerCase()}|${String(name || '').trim().toLowerCase()}|${String(dob || '').trim()}`;
+      return `${String(studentClass || '').trim().toLowerCase()}|${normalizeSection(section, studentClass).toLowerCase()}|${String(name || '').trim().toLowerCase()}|${String(dob || '').trim()}`;
     }
 
     function renderMgmtBulkPreview() {
@@ -10535,7 +10863,7 @@
         return `
           <tr style="background:${rowBg};">
             <td style="font-size:0.78rem; color:#64748b;">#${r.rowNum}</td>
-            <td><span class="badge badge-primary" style="font-size:0.74rem;">${escapeHtml(r.studentClass)} - ${escapeHtml(r.section)}</span></td>
+            <td><span class="badge badge-primary" style="font-size:0.74rem;">${escapeHtml(formatClassSectionLabel(r.studentClass, r.section))}</span></td>
             <td style="font-family:monospace; font-weight:700;">${r.roll ? escapeHtml(r.roll) : '<span style="color:#94a3b8;">Auto</span>'}</td>
             <td style="font-weight:700; color:#0f172a;">${escapeHtml(r.name || '—')}</td>
             <td style="font-family:monospace; font-weight:700; color:#1d4ed8;">${escapeHtml(r.dob || r.rawDob || '—')}</td>
@@ -10720,7 +11048,9 @@
       const secFilter = secFilterEl ? secFilterEl.value : 'all';
 
       let filtered = classFilter === 'all' ? students : students.filter(s => s.studentClass === classFilter);
-      if (secFilter !== 'all') filtered = filtered.filter(s => normalizeSection(s.section) === secFilter);
+      if (secFilter !== 'all' && (classFilter === 'all' || classHasSections(classFilter))) {
+        filtered = filtered.filter(s => !classHasSections(s.studentClass) ? false : normalizeSection(s.section, s.studentClass) === secFilter);
+      }
 
       const countBadge = document.getElementById('mgmtStudentCountBadge');
       if (countBadge) {
@@ -10729,7 +11059,7 @@
 
       tbody.innerHTML = '';
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:20px;">No students enrolled for this Class &amp; Section.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:20px;">No students enrolled for this selection.</td></tr>`;
         return;
       }
 
@@ -10738,12 +11068,12 @@
         const phone2 = String(s.parentPhone2 || '').trim();
         const father = s.parentName || 'Parent / Guardian';
         const mother = String(s.motherName || '').trim();
-        const secLabel = normalizeSection(s.section);
+        const classLabel = formatClassSectionLabel(s.studentClass, s.section);
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><strong style="font-family:monospace;">${escapeHtml(s.roll || '—')}</strong></td>
           <td><strong>${escapeHtml(s.name)}</strong></td>
-          <td><span class="badge badge-purple">${escapeHtml(s.studentClass)} - ${escapeHtml(secLabel)}</span></td>
+          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span></td>
           <td><code>${escapeHtml(s.dob)}</code></td>
           <td>
             <div style="font-weight:600; color:#0f172a;">👨 ${escapeHtml(father)}</div>
@@ -10825,7 +11155,7 @@
 
           const teacherSummaryText = Object.keys(teachersWithIncomplete).map(tName => {
             const count = teachersWithIncomplete[tName].length;
-            const sample = teachersWithIncomplete[tName].map(c => `"${c.chapterTitle}" (${c.targetClass} - ${normalizeSection(c.section)} ${c.subject})`).join(', ');
+            const sample = teachersWithIncomplete[tName].map(c => `"${c.chapterTitle}" (${formatClassSectionLabel(c.targetClass, c.section)} ${c.subject})`).join(', ');
             return `<strong>👨‍🏫 ${escapeHtml(tName)}</strong>: ${count} chapter(s) incomplete [${escapeHtml(sample)}]`;
           }).join(' • ');
 
@@ -10897,7 +11227,7 @@
         const groupMap = {};
 
         filtered.forEach(s => {
-          const sec = normalizeSection(s.section);
+          const sec = normalizeSection(s.section, s.targetClass);
           const key = `${s.teacherName || 'Faculty'}_${s.targetClass}_${sec}_${s.subject}_${s.month}`;
           if (!groupMap[key]) {
             groupMap[key] = {
@@ -10935,7 +11265,7 @@
                 <div style="font-size:0.75rem; color:#64748b;">ID: <code>${escapeHtml(g.teacherId)}</code></div>
               </td>
               <td>
-                <span class="badge badge-purple" style="font-size:0.8rem;">${escapeHtml(g.targetClass)} - ${escapeHtml(g.section)}</span>
+                <span class="badge badge-purple" style="font-size:0.8rem;">${escapeHtml(formatClassSectionLabel(g.targetClass, g.section))}</span>
                 <div style="font-weight:600; color:#1e293b; margin-top:3px; font-size:0.85rem;">
                   ${subInfo.icon} ${escapeHtml(g.subject)}
                 </div>
@@ -11003,7 +11333,7 @@
                   <span class="hw-subject-pill ${subInfo.css}" style="font-size:0.82rem; padding:3px 10px;">
                     <span>${subInfo.icon}</span> <span>${escapeHtml(chap.subject)}</span>
                   </span>
-                  <span class="badge badge-purple">${escapeHtml(chap.targetClass)} - ${escapeHtml(normalizeSection(chap.section))}</span>
+                  <span class="badge badge-purple">${escapeHtml(formatClassSectionLabel(chap.targetClass, chap.section))}</span>
                   <span style="font-size:0.78rem; font-weight:700; color:#4338ca; background:#e0e7ff; padding:2px 8px; border-radius:6px;">
                     🗓️ ${escapeHtml(chap.month)}
                   </span>
@@ -11171,7 +11501,7 @@
       filtered.forEach(log => {
         const tr = document.createElement('tr');
         const badgeColor = log.outcome === 'Connected' ? 'badge-success' : 'badge-gold';
-        const secLabel = log.studentSection ? ` - ${normalizeSection(log.studentSection)}` : '';
+        const classLabel = formatClassSectionLabel(log.studentClass, log.studentSection);
         tr.innerHTML = `
           <td style="white-space:nowrap; font-size:0.84rem;">${escapeHtml(log.timestamp)}</td>
           <td>
@@ -11180,7 +11510,7 @@
           </td>
           <td>
             <div style="font-weight:700; color:#1e1b4b;">${escapeHtml(log.studentName)}</div>
-            <span class="badge badge-purple" style="font-size:0.75rem;">${escapeHtml(log.studentClass)}${escapeHtml(secLabel)}</span>
+            <span class="badge badge-purple" style="font-size:0.75rem;">${escapeHtml(classLabel)}</span>
           </td>
           <td>
             <a href="tel:${escapeHtml(log.parentPhone)}" style="color:#2563eb; font-weight:700;">📞 ${escapeHtml(log.parentPhone)}</a>
@@ -11205,14 +11535,14 @@
       }
 
       homeworkList.forEach(hw => {
-        const secLabel = normalizeSection(hw.section);
+        const classLabel = formatClassSectionLabel(hw.hwClass, hw.section);
         const card = document.createElement('div');
         card.className = 'audit-card';
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
             <div>
               <strong style="color:#1e1b4b; font-size:1.05rem; font-family:var(--font-heading);">👨‍🏫 ${escapeHtml(hw.teacherName || 'Faculty')}</strong>
-              <span class="badge badge-primary" style="margin-left:6px;">${escapeHtml(hw.hwClass)} - ${escapeHtml(secLabel)}</span>
+              <span class="badge badge-primary" style="margin-left:6px;">${escapeHtml(classLabel)}</span>
               <span class="badge badge-gold">${escapeHtml(hw.subject)}</span>
             </div>
             <div style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; font-size:0.82rem; font-weight:700; padding:4px 10px; border-radius:6px;">
@@ -11274,14 +11604,14 @@
       }
 
       plansList.forEach(p => {
-        const secLabel = normalizeSection(p.section);
+        const classLabel = formatClassSectionLabel(p.planClass, p.section);
         const card = document.createElement('div');
         card.className = 'planner-card';
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
               <strong style="color:#0f172a; font-size:1rem;">👨‍🏫 ${escapeHtml(p.teacherName)}</strong>
-              <span class="badge badge-purple" style="margin-left:6px;">${escapeHtml(p.planClass)} - ${escapeHtml(secLabel)}</span>
+              <span class="badge badge-purple" style="margin-left:6px;">${escapeHtml(classLabel)}</span>
               <span class="badge badge-cyan">${escapeHtml(p.subject)}</span>
             </div>
             <span class="planner-date-badge">📅 Class Date: ${escapeHtml(p.planDate)}</span>
@@ -11303,7 +11633,12 @@
       if (!container) return;
       container.innerHTML = '';
 
-      const checkedSet = new Set(checkedClassSections || []);
+      const checkedSet = new Set(
+        (checkedClassSections || []).map(k => {
+          const p = parseClassSectionKey(k);
+          return makeClassSectionKey(p.targetClass, p.section);
+        })
+      );
 
       ALL_CLASSES.forEach(cls => {
         const card = document.createElement('div');
@@ -11311,46 +11646,125 @@
 
         const isPre = cls === 'Nursery' || cls === 'LKG' || cls === 'UKG';
         const titleColor = isPre ? '#059669' : '#1e3a8a';
-        const allSecsChecked = ALL_SECTIONS.every(sec => checkedSet.has(makeClassSectionKey(cls, sec)));
+        const hasSecs = classHasSections(cls);
 
-        const headerLabel = document.createElement('label');
-        headerLabel.className = 'class-sec-card-title';
-        headerLabel.innerHTML = `
-          <span style="color:${titleColor};">${escapeHtml(cls)}</span>
-          <input type="checkbox" class="class-sec-master-cb" data-class="${escapeHtml(cls)}" ${allSecsChecked ? 'checked' : ''} style="accent-color:#2563eb; width:15px; height:15px;" title="Toggle all sections for ${escapeHtml(cls)}">
-        `;
+        if (hasSecs) {
+          const classSecs = getSectionsForClass(cls);
+          const allSecsChecked = classSecs.every(sec => checkedSet.has(makeClassSectionKey(cls, sec)));
 
-        const chipsRow = document.createElement('div');
-        chipsRow.className = 'sec-chip-row';
-
-        ALL_SECTIONS.forEach(sec => {
-          const csKey = makeClassSectionKey(cls, sec);
-          const shortSec = sec.replace('Section ', '');
-          const secLabel = document.createElement('label');
-          secLabel.className = 'sec-chip-label';
-          secLabel.innerHTML = `
-            <input type="checkbox" name="${checkboxName}" data-class="${escapeHtml(cls)}" value="${escapeHtml(csKey)}" ${checkedSet.has(csKey) ? 'checked' : ''}>
-            <span>${escapeHtml(shortSec)}</span>
+          const headerLabel = document.createElement('label');
+          headerLabel.className = 'class-sec-card-title';
+          headerLabel.innerHTML = `
+            <span style="color:${titleColor};">${escapeHtml(cls)}</span>
+            <input type="checkbox" class="class-sec-master-cb" data-class="${escapeHtml(cls)}" ${allSecsChecked ? 'checked' : ''} style="accent-color:#2563eb; width:15px; height:15px;" title="Toggle Sections A & B for ${escapeHtml(cls)}">
           `;
-          chipsRow.appendChild(secLabel);
-        });
 
-        const masterCb = headerLabel.querySelector('.class-sec-master-cb');
-        const secCbs = chipsRow.querySelectorAll(`input[name="${checkboxName}"]`);
+          const chipsRow = document.createElement('div');
+          chipsRow.className = 'sec-chip-row';
 
-        masterCb.addEventListener('change', () => {
-          secCbs.forEach(cb => { cb.checked = masterCb.checked; });
-        });
-        secCbs.forEach(cb => {
-          cb.addEventListener('change', () => {
-            masterCb.checked = Array.from(secCbs).every(x => x.checked);
+          classSecs.forEach(sec => {
+            const csKey = makeClassSectionKey(cls, sec);
+            const shortSec = sec.replace('Section ', '');
+            const secLabel = document.createElement('label');
+            secLabel.className = 'sec-chip-label';
+            secLabel.innerHTML = `
+              <input type="checkbox" name="${checkboxName}" data-class="${escapeHtml(cls)}" value="${escapeHtml(csKey)}" ${checkedSet.has(csKey) ? 'checked' : ''}>
+              <span>Sec ${escapeHtml(shortSec)}</span>
+            `;
+            chipsRow.appendChild(secLabel);
           });
-        });
 
-        card.appendChild(headerLabel);
-        card.appendChild(chipsRow);
+          const masterCb = headerLabel.querySelector('.class-sec-master-cb');
+          const secCbs = chipsRow.querySelectorAll(`input[name="${checkboxName}"]`);
+
+          masterCb.addEventListener('change', () => {
+            secCbs.forEach(cb => { cb.checked = masterCb.checked; });
+          });
+          secCbs.forEach(cb => {
+            cb.addEventListener('change', () => {
+              masterCb.checked = Array.from(secCbs).every(x => x.checked);
+            });
+          });
+
+          card.appendChild(headerLabel);
+          card.appendChild(chipsRow);
+        } else {
+          // Class 3 to Class 12: NO sections — clean single-class checkbox card
+          const csKey = makeClassSectionKey(cls, 'Section A');
+          const isChecked = checkedSet.has(csKey);
+
+          const singleLabel = document.createElement('label');
+          singleLabel.className = 'class-sec-card-title';
+          singleLabel.style.marginBottom = '0';
+          singleLabel.style.paddingBottom = '0';
+          singleLabel.style.borderBottom = 'none';
+          singleLabel.innerHTML = `
+            <span style="color:${titleColor}; font-weight:800;">${escapeHtml(cls)} <span style="font-size:0.7rem; font-weight:600; color:#64748b;">(Single)</span></span>
+            <input type="checkbox" name="${checkboxName}" data-class="${escapeHtml(cls)}" value="${escapeHtml(csKey)}" ${isChecked ? 'checked' : ''} style="accent-color:#2563eb; width:16px; height:16px;" title="Toggle ${escapeHtml(cls)}">
+          `;
+          card.appendChild(singleLabel);
+        }
+
         container.appendChild(card);
       });
+    }
+
+    function populateClassTeacherDropdown(selectId, selectedValue = '', excludeTeacherId = '') {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+
+      const teachers = getStoredData(DB_KEYS.TEACHERS, DEFAULT_TEACHERS).filter(t => !isTeacherDeleted(t));
+      const ownerByKey = {};
+      teachers.forEach(t => {
+        if (excludeTeacherId && t.id === excludeTeacherId) return;
+        const ct = getNormalizedClassTeacherOf(t);
+        if (ct) ownerByKey[ct] = t.name;
+      });
+
+      const normSelected = selectedValue ? getNormalizedClassTeacherOf({ classTeacherOf: selectedValue }) : '';
+      sel.innerHTML = '<option value="">None — Subject Teacher Only (No Attendance Access)</option>';
+
+      ALL_CLASS_SECTIONS.forEach(csKey => {
+        const { targetClass, section } = parseClassSectionKey(csKey);
+        const label = formatClassSectionLabel(targetClass, section);
+        const currentOwner = ownerByKey[csKey];
+        const opt = document.createElement('option');
+        opt.value = csKey;
+        opt.textContent = currentOwner ? `${label} (Currently: ${currentOwner})` : label;
+        sel.appendChild(opt);
+      });
+
+      sel.value = normSelected && ALL_CLASS_SECTIONS.includes(normSelected) ? normSelected : '';
+    }
+
+    function ensureClassCheckboxChecked(containerId, checkboxName, csKey) {
+      if (!csKey) return;
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const cb = container.querySelector(`input[name="${checkboxName}"][value="${CSS.escape(csKey)}"]`);
+      if (cb && !cb.checked) {
+        cb.checked = true;
+        const cls = cb.dataset.class;
+        const masterCb = container.querySelector(`.class-sec-master-cb[data-class="${CSS.escape(cls)}"]`);
+        if (masterCb) {
+          const allForCls = container.querySelectorAll(`input[name="${checkboxName}"][data-class="${CSS.escape(cls)}"]`);
+          masterCb.checked = Array.from(allForCls).every(x => x.checked);
+        }
+      }
+    }
+
+    function handleAddTeacherClassTeacherChange() {
+      const ctVal = document.getElementById('mTeachClassTeacherOf')?.value || '';
+      if (ctVal) {
+        ensureClassCheckboxChecked('mTeachClassesCheckboxContainer', 'mTeachClassSecCheckbox', ctVal);
+      }
+    }
+
+    function handleEditModalClassTeacherChange() {
+      const ctVal = document.getElementById('mgmtEditClassTeacherOf')?.value || '';
+      if (ctVal) {
+        ensureClassCheckboxChecked('mgmtEditModalCheckboxGrid', 'mEditClassSecCheckbox', ctVal);
+      }
     }
 
     function applyClassSectionPreset(containerId, checkboxName, preset) {
@@ -11378,6 +11792,7 @@
     function initAddTeacherClassCheckboxes() {
       const container = document.getElementById('mTeachClassesCheckboxContainer');
       renderClassSectionCheckboxMatrix(container, 'mTeachClassSecCheckbox', ALL_CLASS_SECTIONS);
+      populateClassTeacherDropdown('mTeachClassTeacherOf', '');
     }
 
     function setAddTeacherClassPreset(preset) {
@@ -11391,12 +11806,19 @@
       const name = document.getElementById('mTeachName').value.trim();
       const subject = document.getElementById('mTeachSubject').value.trim();
       const password = document.getElementById('mTeachPassword').value.trim();
+      const classTeacherOf = getNormalizedClassTeacherOf({
+        classTeacherOf: document.getElementById('mTeachClassTeacherOf')?.value || ''
+      });
 
       const checkedCheckboxes = document.querySelectorAll('input[name="mTeachClassSecCheckbox"]:checked');
       let assignedClassSections = Array.from(checkedCheckboxes).map(cb => cb.value);
 
+      if (classTeacherOf && !assignedClassSections.includes(classTeacherOf)) {
+        assignedClassSections.push(classTeacherOf);
+      }
+
       if (assignedClassSections.length === 0) {
-        if (!confirm("No Class-Sections were selected! Do you want to grant this teacher access to ALL Classes & Sections?")) {
+        if (!confirm("No classes were selected! Do you want to grant this teacher access to ALL Classes?")) {
           return;
         }
         assignedClassSections = [...ALL_CLASS_SECTIONS];
@@ -11412,14 +11834,40 @@
         return;
       }
 
-      teachers.push({ id, name, subject, password, assignedClasses, assignedClassSections, status: 'active', deletedAt: '' });
+      // Enforce 1 Class Teacher per class/section: transfer cleanly if another active teacher previously held it
+      let transferredNote = '';
+      if (classTeacherOf) {
+        const prevOwner = teachers.find(t => !isTeacherDeleted(t) && getNormalizedClassTeacherOf(t) === classTeacherOf);
+        if (prevOwner) {
+          prevOwner.classTeacherOf = '';
+          const p = parseClassSectionKey(classTeacherOf);
+          transferredNote = ` (Class Teacher for ${formatClassSectionLabel(p.targetClass, p.section)} shifted from ${prevOwner.name})`;
+        }
+      }
+
+      teachers.push({
+        id,
+        name,
+        subject,
+        password,
+        classTeacherOf,
+        assignedClasses,
+        assignedClassSections,
+        status: 'active',
+        deletedAt: ''
+      });
       setStoredData(DB_KEYS.TEACHERS, teachers);
-      showToast(`Teacher ${name} added with ${assignedClassSections.length} allotted Class-Section(s)! 🎓✅`, 'success');
+
+      const ctMsg = classTeacherOf
+        ? ` • 👑 Class Teacher: ${formatClassSectionLabel(parseClassSectionKey(classTeacherOf).targetClass, parseClassSectionKey(classTeacherOf).section)}`
+        : '';
+      showToast(`Teacher ${name} added with ${assignedClassSections.length} class(es)${ctMsg}${transferredNote}! 🎓✅`, 'success');
 
       document.getElementById('mTeachId').value = '';
       document.getElementById('mTeachName').value = '';
       document.getElementById('mTeachSubject').value = '';
       document.getElementById('mTeachPassword').value = '';
+      if (document.getElementById('mTeachClassTeacherOf')) document.getElementById('mTeachClassTeacherOf').value = '';
       setAddTeacherClassPreset('all');
 
       refreshManagementData();
@@ -11451,6 +11899,12 @@
       if (!tbody) return;
       tbody.innerHTML = '';
 
+      // Keep Add Teacher Class Teacher dropdown in sync with current live assignments
+      const addCtSel = document.getElementById('mTeachClassTeacherOf');
+      if (addCtSel) {
+        populateClassTeacherDropdown('mTeachClassTeacherOf', addCtSel.value || '');
+      }
+
       const activeTeachers = teachers.filter(t => !isTeacherDeleted(t));
       const deletedTeachers = teachers.filter(t => isTeacherDeleted(t));
 
@@ -11460,19 +11914,29 @@
         activeTeachers.forEach(t => {
           const assignedClassSections = expandTeacherClassSections(t);
           const classBadgesHtml = formatClassSectionsBadgeHtml(assignedClassSections);
+          const ctKey = getNormalizedClassTeacherOf(t);
+          const ctRoleHtml = ctKey
+            ? (() => {
+                const p = parseClassSectionKey(ctKey);
+                return `<span class="badge badge-gold" style="font-size:0.7rem; margin-top:4px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-weight:800;">👑 Class Teacher: ${escapeHtml(formatClassSectionLabel(p.targetClass, p.section))}</span>`;
+              })()
+            : `<span class="badge" style="font-size:0.68rem; margin-top:4px; background:#f1f5f9; color:#475569;">📘 Subject Teacher</span>`;
 
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td><strong>${escapeHtml(t.id)}</strong></td>
             <td>
               <div style="font-weight:700; color:#1e1b4b;">👨‍🏫 ${escapeHtml(t.name)}</div>
-              <span class="badge badge-success" style="font-size:0.68rem; margin-top:3px;">● Active</span>
+              <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center; margin-top:2px;">
+                <span class="badge badge-success" style="font-size:0.68rem;">● Active</span>
+                ${ctRoleHtml}
+              </div>
             </td>
             <td><span class="badge badge-primary">${escapeHtml(t.subject)}</span></td>
             <td style="max-width:300px; line-height:1.6;">
               ${classBadgesHtml}
               <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">
-                ${assignedClassSections.length} of ${ALL_CLASS_SECTIONS.length} Class-Sections Authorized
+                ${assignedClassSections.length} of ${ALL_CLASS_SECTIONS.length} Classes Authorized
               </div>
             </td>
             <td><code>${escapeHtml(t.password)}</code></td>
@@ -11481,7 +11945,7 @@
                 <button class="btn btn-secondary btn-sm" onclick="openTeacherRecordModal('${escapeHtml(t.id)}')" title="View complete work history of this teacher" style="padding:4px 8px; font-size:0.8rem;">
                   📋 Record
                 </button>
-                <button class="btn btn-secondary btn-sm" onclick="openEditTeacherClassesModal('${escapeHtml(t.id)}')" title="Edit Teacher Name, Subject, Password & Allotted Classes" style="padding:4px 8px; font-size:0.8rem;">
+                <button class="btn btn-secondary btn-sm" onclick="openEditTeacherClassesModal('${escapeHtml(t.id)}')" title="Edit Teacher Name, Subject, Password, Class Teacher Role & Allotted Classes" style="padding:4px 8px; font-size:0.8rem;">
                   ✏️ Edit Teacher
                 </button>
                 <button class="btn btn-danger btn-sm" onclick="deleteTeacher('${escapeHtml(t.id)}')" title="Remove teacher access from today (previous records stay saved)" style="padding:4px 8px; font-size:0.8rem;">
@@ -11567,7 +12031,7 @@
             <div style="padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#ffffff;">
               <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:0.82rem;">
                 <strong style="color:#1e1b4b;">${escapeHtml(h.title)}</strong>
-                <span class="badge badge-purple" style="font-size:0.72rem;">${escapeHtml(h.hwClass)} - ${escapeHtml(normalizeSection(h.section))} • ${escapeHtml(h.subject)}</span>
+                <span class="badge badge-purple" style="font-size:0.72rem;">${escapeHtml(formatClassSectionLabel(h.hwClass, h.section))} • ${escapeHtml(h.subject)}</span>
               </div>
               <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">
                 📅 Assigned: ${escapeHtml(formatReadableDate(h.assignedDate))}
@@ -11584,7 +12048,7 @@
             <div style="padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#ffffff;">
               <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:0.82rem;">
                 <strong style="color:#1e1b4b;">${escapeHtml(p.topic)}</strong>
-                <span class="badge badge-cyan" style="font-size:0.72rem;">${escapeHtml(p.planClass)} - ${escapeHtml(normalizeSection(p.section))}</span>
+                <span class="badge badge-cyan" style="font-size:0.72rem;">${escapeHtml(formatClassSectionLabel(p.planClass, p.section))}</span>
               </div>
               <div style="font-size:0.74rem; color:#64748b; margin-top:3px;">📅 Plan Date: ${escapeHtml(formatReadableDate(p.planDate))} • Subject: ${escapeHtml(p.subject)}</div>
             </div>
@@ -11612,7 +12076,7 @@
             const lCnt = vals.filter(v => v === 'L').length;
             return `
               <div style="padding:7px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#ffffff; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.8rem;">
-                <span><strong>📅 ${escapeHtml(formatReadableDate(a.date))}</strong> • ${escapeHtml(a.targetClass)} - ${escapeHtml(normalizeSection(a.section))}</span>
+                <span><strong>📅 ${escapeHtml(formatReadableDate(a.date))}</strong> • ${escapeHtml(formatClassSectionLabel(a.targetClass, a.section))}</span>
                 <span><span class="badge badge-success">P: ${pCnt}</span> <span class="badge badge-danger">A: ${aCnt}</span> <span class="badge badge-gold">L: ${lCnt}</span></span>
               </div>
             `;
@@ -11709,6 +12173,8 @@
       if (subjectInput) subjectInput.value = teacher.subject || '';
       if (passInput) passInput.value = teacher.password || '';
 
+      populateClassTeacherDropdown('mgmtEditClassTeacherOf', getNormalizedClassTeacherOf(teacher), teacher.id);
+
       const currentlyAssigned = expandTeacherClassSections(teacher);
       const grid = document.getElementById('mgmtEditModalCheckboxGrid');
       renderClassSectionCheckboxMatrix(grid, 'mEditClassSecCheckbox', currentlyAssigned);
@@ -11741,6 +12207,9 @@
       const newName = nameInput ? nameInput.value.trim() : '';
       const newSubject = subjectInput ? subjectInput.value.trim() : '';
       const newPassword = passInput ? passInput.value.trim() : '';
+      const newClassTeacherOf = getNormalizedClassTeacherOf({
+        classTeacherOf: document.getElementById('mgmtEditClassTeacherOf')?.value || ''
+      });
 
       if (!newName) {
         showToast('Please enter Teacher Full Name!', 'error');
@@ -11761,8 +12230,12 @@
       const checkedCheckboxes = document.querySelectorAll('input[name="mEditClassSecCheckbox"]:checked');
       let newAssignedSections = Array.from(checkedCheckboxes).map(cb => cb.value);
 
+      if (newClassTeacherOf && !newAssignedSections.includes(newClassTeacherOf)) {
+        newAssignedSections.push(newClassTeacherOf);
+      }
+
       if (newAssignedSections.length === 0) {
-        showToast('Please select at least 1 Class-Section for this teacher!', 'error');
+        showToast('Please select at least 1 Class for this teacher!', 'error');
         return;
       }
 
@@ -11774,10 +12247,26 @@
       const teacher = teachers.find(t => t.id === editingTeacherIdForClasses);
       if (!teacher) return;
 
+      // Enforce 1 Class Teacher per class/section
+      let transferredNote = '';
+      if (newClassTeacherOf) {
+        const prevOwner = teachers.find(t =>
+          t.id !== editingTeacherIdForClasses &&
+          !isTeacherDeleted(t) &&
+          getNormalizedClassTeacherOf(t) === newClassTeacherOf
+        );
+        if (prevOwner) {
+          prevOwner.classTeacherOf = '';
+          const p = parseClassSectionKey(newClassTeacherOf);
+          transferredNote = ` (Class Teacher for ${formatClassSectionLabel(p.targetClass, p.section)} shifted from ${prevOwner.name})`;
+        }
+      }
+
       // Update teacher profile & classes ONLY — all previous homework, plans, syllabus, calls & attendance records stay untouched
       teacher.name = newName;
       teacher.subject = newSubject;
       teacher.password = newPassword;
+      teacher.classTeacherOf = newClassTeacherOf;
       teacher.assignedClassSections = newAssignedSections;
       teacher.assignedClasses = newAssignedClasses;
       setStoredData(DB_KEYS.TEACHERS, teachers);
@@ -11790,7 +12279,7 @@
           if (activeSession && activeSession.id === editingTeacherIdForClasses) {
             activeSession.name = newName;
             activeSession.subject = newSubject;
-            activeSession.password = newPassword;
+            activeSession.classTeacherOf = newClassTeacherOf;
             activeSession.assignedClassSections = newAssignedSections;
             activeSession.assignedClasses = newAssignedClasses;
             localStorage.setItem(DB_KEYS.TEACHER_SESSION, JSON.stringify(activeSession));
@@ -11798,7 +12287,10 @@
         } catch (e) {}
       }
 
-      showToast(`Teacher "${newName}" details & ${newAssignedSections.length} Class-Section(s) updated! Previous records remain saved. ✅`, 'success');
+      const ctMsg = newClassTeacherOf
+        ? ` • 👑 Class Teacher: ${formatClassSectionLabel(parseClassSectionKey(newClassTeacherOf).targetClass, parseClassSectionKey(newClassTeacherOf).section)}`
+        : ' • Subject Teacher Only';
+      showToast(`Teacher "${newName}" updated${ctMsg}${transferredNote}! ✅`, 'success');
       closeEditClassesModal();
       refreshManagementData();
     }
@@ -11903,8 +12395,7 @@
     // HOMEWORK CLIPBOARD COPY HELPERS
     // ==========================================================================
     function formatHomeworkCopyText(hw) {
-      const secLabel = normalizeSection(hw.section);
-      let msg = `Class: ${hw.hwClass} - ${secLabel}\n`;
+      let msg = `Class: ${formatClassSectionLabel(hw.hwClass, hw.section)}\n`;
       msg += `Subject: ${hw.subject}\n`;
       msg += `Topic: ${hw.title}\n`;
       if (hw.assignedDate) {
@@ -11972,52 +12463,31 @@
         }
       });
 
-      // Global Section Selects (without 'all')
-      const globalSectionDirect = [
-        document.getElementById('studSectionSelect'),
-        document.getElementById('mgmtStudSection'),
-        document.getElementById('mgmtBulkStudSection'),
-        document.getElementById('mgmtAttRegSection')
-      ];
-      globalSectionDirect.forEach(select => {
-        if (!select) return;
-        const currentVal = select.value;
-        select.innerHTML = '';
-        ALL_SECTIONS.forEach(sec => {
-          const opt = document.createElement('option');
-          opt.value = sec;
-          opt.textContent = sec;
-          select.appendChild(opt);
-        });
-        if (currentVal && ALL_SECTIONS.includes(currentVal)) {
-          select.value = currentVal;
+      // Global Direct Class-Section Pairs (Sections A & B ONLY for Nursery-Class 2; hidden for Class 3-12)
+      [
+        ['studClassSelect', 'studSectionSelect'],
+        ['mgmtStudClass', 'mgmtStudSection'],
+        ['mgmtBulkStudClass', 'mgmtBulkStudSection'],
+        ['mgmtAttRegClass', 'mgmtAttRegSection']
+      ].forEach(([clsId, secId]) => {
+        const secEl = document.getElementById(secId);
+        if (secEl && secEl.required && !secEl.dataset.wasRequired) {
+          secEl.dataset.wasRequired = '1';
         }
+        syncSectionControlForClass(clsId, secId, false);
       });
 
       // Global Section Filters (with 'all')
-      const globalSectionFilters = [
-        document.getElementById('mgmtStudentSectionFilter'),
-        document.getElementById('mgmtBookIdxSectionFilter'),
-        document.getElementById('mgmtPtSectionFilter')
-      ];
-      globalSectionFilters.forEach(select => {
-        if (!select) return;
-        const currentVal = select.value;
-        select.innerHTML = '<option value="all">All Sections</option>';
-        ALL_SECTIONS.forEach(sec => {
-          const opt = document.createElement('option');
-          opt.value = sec;
-          opt.textContent = sec;
-          select.appendChild(opt);
-        });
-        if (currentVal && (currentVal === 'all' || ALL_SECTIONS.includes(currentVal))) {
-          select.value = currentVal;
-        } else {
-          select.value = 'all';
-        }
+      [
+        ['mgmtStudentClassFilter', 'mgmtStudentSectionFilter'],
+        ['mgmtBookIdxClassFilter', 'mgmtBookIdxSectionFilter'],
+        ['mgmtPtClassFilter', 'mgmtPtSectionFilter']
+      ].forEach(([clsId, secId]) => {
+        syncSectionControlForClass(clsId, secId, true);
       });
 
-      // 2. Teacher-Specific Action Class Selects: Strictly limited to teacher's allotted classes!
+      // 2. Teacher-Specific Action Class Selects: Strictly limited to teacher's allotted teaching classes!
+      //    (Attendance selectors are handled SEPARATELY via syncTeacherAttendanceAuthorityUI!)
       const teacherClasses = getTeacherAssignedClasses();
       const teacherClassPairs = [
         ['hwClassSelect', 'hwSectionSelect'],
@@ -12025,8 +12495,6 @@
         ['sylClassSelect', 'sylSectionSelect'],
         ['genStudClass', 'genStudSection'],
         ['bookIdxClassSelect', 'bookIdxSectionSelect'],
-        ['attClassSelect', 'attSectionSelect'],
-        ['attRegClassSelect', 'attRegSectionSelect'],
         ['ptClassSelect', 'ptSectionSelect']
       ];
 
@@ -12049,6 +12517,9 @@
         syncTeacherSectionSelect(clsId, secId);
       });
 
+      // Strict Class Teacher Attendance Authority sync (ONLY their 1 assigned Class Teacher class, or locked!)
+      syncTeacherAttendanceAuthorityUI();
+
       // Populate Class-wise Subject Manager selector with teacher's allotted classes
       const subMgrClsSel = document.getElementById('subManageClassSelect');
       if (subMgrClsSel) {
@@ -12068,13 +12539,14 @@
       }
 
       // 3. Teacher Filter Dropdowns (Roster, Calling, Syllabus)
-      const teacherFilters = [
-        document.getElementById('rosterClassFilter'),
-        document.getElementById('callingClassFilter'),
-        document.getElementById('teacherSylClassFilter')
+      const teacherFilterPairs = [
+        ['rosterClassFilter', 'rosterSectionFilter'],
+        ['callingClassFilter', 'callingSectionFilter'],
+        ['teacherSylClassFilter', 'teacherSylSectionFilter']
       ];
 
-      teacherFilters.forEach(select => {
+      teacherFilterPairs.forEach(([clsId, secId]) => {
+        const select = document.getElementById(clsId);
         if (!select) return;
         const currentVal = select.value;
         select.innerHTML = `<option value="all">All Allotted Classes (${teacherClasses.length})</option>`;
@@ -12089,28 +12561,7 @@
         } else {
           select.value = 'all';
         }
-      });
-
-      const teacherSectionFilters = [
-        document.getElementById('rosterSectionFilter'),
-        document.getElementById('callingSectionFilter'),
-        document.getElementById('teacherSylSectionFilter')
-      ];
-      teacherSectionFilters.forEach(select => {
-        if (!select) return;
-        const currentVal = select.value;
-        select.innerHTML = '<option value="all">All Sections</option>';
-        ALL_SECTIONS.forEach(sec => {
-          const opt = document.createElement('option');
-          opt.value = sec;
-          opt.textContent = sec;
-          select.appendChild(opt);
-        });
-        if (currentVal && (currentVal === 'all' || ALL_SECTIONS.includes(currentVal))) {
-          select.value = currentVal;
-        } else {
-          select.value = 'all';
-        }
+        syncSectionControlForClass(clsId, secId, true);
       });
     }
 
@@ -12251,16 +12702,16 @@
       if (!clsEl || !secEl || !studEl) return;
 
       const cls = clsEl.value;
-      const sec = normalizeSection(secEl.value);
+      const sec = normalizeSection(secEl.value, cls);
       const prevStud = studEl.value;
       const allStudents = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
       const list = allStudents
-        .filter(s => s.studentClass === cls && normalizeSection(s.section) === sec)
+        .filter(s => matchesClassAndSection(s.studentClass, s.section, cls, sec))
         .sort((a, b) => String(a.roll || '').localeCompare(String(b.roll || ''), undefined, { numeric: true }));
 
       studEl.innerHTML = '';
       if (list.length === 0) {
-        studEl.innerHTML = '<option value="">No students enrolled in this section</option>';
+        studEl.innerHTML = '<option value="">No students enrolled in this class</option>';
       } else {
         list.forEach(s => {
           const opt = document.createElement('option');
@@ -12305,7 +12756,7 @@
                 ${escapeHtml(student.name)} <span style="font-size:0.8rem; color:#2563eb; font-weight:700;">(Roll #${escapeHtml(student.roll)})</span>
               </div>
               <div style="font-size:0.82rem; color:#475569; margin-top:2px;">
-                <strong>${escapeHtml(student.studentClass)} - ${escapeHtml(normalizeSection(student.section))}</strong>
+                <strong>${escapeHtml(formatClassSectionLabel(student.studentClass, student.section))}</strong>
                 &nbsp;•&nbsp; Parent: <strong>${escapeHtml(student.parentName || 'Guardian')}</strong>
                 ${student.parentPhone ? `&nbsp;•&nbsp; 📞 ${escapeHtml(student.parentPhone)}` : ''}
               </div>
@@ -12413,7 +12864,7 @@
                     ${unreadList.length} New Parent ${unreadList.length === 1 ? 'Reply / Message' : 'Replies / Messages'} Received!
                   </div>
                   <div style="font-size:0.82rem; color:#0369a1; margin-top:2px;">
-                    Latest: <strong>${escapeHtml(latest.studentName)}</strong> (${escapeHtml(latest.studentClass)} - ${escapeHtml(normalizeSection(latest.section))}) — ${escapeHtml(latest.subjectTitle)}
+                    Latest: <strong>${escapeHtml(latest.studentName)}</strong> (${escapeHtml(formatClassSectionLabel(latest.studentClass, latest.section))}) — ${escapeHtml(latest.subjectTitle)}
                   </div>
                 </div>
               </div>
@@ -12477,7 +12928,7 @@
             </div>
 
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px; margin-bottom:10px; font-size:0.83rem; color:#334155; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
-              <span>🎓 <strong>${escapeHtml(n.studentName)}</strong> (Roll #${escapeHtml(n.studentRoll || '-')}) • <strong>${escapeHtml(n.studentClass)} - ${escapeHtml(normalizeSection(n.section))}</strong></span>
+              <span>🎓 <strong>${escapeHtml(n.studentName)}</strong> (Roll #${escapeHtml(n.studentRoll || '-')}) • <strong>${escapeHtml(formatClassSectionLabel(n.studentClass, n.section))}</strong></span>
               <span>👪 ${escapeHtml(n.parentName || 'Parent')}${n.parentPhone ? ` • 📞 ${escapeHtml(n.parentPhone)}` : ''}</span>
             </div>
 
@@ -12666,8 +13117,7 @@
       const allNotes = getStoredData(DB_KEYS.PT_NOTES, DEFAULT_PT_NOTES);
       const myNotes = allNotes
         .filter(n => n.studentId === session.id || (
-          n.studentClass === session.studentClass &&
-          normalizeSection(n.section) === normalizeSection(session.section) &&
+          matchesClassAndSection(n.studentClass, n.section, session.studentClass, session.section) &&
           String(n.studentRoll || '').trim() === String(session.roll || '').trim()
         ))
         .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
@@ -12873,7 +13323,9 @@
 
       const filtered = allNotes.filter(n => {
         if (clsVal !== 'all' && n.studentClass !== clsVal) return false;
-        if (secVal !== 'all' && normalizeSection(n.section) !== secVal) return false;
+        if (secVal !== 'all' && (clsVal === 'all' || classHasSections(clsVal))) {
+          if (!classHasSections(n.studentClass) || normalizeSection(n.section, n.studentClass) !== secVal) return false;
+        }
         if (tchVal !== 'all' && n.teacherId !== tchVal) return false;
         if (catVal !== 'all' && n.category !== catVal) return false;
         if (statusVal !== 'all' && n.status !== statusVal) return false;
@@ -12923,7 +13375,7 @@
             </div>
 
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.83rem; color:#334155; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
-              <div>🎓 <strong>${escapeHtml(n.studentName)}</strong> (Roll #${escapeHtml(n.studentRoll || '-')}) • <strong>${escapeHtml(n.studentClass)} - ${escapeHtml(normalizeSection(n.section))}</strong></div>
+              <div>🎓 <strong>${escapeHtml(n.studentName)}</strong> (Roll #${escapeHtml(n.studentRoll || '-')}) • <strong>${escapeHtml(formatClassSectionLabel(n.studentClass, n.section))}</strong></div>
               <div>👪 Parent: <strong>${escapeHtml(n.parentName || 'Parent')}</strong>${n.parentPhone ? ` • 📞 ${escapeHtml(n.parentPhone)}` : ''}</div>
               <div>👨‍🏫 Teacher: <strong>${escapeHtml(n.teacherName)}</strong> (${escapeHtml(n.teacherId)})${archivedTag}</div>
             </div>
