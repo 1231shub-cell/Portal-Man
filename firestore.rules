@@ -292,10 +292,11 @@ service cloud.firestore {
 
     function isValidSchoolConfig(data) {
       return data.keys().hasAll(['configKey', 'schoolId']) &&
-        data.keys().hasOnly(['configKey', 'schoolId', 'subjects', 'waGroups', 'logoUrl', 'logoFileId', 'mgmtPassHash', 'initialized', 'updatedAt']) &&
+        data.keys().hasOnly(['configKey', 'schoolId', 'subjects', 'classSubjects', 'waGroups', 'logoUrl', 'logoFileId', 'mgmtPassHash', 'initialized', 'updatedAt']) &&
         data.configKey in ['meta', 'subjects', 'wa_groups', 'logo', 'mgmt_auth'] &&
         isValidSchool(data) &&
         (!('subjects' in data) || (data.subjects is list && data.subjects.size() <= 100 && (data.subjects.size() == 0 || data.subjects[0] is string))) &&
+        (!('classSubjects' in data) || (data.classSubjects is map && data.classSubjects.size() <= 30)) &&
         (!('waGroups' in data) || (data.waGroups is map && data.waGroups.size() <= 100)) &&
         isSafeImageUrl(data, 'logoUrl', 700000) &&
         isOptStr(data, 'logoFileId', 128) &&

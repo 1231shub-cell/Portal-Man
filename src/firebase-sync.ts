@@ -1059,10 +1059,20 @@ function attachConfigListener(bridge: SvisCloudBridge): void {
       const updatedKeys: string[] = [];
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() as Record<string, unknown>;
-        if (docSnap.id === 'subjects' && Array.isArray(data.subjects) && bridge.DB_KEYS.SUBJECTS) {
-          if (!hasPendingWrite(bridge.DB_KEYS.SUBJECTS)) {
+        if (docSnap.id === 'subjects') {
+          if (Array.isArray(data.subjects) && bridge.DB_KEYS.SUBJECTS && !hasPendingWrite(bridge.DB_KEYS.SUBJECTS)) {
             bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SUBJECTS, data.subjects);
             updatedKeys.push(bridge.DB_KEYS.SUBJECTS);
+          }
+          if (
+            data.classSubjects &&
+            typeof data.classSubjects === 'object' &&
+            !Array.isArray(data.classSubjects) &&
+            bridge.DB_KEYS.CLASS_SUBJECTS &&
+            !hasPendingWrite(bridge.DB_KEYS.CLASS_SUBJECTS)
+          ) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.CLASS_SUBJECTS, data.classSubjects);
+            updatedKeys.push(bridge.DB_KEYS.CLASS_SUBJECTS);
           }
         } else if (docSnap.id === 'wa_groups' && data.waGroups && bridge.DB_KEYS.WA_GROUPS) {
           if (!hasPendingWrite(bridge.DB_KEYS.WA_GROUPS)) {
@@ -1678,16 +1688,51 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
       return;
     }
 
-    // School Config sync (Subjects, WA Groups, Logo)
-    if (bridge.DB_KEYS.SUBJECTS === key) {
-      const subjects = Array.isArray(val) ? (val as unknown[]).slice(0, 100).map((s) => clampStr(s, 100)) : [];
+    // School Config sync (Subjects, Per-Class Subjects, WA Groups, Logo)
+    if (bridge.DB_KEYS.CLASS_SUBJECTS && bridge.DB_KEYS.CLASS_SUBJECTS === key) {
+      const rawMap = val && typeof val === 'object' && !Array.isArray(val) ? (val as Record<string, unknown>) : {};
+      const cleanMap: Record<string, string[]> = {};
+      const unionSet = new Set<string>();
+      for (const [clsKey, listVal] of Object.entries(rawMap).slice(0, 30)) {
+        const cleanCls = clampStr(clsKey, 60);
+        if (!cleanCls) continue;
+        const arr = Array.isArray(listVal)
+          ? (listVal as unknown[])
+              .map((s) => clampStr(s, 100))
+              .filter(Boolean)
+              .slice(0, 40)
+          : [];
+        cleanMap[cleanCls] = Array.from(new Set(arr));
+        cleanMap[cleanCls].forEach((s) => unionSet.add(s));
+      }
+      const unionSubjects = Array.from(unionSet).slice(0, 100);
       try {
         await setDoc(doc(db, 'school_config', 'subjects'), {
           configKey: 'subjects',
           schoolId: SCHOOL_ID,
-          subjects,
+          subjects: unionSubjects,
+          classSubjects: cleanMap,
           updatedAt: new Date().toISOString(),
         });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'school_config/subjects');
+      }
+      return;
+    }
+
+    if (bridge.DB_KEYS.SUBJECTS === key) {
+      const subjects = Array.isArray(val) ? (val as unknown[]).slice(0, 100).map((s) => clampStr(s, 100)) : [];
+      try {
+        await setDoc(
+          doc(db, 'school_config', 'subjects'),
+          {
+            configKey: 'subjects',
+            schoolId: SCHOOL_ID,
+            subjects,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'school_config/subjects');
       }

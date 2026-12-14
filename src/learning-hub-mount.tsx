@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import './learning-hub.css';
 import { WhiteboardVideoExplainer } from './components/WhiteboardVideoExplainer';
-import { ChapterHomeworkScanner } from './components/ChapterHomeworkScanner';
 import { type VoiceLanguageMode, stopIndianVoice } from './utils/indianVoice';
 
 interface SharedLearningState {
@@ -88,16 +87,6 @@ function mountLearningModules() {
     createRoot(doubtRoot).render(
       <React.StrictMode>
         <DoubtSolverTabHost />
-      </React.StrictMode>
-    );
-  }
-
-  const chapterScannerRoot = document.getElementById('svis-chapter-hw-scanner-root');
-  if (chapterScannerRoot && !chapterScannerRoot.hasAttribute('data-mounted')) {
-    chapterScannerRoot.setAttribute('data-mounted', 'true');
-    createRoot(chapterScannerRoot).render(
-      <React.StrictMode>
-        <ChapterHomeworkScanner />
       </React.StrictMode>
     );
   }

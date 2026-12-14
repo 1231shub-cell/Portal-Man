@@ -173,6 +173,7 @@
         "configKey": { "type": "string", "minLength": 1, "maxLength": 64 },
         "schoolId": { "type": "string", "enum": ["svis_main"] },
         "subjects": { "type": "array" },
+        "classSubjects": { "type": "object", "description": "Per-class custom subject lists keyed by class name (e.g., Class 1 -> [...])." },
         "waGroups": { "type": "object" },
         "logoUrl": { "type": "string", "maxLength": 700000 },
         "logoFileId": { "type": "string", "maxLength": 128 },

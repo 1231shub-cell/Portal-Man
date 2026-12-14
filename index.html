@@ -2865,8 +2865,8 @@
               <div class="stack-nav-left">
                 <div class="stack-nav-icon">📚</div>
                 <div class="stack-nav-text">
-                  <span class="stack-nav-name">4. Add Subjects (विषय प्रबंधन)</span>
-                  <span class="stack-nav-desc">Manage curriculum subjects list</span>
+                  <span class="stack-nav-name">4. Manage Subjects (विषय प्रबंधन)</span>
+                  <span class="stack-nav-desc">Add or delete subjects class-wise</span>
                 </div>
               </div>
               <div class="stack-nav-indicator">Open →</div>
@@ -2939,11 +2939,8 @@
           <div class="glass-card" style="margin-bottom: 24px;">
             <h3 style="margin-bottom: 12px; font-family: var(--font-heading);">📤 Post Systematic Daily Homework</h3>
             <p style="color: #64748b; font-size: 0.86rem; margin-bottom: 18px;">
-              Select class, section & subject, write structured instructions, attach photo and/or upload PDF worksheet — or scan chapter photos below to auto-create Hindi/English homework.
+              Select class, section & subject, write structured instructions, and optionally attach a photo and/or PDF worksheet.
             </p>
-
-            <!-- AI CHAPTER PHOTO SCANNER (Teacher Auto-Homework Generator) -->
-            <div id="svis-chapter-hw-scanner-root" style="margin-bottom: 20px;"></div>
 
             <form id="teacherHomeworkForm" onsubmit="handleTeacherSubmitHomework(event)" style="background: #f8fafc; padding: 20px; border-radius: var(--radius-md); border: 1.5px solid #e2e8f0;">
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 14px;">
@@ -3181,7 +3178,7 @@
                   📋 Active Planned Chapters:
                 </h4>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <select id="teacherSylClassFilter" class="form-select" style="width:auto; padding:5px 12px; font-size:0.84rem;" onchange="renderTeacherSyllabus()">
+                  <select id="teacherSylClassFilter" class="form-select" style="width:auto; padding:5px 12px; font-size:0.84rem;" onchange="populateSingleSubjectSelect('teacherSylSubjectFilter', this.value, true); renderTeacherSyllabus();">
                     <option value="all">All Classes</option>
                   </select>
                   <select id="teacherSylSectionFilter" class="form-select" style="width:auto; padding:5px 12px; font-size:0.84rem;" onchange="renderTeacherSyllabus()">
@@ -3208,37 +3205,50 @@
           </div>
         </div>
 
-        <!-- TEACHER TAB 4: ADD SUBJECTS (SPACIOUS & MOBILE-OPTIMIZED) -->
+        <!-- TEACHER TAB 4: MANAGE SUBJECTS CLASS-WISE (ADD & DELETE) -->
         <div id="teacher-pane-subjects" class="teacher-pane" style="display:none;">
           <div class="glass-card" style="margin-bottom: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
               <div>
-                <h3 style="margin-bottom: 4px; font-family: var(--font-heading); color: #1e1b4b;">📚 Add & Manage Subjects Directory</h3>
+                <h3 style="margin-bottom: 4px; font-family: var(--font-heading); color: #1e1b4b;">📚 Class-wise Subject Manager (विषय जोड़ें / हटाएं)</h3>
                 <p style="color: #64748b; font-size: 0.86rem;">
-                  Add new academic subjects that immediately synchronize across Homework, Lesson Plans, and Syllabus portals.
+                  Apni class chunein, zaroori subjects add karein aur extra subjects ko <strong>✕</strong> dabakar hata dein. Har class ki apni alag subject list save hogi.
                 </p>
               </div>
-              <span class="badge badge-primary">Curriculum Setup</span>
+              <span class="badge badge-primary">Per-Class Setup</span>
             </div>
 
             <form onsubmit="handleAddSubject(event)" class="mobile-spaced-form">
-              <label class="form-label" style="font-size: 0.92rem; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Enter New Subject Name *</label>
-              <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
-                <input type="text" id="newSubjectName" class="form-input" style="flex: 1; min-width: 240px; padding: 12px 16px;" placeholder="e.g. Sanskrit, Robotics, EVS, General Knowledge, French" required>
-                <button type="submit" class="btn btn-primary" style="padding: 12px 24px; font-weight: 700; white-space: nowrap;">
-                  ➕ Add New Subject
-                </button>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #1e293b;">1. Select Class (क्लास चुनें) *</label>
+                  <select id="subManageClassSelect" class="form-select" onchange="renderSubjectPills()" required></select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #1e293b;">2. Add New Subject (नया विषय लिखें) *</label>
+                  <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <input type="text" id="newSubjectName" class="form-input" style="flex: 1; min-width: 180px; padding: 11px 14px;" placeholder="e.g. GK, Computer, Sanskrit, EVS, Moral Science" maxlength="80" required>
+                    <button type="submit" class="btn btn-primary" style="padding: 11px 20px; font-weight: 700; white-space: nowrap;">
+                      ➕ Add Subject
+                    </button>
+                  </div>
+                </div>
               </div>
-              <span style="display: block; font-size: 0.76rem; color: #64748b; margin-top: 8px;">
-                💡 Once added, this subject will appear in all dropdowns for every teacher and student immediately.
+              <span style="display: block; font-size: 0.78rem; color: #64748b;">
+                💡 Jo subjects aap is class ke liye rakhenge, wahi is class ke Homework, Lesson Plan, Syllabus, Book Index aur Student Portal mein dikhenge.
               </span>
             </form>
 
-            <div class="portal-action-bar">
-              <h4 style="font-size: 1.05rem; font-family: var(--font-heading); color: #1e1b4b; margin: 0;">Active School Subjects:</h4>
-              <span class="badge badge-cyan" id="subjectCountBadge">0 Subjects</span>
+            <div class="portal-action-bar" style="flex-wrap: wrap; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <h4 id="subjectClassHeading" style="font-size: 1.05rem; font-family: var(--font-heading); color: #1e1b4b; margin: 0;">Active Subjects:</h4>
+                <span class="badge badge-cyan" id="subjectCountBadge">0 Subjects</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetSubjectsForSelectedClass()" style="font-size: 0.78rem; padding: 6px 12px;">
+                ↺ Reset Default Subjects
+              </button>
             </div>
-            <div id="subjectsListPills" style="display: flex; gap: 10px; flex-wrap: wrap; padding: 4px 0;"></div>
+            <div id="subjectsListPills" style="display: flex; gap: 10px; flex-wrap: wrap; padding: 6px 0;"></div>
           </div>
         </div>
 
@@ -4724,6 +4734,7 @@
       HOMEWORK: 'svis_live_permanent_homework_v5',
       LESSON_PLANS: 'svis_live_permanent_lesson_plans_v4',
       SUBJECTS: 'svis_live_permanent_subjects_v4',
+      CLASS_SUBJECTS: 'svis_live_permanent_class_subjects_v1',
       TEACHERS: 'svis_live_permanent_teachers_v4',
       STUDENT_SESSION: 'svis_student_session_v4',
       TEACHER_SESSION: 'svis_teacher_session_v4',
@@ -4809,10 +4820,72 @@
     };
 
     const DEFAULT_SUBJECTS = [
-      'Mathematics', 'General Science', 'English', 'Hindi', 
-      'Social Studies', 'Computer Science', 'Environmental Studies (EVS)', 'Sanskrit',
-      'Rhymes & Art (Pre-Primary)'
+      'Hindi', 'English', 'Mathematics', 'Science', 'Computer', 'GK',
+      'Social Studies', 'Sanskrit', 'Physical Education', 'Rhymes & Art'
     ];
+
+    const DEFAULT_CLASS_SUBJECTS = {
+      'Nursery': ['English', 'Hindi', 'Mathematics', 'Rhymes & Art'],
+      'LKG': ['English', 'Hindi', 'Mathematics', 'Rhymes & Art'],
+      'UKG': ['English', 'Hindi', 'Mathematics', 'Rhymes & Art'],
+      'Class 1': ['Hindi', 'English', 'Mathematics', 'Science', 'Computer', 'GK'],
+      'Class 2': ['Hindi', 'English', 'Mathematics', 'Science', 'Computer', 'GK'],
+      'Class 3': ['Hindi', 'English', 'Mathematics', 'Science', 'Computer', 'GK'],
+      'Class 4': ['Hindi', 'English', 'Mathematics', 'Science', 'Computer', 'GK'],
+      'Class 5': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Sanskrit', 'GK'],
+      'Class 6': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Sanskrit', 'GK'],
+      'Class 7': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Sanskrit', 'GK'],
+      'Class 8': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Sanskrit', 'GK'],
+      'Class 9': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Sanskrit', 'Physical Education'],
+      'Class 10': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Sanskrit', 'Physical Education'],
+      'Class 11': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Physical Education'],
+      'Class 12': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Studies', 'Computer', 'Physical Education']
+    };
+
+    function getDefaultSubjectsForClass(className) {
+      const defaults = DEFAULT_CLASS_SUBJECTS[className];
+      if (Array.isArray(defaults) && defaults.length > 0) return [...defaults];
+      return ['Hindi', 'English', 'Mathematics', 'Science', 'Computer', 'GK'];
+    }
+
+    function getClassSubjectsMap() {
+      const raw = getStoredData(DB_KEYS.CLASS_SUBJECTS, {});
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        return raw;
+      }
+      return {};
+    }
+
+    function getSubjectsForClass(className) {
+      if (!className) return getAllActiveSubjectsUnion();
+      const map = getClassSubjectsMap();
+      if (Array.isArray(map[className]) && map[className].length > 0) {
+        return map[className].filter(s => typeof s === 'string' && s.trim()).map(s => s.trim());
+      }
+      return getDefaultSubjectsForClass(className);
+    }
+
+    function getAllActiveSubjectsUnion(classList) {
+      const classes = Array.isArray(classList) && classList.length > 0 ? classList : ALL_CLASSES;
+      const seen = new Set();
+      const result = [];
+      classes.forEach(cls => {
+        getSubjectsForClass(cls).forEach(sub => {
+          if (!seen.has(sub)) {
+            seen.add(sub);
+            result.push(sub);
+          }
+        });
+      });
+      return result.length > 0 ? result : [...DEFAULT_SUBJECTS];
+    }
+
+    function saveSubjectsForClass(className, subjectsList) {
+      const map = { ...getClassSubjectsMap() };
+      map[className] = subjectsList;
+      setStoredData(DB_KEYS.CLASS_SUBJECTS, map);
+      CLOUD_MEMORY_STORE[DB_KEYS.SUBJECTS] = getAllActiveSubjectsUnion();
+    }
 
     const DEFAULT_TEACHERS = [
       {
@@ -6492,8 +6565,12 @@
       const sel = document.getElementById('studHwSubjectFilter');
       const selSyl = document.getElementById('studSyllabusSubjectFilter');
       const selBook = document.getElementById('studBookIdxSubjectSelect');
-      const subjects = getStoredData(DB_KEYS.SUBJECTS, DEFAULT_SUBJECTS);
+      const student = getStudentSession();
+      const subjects = student && student.studentClass
+        ? getSubjectsForClass(student.studentClass)
+        : getAllActiveSubjectsUnion();
       if (sel) {
+        const prev = sel.value;
         sel.innerHTML = '<option value="all">All Subjects</option>';
         subjects.forEach(sub => {
           const opt = document.createElement('option');
@@ -6501,8 +6578,10 @@
           opt.textContent = sub;
           sel.appendChild(opt);
         });
+        if (prev && (prev === 'all' || subjects.includes(prev))) sel.value = prev;
       }
       if (selSyl) {
+        const prev = selSyl.value;
         selSyl.innerHTML = '<option value="all">All Subjects</option>';
         subjects.forEach(sub => {
           const opt = document.createElement('option');
@@ -6510,6 +6589,7 @@
           opt.textContent = sub;
           selSyl.appendChild(opt);
         });
+        if (prev && (prev === 'all' || subjects.includes(prev))) selSyl.value = prev;
       }
       if (selBook) {
         const prev = selBook.value;
@@ -7216,6 +7296,36 @@
       return classSections.includes(makeClassSectionKey(cls, normalizeSection(sec)));
     }
 
+    const CLASS_TO_SUBJECT_SELECT_MAP = {
+      hwClassSelect: 'hwSubjectSelect',
+      planClassSelect: 'planSubjectSelect',
+      sylClassSelect: 'sylSubjectSelect',
+      bookIdxClassSelect: 'bookIdxSubjectSelect'
+    };
+
+    function populateSingleSubjectSelect(subjectSelectId, className, includeAllOption = false) {
+      const sel = document.getElementById(subjectSelectId);
+      if (!sel) return;
+      const prev = sel.value;
+      const subjects = className && className !== 'all'
+        ? getSubjectsForClass(className)
+        : getAllActiveSubjectsUnion(getTeacherAssignedClasses());
+      sel.innerHTML = includeAllOption ? '<option value="all">All Subjects</option>' : '';
+      subjects.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+      });
+      if (prev && ((includeAllOption && prev === 'all') || subjects.includes(prev))) {
+        sel.value = prev;
+      } else if (includeAllOption) {
+        sel.value = 'all';
+      } else if (subjects.length > 0) {
+        sel.value = subjects[0];
+      }
+    }
+
     function syncTeacherSectionSelect(classSelectId, sectionSelectId, callbackFn) {
       const clsEl = document.getElementById(classSelectId);
       const secEl = document.getElementById(sectionSelectId);
@@ -7237,6 +7347,11 @@
         secEl.value = prevSec;
       } else if (allowedSecs.length > 0) {
         secEl.value = allowedSecs[0];
+      }
+
+      const pairedSubId = CLASS_TO_SUBJECT_SELECT_MAP[classSelectId];
+      if (pairedSubId) {
+        populateSingleSubjectSelect(pairedSubId, selectedCls, false);
       }
 
       if (typeof callbackFn === 'function') {
@@ -7423,6 +7538,9 @@
         target.style.display = 'block';
       }
 
+      if (tab === 'subjects') {
+        renderSubjectPills();
+      }
       if (tab === 'syllabus') {
         renderTeacherSyllabus();
       }
@@ -7445,8 +7563,8 @@
     }
 
     function refreshTeacherData() {
-      populateSubjectDropdowns();
       populateClassDropdowns();
+      populateSubjectDropdowns();
       renderTeacherHomeworkList();
       renderTeacherPlannerList();
       renderTeacherSyllabus();
@@ -7665,55 +7783,6 @@
         }
       }
     }
-
-    window.__svisGetTeacherHwContext = function() {
-      const clsEl = document.getElementById('hwClassSelect');
-      const secEl = document.getElementById('hwSectionSelect');
-      const subEl = document.getElementById('hwSubjectSelect');
-      const assignedEl = document.getElementById('hwAssignedDate');
-      const dueEl = document.getElementById('hwDueDate');
-      return {
-        hwClass: clsEl ? clsEl.value : '',
-        section: secEl ? secEl.value : 'Section A',
-        subject: subEl ? subEl.value : '',
-        assignedDate: assignedEl ? assignedEl.value : '',
-        dueDate: dueEl ? dueEl.value : ''
-      };
-    };
-
-    window.__svisFillTeacherHomework = function(title, textInstructions, autoSubmit) {
-      const form = document.getElementById('teacherHomeworkForm');
-      const titleEl = document.getElementById('hwTitle');
-      const textEl = document.getElementById('hwTextInstructions');
-      const dueEl = document.getElementById('hwDueDate');
-      const assignedEl = document.getElementById('hwAssignedDate');
-      if (!form || !titleEl || !textEl) return false;
-
-      if (assignedEl && !assignedEl.value) {
-        assignedEl.value = getFormattedDate(0);
-      }
-      if (dueEl && !dueEl.value) {
-        dueEl.value = getFormattedDate(1);
-      }
-
-      titleEl.value = title || '';
-      textEl.value = textInstructions || '';
-      textEl.rows = Math.min(14, Math.max(6, (textInstructions || '').split('\n').length + 1));
-
-      if (autoSubmit) {
-        if (typeof form.requestSubmit === 'function') {
-          form.requestSubmit();
-        } else {
-          const btn = form.querySelector('button[type="submit"]');
-          if (btn) btn.click();
-        }
-      } else {
-        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        textEl.focus();
-        showToast('Scanned questions Homework Form mein load ho gaye hain!', 'success');
-      }
-      return true;
-    };
 
     function renderTeacherHomeworkList() {
       const container = document.getElementById('teacherHwFeed');
@@ -7945,22 +8014,33 @@
       });
     }
 
+    function getSelectedSubjectManagerClass() {
+      const clsSel = document.getElementById('subManageClassSelect');
+      const teacherClasses = getTeacherAssignedClasses();
+      if (clsSel && clsSel.value && teacherClasses.includes(clsSel.value)) {
+        return clsSel.value;
+      }
+      return teacherClasses[0] || ALL_CLASSES[0];
+    }
+
     function handleAddSubject(e) {
       e.preventDefault();
       const input = document.getElementById('newSubjectName');
-      const val = input.value.trim();
+      const val = (input ? input.value : '').trim().slice(0, 80);
       if (!val) return;
 
-      const subjects = getStoredData(DB_KEYS.SUBJECTS, DEFAULT_SUBJECTS);
-      if (subjects.includes(val)) {
-        showToast('Subject already exists!', 'error');
+      const selectedClass = getSelectedSubjectManagerClass();
+      const subjects = getSubjectsForClass(selectedClass);
+      const exists = subjects.some(s => s.toLowerCase() === val.toLowerCase());
+      if (exists) {
+        showToast(`"${val}" is already in ${selectedClass}!`, 'error');
         return;
       }
 
       subjects.push(val);
-      setStoredData(DB_KEYS.SUBJECTS, subjects);
-      showToast(`Subject "${val}" added!`, 'success');
-      input.value = '';
+      saveSubjectsForClass(selectedClass, subjects);
+      showToast(`"${val}" added to ${selectedClass}!`, 'success');
+      if (input) input.value = '';
 
       populateSubjectDropdowns();
       populateStudentSubjectFilter();
@@ -7970,35 +8050,86 @@
     function renderSubjectPills() {
       const container = document.getElementById('subjectsListPills');
       if (!container) return;
-      const subjects = getStoredData(DB_KEYS.SUBJECTS, DEFAULT_SUBJECTS);
+
+      const selectedClass = getSelectedSubjectManagerClass();
+      const clsSel = document.getElementById('subManageClassSelect');
+      if (clsSel && clsSel.value !== selectedClass) {
+        clsSel.value = selectedClass;
+      }
+
+      const subjects = getSubjectsForClass(selectedClass);
+      const heading = document.getElementById('subjectClassHeading');
+      if (heading) heading.textContent = `Active Subjects for ${selectedClass}:`;
       const countBadge = document.getElementById('subjectCountBadge');
-      if (countBadge) countBadge.innerText = `${subjects.length} Subjects`;
+      if (countBadge) countBadge.innerText = `${subjects.length} Subject${subjects.length === 1 ? '' : 's'}`;
+
       container.innerHTML = '';
       subjects.forEach(sub => {
-        const pill = document.createElement('span');
-        pill.className = 'badge badge-primary';
-        pill.style.padding = '6px 12px';
-        pill.style.fontSize = '0.85rem';
-        pill.innerHTML = `📘 ${escapeHtml(sub)}`;
-        container.appendChild(pill);
+        const chip = document.createElement('div');
+        chip.style.cssText = 'display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 12px; background: #eef2ff; border: 1.5px solid #c7d2fe; color: #1e1b4b; font-size: 0.88rem; font-weight: 700; box-shadow: 0 1px 2px rgba(30,27,75,0.05);';
+
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = `📘 ${sub}`;
+        chip.appendChild(labelSpan);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = `Remove ${sub} from ${selectedClass}`;
+        delBtn.setAttribute('aria-label', `Delete ${sub} from ${selectedClass}`);
+        delBtn.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; border: none; background: #fee2e2; color: #b91c1c; font-size: 0.82rem; font-weight: 800; cursor: pointer; line-height: 1; transition: background 0.15s;';
+        delBtn.textContent = '✕';
+        delBtn.onmouseenter = () => { delBtn.style.background = '#fecaca'; };
+        delBtn.onmouseleave = () => { delBtn.style.background = '#fee2e2'; };
+        delBtn.onclick = () => deleteSubject(sub, selectedClass);
+        chip.appendChild(delBtn);
+
+        container.appendChild(chip);
       });
     }
 
-    function deleteSubject(subName) {
+    function deleteSubject(subName, targetClass) {
+      const selectedClass = targetClass || getSelectedSubjectManagerClass();
+      const currentSubjects = getSubjectsForClass(selectedClass);
+      if (currentSubjects.length <= 1) {
+        showToast(`${selectedClass} mein kam se kam 1 subject hona zaroori hai. Pehle naya subject add karein.`, 'error');
+        return;
+      }
       openSvisConfirmModal({
-        title: 'Delete Subject',
-        subtitle: 'Update institutional subjects list',
-        message: `Are you sure you want to delete subject "${subName}"?`,
-        confirmText: '🗑️ Delete Subject',
+        title: `Delete Subject (${selectedClass})`,
+        subtitle: `Only removes from ${selectedClass} — other classes stay unaffected`,
+        message: `Kya aap "${subName}" ko ${selectedClass} ki subject list se hatana chahte hain?`,
+        confirmText: '🗑️ Remove Subject',
         isDanger: true,
         onConfirm: () => {
-          let subjects = getStoredData(DB_KEYS.SUBJECTS, DEFAULT_SUBJECTS);
-          subjects = subjects.filter(s => s !== subName);
-          setStoredData(DB_KEYS.SUBJECTS, subjects);
+          const updated = getSubjectsForClass(selectedClass).filter(s => s !== subName);
+          if (updated.length === 0) {
+            showToast('At least 1 subject must remain for this class.', 'error');
+            return;
+          }
+          saveSubjectsForClass(selectedClass, updated);
           populateSubjectDropdowns();
           populateStudentSubjectFilter();
           renderSubjectPills();
-          showToast(`Subject "${subName}" deleted.`, 'info');
+          showToast(`"${subName}" removed from ${selectedClass}.`, 'info');
+        }
+      });
+    }
+
+    function resetSubjectsForSelectedClass() {
+      const selectedClass = getSelectedSubjectManagerClass();
+      const defaults = getDefaultSubjectsForClass(selectedClass);
+      openSvisConfirmModal({
+        title: `Reset ${selectedClass} Subjects`,
+        subtitle: 'Restore recommended subjects for this class',
+        message: `Reset ${selectedClass} subjects to defaults (${defaults.join(', ')})?`,
+        confirmText: '↺ Reset Defaults',
+        isDanger: false,
+        onConfirm: () => {
+          saveSubjectsForClass(selectedClass, defaults);
+          populateSubjectDropdowns();
+          populateStudentSubjectFilter();
+          renderSubjectPills();
+          showToast(`${selectedClass} subjects reset to default list.`, 'success');
         }
       });
     }
@@ -11918,6 +12049,24 @@
         syncTeacherSectionSelect(clsId, secId);
       });
 
+      // Populate Class-wise Subject Manager selector with teacher's allotted classes
+      const subMgrClsSel = document.getElementById('subManageClassSelect');
+      if (subMgrClsSel) {
+        const prevCls = subMgrClsSel.value;
+        subMgrClsSel.innerHTML = '';
+        teacherClasses.forEach(cls => {
+          const opt = document.createElement('option');
+          opt.value = cls;
+          opt.textContent = cls;
+          subMgrClsSel.appendChild(opt);
+        });
+        if (prevCls && teacherClasses.includes(prevCls)) {
+          subMgrClsSel.value = prevCls;
+        } else if (teacherClasses.length > 0) {
+          subMgrClsSel.value = teacherClasses[0];
+        }
+      }
+
       // 3. Teacher Filter Dropdowns (Roster, Calling, Syllabus)
       const teacherFilters = [
         document.getElementById('rosterClassFilter'),
@@ -11966,44 +12115,34 @@
     }
 
     function populateSubjectDropdowns() {
-      const subjects = getStoredData(DB_KEYS.SUBJECTS, DEFAULT_SUBJECTS);
-      const directSubSelects = [
-        document.getElementById('hwSubjectSelect'),
-        document.getElementById('planSubjectSelect'),
-        document.getElementById('sylSubjectSelect'),
-        document.getElementById('bookIdxSubjectSelect'),
-        document.getElementById('studBookIdxSubjectSelect')
-      ];
-      const filterSubSelects = [
-        document.getElementById('teacherSylSubjectFilter'),
-        document.getElementById('mgmtBookIdxSubjectFilter')
-      ];
+      // Teacher class-paired subject dropdowns (each strictly follows its selected class!)
+      Object.entries(CLASS_TO_SUBJECT_SELECT_MAP).forEach(([clsId, subId]) => {
+        const clsEl = document.getElementById(clsId);
+        const clsVal = clsEl ? clsEl.value : (getTeacherAssignedClasses()[0] || '');
+        populateSingleSubjectSelect(subId, clsVal, false);
+      });
 
-      directSubSelects.forEach(sel => {
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = '';
-        subjects.forEach(s => {
+      // Teacher syllabus filter subject dropdown (follows teacherSylClassFilter if set)
+      const sylFilterCls = document.getElementById('teacherSylClassFilter');
+      populateSingleSubjectSelect('teacherSylSubjectFilter', sylFilterCls ? sylFilterCls.value : 'all', true);
+
+      // Management Book Index filter shows union of all school subjects
+      const mgmtSubSel = document.getElementById('mgmtBookIdxSubjectFilter');
+      if (mgmtSubSel) {
+        const allSubjects = getAllActiveSubjectsUnion(ALL_CLASSES);
+        const prev = mgmtSubSel.value;
+        mgmtSubSel.innerHTML = '<option value="all">All Subjects</option>';
+        allSubjects.forEach(s => {
           const opt = document.createElement('option');
           opt.value = s;
           opt.textContent = s;
-          sel.appendChild(opt);
+          mgmtSubSel.appendChild(opt);
         });
-        if (prev && subjects.includes(prev)) sel.value = prev;
-      });
+        if (prev && (prev === 'all' || allSubjects.includes(prev))) mgmtSubSel.value = prev;
+      }
 
-      filterSubSelects.forEach(sel => {
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = '<option value="all">All Subjects</option>';
-        subjects.forEach(s => {
-          const opt = document.createElement('option');
-          opt.value = s;
-          opt.textContent = s;
-          sel.appendChild(opt);
-        });
-        if (prev && (prev === 'all' || subjects.includes(prev))) sel.value = prev;
-      });
+      // Keep Student Portal subject filters synced to the logged-in student's class
+      populateStudentSubjectFilter();
     }
 
     function escapeHtml(str) {
@@ -12911,6 +13050,7 @@
         CALL_LOGS: DEFAULT_CALL_LOGS,
         ATTENDANCE: DEFAULT_ATTENDANCE,
         SUBJECTS: DEFAULT_SUBJECTS,
+        CLASS_SUBJECTS: DEFAULT_CLASS_SUBJECTS,
         WA_GROUPS: DEFAULT_WA_GROUPS,
         MGMT_PASS_HASH: DEFAULT_MGMT_PASS_HASH,
         PT_NOTES: DEFAULT_PT_NOTES
@@ -12949,9 +13089,10 @@
           requestAnimationFrame(() => {
             const activePortal = document.body.dataset.activePortal || 'main';
             renderSchoolLogoEverywhere();
+            populateClassDropdowns();
             populateSubjectDropdowns();
             populateStudentSubjectFilter();
-            populateClassDropdowns();
+            renderSubjectPills();
 
             // Render ONLY the currently active portal to keep 10,000+ mobile devices silky smooth
             // (Switching portals via navTo() automatically refreshes the target portal on demand)
