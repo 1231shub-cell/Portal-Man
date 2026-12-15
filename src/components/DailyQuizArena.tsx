@@ -303,7 +303,7 @@ const DailyQuizArenaInner: React.FC<DailyQuizArenaProps> = ({ isActive }) => {
         )
       )
         .sort((a, b) => b.localeCompare(a))
-        .slice(0, 45);
+        .slice(0, 3);
 
       for (let i = 0; i < extraDates.length; i += 5) {
         const chunk = extraDates.slice(i, i + 5);

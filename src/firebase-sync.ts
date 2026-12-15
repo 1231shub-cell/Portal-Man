@@ -15,14 +15,18 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromCache,
   getDocFromServer,
   getDocs,
+  getDocsFromCache,
   setDoc,
   deleteDoc,
   writeBatch,
   query,
   where,
   limit,
+  type DocumentReference,
+  type Query,
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -59,7 +63,7 @@ const BOOTSTRAP_ADMIN_EMAIL = '1231shub@gmail.com';
 const CLOUD_FILE_CHUNK_SIZE = 400000; // 400KB per chunk (safely below Firestore 1MB doc limit)
 const MAX_CLOUD_FILE_CHUNKS = 25;     // Up to ~10MB base64 (~7MB raw binary file)
 const SCHOOL_CONFIG_CACHE_KEY = 'svis_school_config_cache_v1';
-const SCHOOL_CONFIG_TTL_MS = 30 * 60 * 1000; // 30 minutes local cache to save daily read units
+const SCHOOL_CONFIG_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours local cache (cleared immediately when Management edits config)
 
 export enum OperationType {
   CREATE = 'create',
@@ -88,7 +92,18 @@ export interface FirestoreErrorInfo {
 }
 
 let quotaExhausted = false;
+let quotaExhaustedUntil = 0;
 let quotaExhaustedNotified = false;
+
+function isQuotaPaused(): boolean {
+  if (!quotaExhausted) return false;
+  if (Date.now() > quotaExhaustedUntil) {
+    quotaExhausted = false;
+    quotaExhaustedNotified = false;
+    return false;
+  }
+  return true;
+}
 
 export function isQuotaExceededError(error: unknown): boolean {
   const code =
@@ -106,14 +121,108 @@ export function isQuotaExceededError(error: unknown): boolean {
   );
 }
 
+const SCOPE_SYNC_TS_KEY = 'svis_scope_sync_ts_v1';
+const STUDENT_TEACHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 min cache-first window (0 reads on reloads!)
+const MGMT_CACHE_TTL_MS = 2 * 60 * 1000;             // 2 min cache-first window for Management
+let preferLocalCacheForActiveLoad = false;
+
+function getScopeLastSyncTs(sig: string): number {
+  try {
+    const raw = localStorage.getItem(SCOPE_SYNC_TS_KEY);
+    if (!raw) return 0;
+    const map = JSON.parse(raw) as Record<string, number>;
+    return Number(map?.[sig] || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function markScopeSyncedNow(sig: string): void {
+  try {
+    const raw = localStorage.getItem(SCOPE_SYNC_TS_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    map[sig] = Date.now();
+    localStorage.setItem(SCOPE_SYNC_TS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function invalidateAllScopeSyncTimestamps(): void {
+  try {
+    localStorage.removeItem(SCOPE_SYNC_TS_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function notifyQuotaExhaustedOnce(): void {
   quotaExhausted = true;
+  quotaExhaustedUntil = Date.now() + 60_000;
   if (quotaExhaustedNotified) return;
   quotaExhaustedNotified = true;
   console.warn(
     'Firestore daily free-tier quota exceeded. Pausing further cloud reads until quota resets (midnight Pacific) or database is upgraded.'
   );
   window.__SVIS_BRIDGE?.onSyncStatusChange?.('quota_exceeded');
+}
+
+async function getDocsQuotaSafe<T>(q: Query<T>) {
+  if (isQuotaPaused()) {
+    return getDocsFromCache(q);
+  }
+  if (preferLocalCacheForActiveLoad) {
+    try {
+      const cached = await getDocsFromCache(q);
+      if (!cached.empty) {
+        return cached;
+      }
+    } catch {
+      // Cache miss — fall through to server read
+    }
+  }
+  try {
+    return await getDocs(q);
+  } catch (err) {
+    if (isQuotaExceededError(err)) {
+      notifyQuotaExhaustedOnce();
+      try {
+        return await getDocsFromCache(q);
+      } catch {
+        throw err;
+      }
+    }
+    throw err;
+  }
+}
+
+async function getDocQuotaSafe<T>(ref: DocumentReference<T>) {
+  if (isQuotaPaused()) {
+    return getDocFromCache(ref);
+  }
+  if (preferLocalCacheForActiveLoad) {
+    try {
+      const cached = await getDocFromCache(ref);
+      if (cached.exists()) {
+        return cached;
+      }
+    } catch {
+      // Cache miss — fall through to server read
+    }
+  }
+  try {
+    return await getDoc(ref);
+  } catch (err) {
+    if (isQuotaExceededError(err)) {
+      notifyQuotaExhaustedOnce();
+      try {
+        return await getDocFromCache(ref);
+      } catch {
+        throw err;
+      }
+    }
+    throw err;
+  }
 }
 
 export function handleFirestoreError(
@@ -596,13 +705,13 @@ const ARRAY_COLLECTION_MAP: Array<{
   mgmtLimit: number;
   sanitize: (item: Record<string, unknown>, idx: number) => Record<string, unknown>;
 }> = [
-  { bridgeKey: 'STUDENTS', colName: 'students', classField: 'studentClass', perClassLimit: 120, mgmtLimit: 600, sanitize: sanitizeStudent },
-  { bridgeKey: 'TEACHERS', colName: 'teachers', perClassLimit: 80, mgmtLimit: 120, sanitize: sanitizeTeacher },
-  { bridgeKey: 'HOMEWORK', colName: 'homework', classField: 'hwClass', perClassLimit: 45, mgmtLimit: 200, sanitize: sanitizeHomework },
-  { bridgeKey: 'LESSON_PLANS', colName: 'lesson_plans', classField: 'planClass', perClassLimit: 45, mgmtLimit: 180, sanitize: sanitizeLessonPlan },
-  { bridgeKey: 'SYLLABUS', colName: 'syllabus', classField: 'targetClass', perClassLimit: 60, mgmtLimit: 250, sanitize: sanitizeSyllabus },
-  { bridgeKey: 'CALL_LOGS', colName: 'call_logs', classField: 'studentClass', perClassLimit: 50, mgmtLimit: 180, sanitize: sanitizeCallLog },
-  { bridgeKey: 'PT_NOTES', colName: 'parent_teacher_notes', classField: 'studentClass', perClassLimit: 40, mgmtLimit: 150, sanitize: sanitizeParentTeacherNote },
+  { bridgeKey: 'STUDENTS', colName: 'students', classField: 'studentClass', perClassLimit: 120, mgmtLimit: 1500, sanitize: sanitizeStudent },
+  { bridgeKey: 'TEACHERS', colName: 'teachers', perClassLimit: 80, mgmtLimit: 250, sanitize: sanitizeTeacher },
+  { bridgeKey: 'HOMEWORK', colName: 'homework', classField: 'hwClass', perClassLimit: 30, mgmtLimit: 160, sanitize: sanitizeHomework },
+  { bridgeKey: 'LESSON_PLANS', colName: 'lesson_plans', classField: 'planClass', perClassLimit: 25, mgmtLimit: 140, sanitize: sanitizeLessonPlan },
+  { bridgeKey: 'SYLLABUS', colName: 'syllabus', classField: 'targetClass', perClassLimit: 45, mgmtLimit: 200, sanitize: sanitizeSyllabus },
+  { bridgeKey: 'CALL_LOGS', colName: 'call_logs', classField: 'studentClass', perClassLimit: 30, mgmtLimit: 150, sanitize: sanitizeCallLog },
+  { bridgeKey: 'PT_NOTES', colName: 'parent_teacher_notes', classField: 'studentClass', perClassLimit: 25, mgmtLimit: 120, sanitize: sanitizeParentTeacherNote },
 ];
 
 const lastSyncedArrayDocs = new Map<string, Map<string, string>>();
@@ -634,6 +743,7 @@ function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
     bridge.DB_KEYS.MGMT_SESSION,
     bridge.DB_KEYS.ACTIVE_PORTAL,
     SCHOOL_CONFIG_CACHE_KEY,
+    SCOPE_SYNC_TS_KEY,
   ]);
   try {
     for (const key of Object.values(bridge.DB_KEYS)) {
@@ -1252,10 +1362,8 @@ async function loadSchoolConfigOnce(bridge: SvisCloudBridge, force = false): Pro
     }
   }
 
-  if (quotaExhausted) return;
-
   try {
-    const snapshot = await getDocs(schoolQuery('school_config', 10));
+    const snapshot = await getDocsQuotaSafe(schoolQuery('school_config', 10));
     const payload: CachedSchoolConfigPayload = { savedAt: Date.now() };
     snapshot.forEach((docSnap) => {
       const data = docSnap.data() as Record<string, unknown>;
@@ -1305,12 +1413,12 @@ async function loadMultiClassArrayOnce(
   classes: string[],
   gen: number
 ): Promise<void> {
-  if (quotaExhausted || gen !== scopeLoadGeneration) return;
+  if (gen !== scopeLoadGeneration) return;
 
   const uniqueClasses = Array.from(new Set(classes.filter(Boolean)));
   if (!cfg.classField || uniqueClasses.length === 0 || uniqueClasses.length > 6) {
     try {
-      const snapshot = await getDocs(schoolQuery(cfg.colName, cfg.mgmtLimit));
+      const snapshot = await getDocsQuotaSafe(schoolQuery(cfg.colName, cfg.mgmtLimit));
       if (gen !== scopeLoadGeneration) return;
       const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
       snapshot.forEach((docSnap) => {
@@ -1325,7 +1433,7 @@ async function loadMultiClassArrayOnce(
 
   const mergedById = new Map<string, Record<string, unknown>>();
   for (const cls of uniqueClasses) {
-    if (quotaExhausted || gen !== scopeLoadGeneration) return;
+    if (gen !== scopeLoadGeneration) return;
     try {
       const q = query(
         collection(db, cfg.colName),
@@ -1333,20 +1441,21 @@ async function loadMultiClassArrayOnce(
         where(cfg.classField, '==', cls),
         limit(cfg.perClassLimit)
       );
-      const snapshot = await getDocs(q);
+      const snapshot = await getDocsQuotaSafe(q);
       if (gen !== scopeLoadGeneration) return;
       snapshot.forEach((docSnap) => {
         mergedById.set(docSnap.id, docSnap.data() as Record<string, unknown>);
       });
     } catch (error) {
       handleCloudReadError(error, OperationType.LIST, cfg.colName);
-      if (quotaExhausted) return;
     }
   }
 
   if (gen !== scopeLoadGeneration) return;
   const mergedDocs = Array.from(mergedById.entries()).map(([id, data]) => ({ id, data }));
-  applyArraySnapshot(bridge, cfg, storageKey, mergedDocs);
+  if (mergedDocs.length > 0 || !isQuotaPaused()) {
+    applyArraySnapshot(bridge, cfg, storageKey, mergedDocs);
+  }
 }
 
 async function loadMultiClassAttendanceOnce(
@@ -1355,7 +1464,7 @@ async function loadMultiClassAttendanceOnce(
   classes: string[],
   gen: number
 ): Promise<void> {
-  if (quotaExhausted || gen !== scopeLoadGeneration) return;
+  if (gen !== scopeLoadGeneration) return;
 
   const uniqueClasses = Array.from(new Set(classes.filter(Boolean)));
   const attMap: Record<string, Record<string, unknown>> = {};
@@ -1363,7 +1472,7 @@ async function loadMultiClassAttendanceOnce(
 
   if (uniqueClasses.length === 0 || uniqueClasses.length > 6) {
     try {
-      const snapshot = await getDocs(schoolQuery('attendance_days', 180));
+      const snapshot = await getDocsQuotaSafe(schoolQuery('attendance_days', 180));
       if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) return;
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() as Record<string, unknown>;
@@ -1378,7 +1487,7 @@ async function loadMultiClassAttendanceOnce(
     }
   } else {
     for (const cls of uniqueClasses) {
-      if (quotaExhausted || gen !== scopeLoadGeneration) return;
+      if (gen !== scopeLoadGeneration) return;
       try {
         const q = query(
           collection(db, 'attendance_days'),
@@ -1386,7 +1495,7 @@ async function loadMultiClassAttendanceOnce(
           where('targetClass', '==', cls),
           limit(60)
         );
-        const snapshot = await getDocs(q);
+        const snapshot = await getDocsQuotaSafe(q);
         if (gen !== scopeLoadGeneration) return;
         snapshot.forEach((docSnap) => {
           const data = docSnap.data() as Record<string, unknown>;
@@ -1397,12 +1506,12 @@ async function loadMultiClassAttendanceOnce(
         });
       } catch (error) {
         handleCloudReadError(error, OperationType.LIST, 'attendance_days');
-        if (quotaExhausted) return;
       }
     }
   }
 
   if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) return;
+  if (nextAttJson.size === 0 && isQuotaPaused()) return;
   if (mapsEqual(lastSyncedAttDocs, nextAttJson)) return;
   lastSyncedAttDocs.clear();
   for (const [k, v] of nextAttJson.entries()) lastSyncedAttDocs.set(k, v);
@@ -1410,14 +1519,34 @@ async function loadMultiClassAttendanceOnce(
   bridge.onCloudUpdate?.([attStorageKey]);
 }
 
-async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncScope): Promise<void> {
+async function attachListenersForScope(
+  bridge: SvisCloudBridge,
+  scope: SvisSyncScope,
+  forceServer = false
+): Promise<void> {
+  const scopeSig = scopeToSignature(scope);
+  const ttlMs = scope.role === 'management' ? MGMT_CACHE_TTL_MS : STUDENT_TEACHER_CACHE_TTL_MS;
+  const lastTs = getScopeLastSyncTs(scopeSig);
+  const useCacheFirst = !forceServer && lastTs > 0 && Date.now() - lastTs < ttlMs;
+  preferLocalCacheForActiveLoad = useCacheFirst;
+  try {
+    await runScopedDataLoad(bridge, scope);
+    if (scope.role !== 'none' && !isQuotaPaused() && !useCacheFirst) {
+      markScopeSyncedNow(scopeSig);
+    }
+  } finally {
+    preferLocalCacheForActiveLoad = false;
+  }
+}
+
+async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope): Promise<void> {
   detachDataListeners();
   const gen = scopeLoadGeneration;
   lastSyncedArrayDocs.clear();
   lastSyncedAttDocs.clear();
   bridge.clearSensitiveSnapshots?.();
 
-  if (scope.role === 'none' || quotaExhausted) {
+  if (scope.role === 'none') {
     return;
   }
 
@@ -1426,9 +1555,9 @@ async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncS
   if (scope.role === 'student') {
     const studCfg = cfgByKey.get('STUDENTS')!;
     const studStorageKey = bridge.DB_KEYS.STUDENTS;
-    if (studStorageKey && scope.studentId && !quotaExhausted) {
+    if (studStorageKey && scope.studentId) {
       try {
-        const docSnap = await getDoc(doc(db, 'students', toSafeId(scope.studentId)));
+        const docSnap = await getDocQuotaSafe(doc(db, 'students', toSafeId(scope.studentId)));
         if (gen !== scopeLoadGeneration) return;
         const docs = docSnap.exists()
           ? [{ id: docSnap.id, data: docSnap.data() as Record<string, unknown> }]
@@ -1438,7 +1567,7 @@ async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncS
         handleCloudReadError(error, OperationType.GET, `students/${scope.studentId}`);
       }
     }
-    if (quotaExhausted || gen !== scopeLoadGeneration) return;
+    if (gen !== scopeLoadGeneration) return;
 
     const tasks: Promise<void>[] = [];
 
@@ -1459,9 +1588,9 @@ async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncS
     if (ptStorageKey && scope.studentId) {
       tasks.push(
         (async () => {
-          if (quotaExhausted || gen !== scopeLoadGeneration) return;
+          if (gen !== scopeLoadGeneration) return;
           try {
-            const snapshot = await getDocs(
+            const snapshot = await getDocsQuotaSafe(
               query(
                 collection(db, 'parent_teacher_notes'),
                 where('schoolId', '==', SCHOOL_ID),
@@ -1487,9 +1616,9 @@ async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncS
     if (tchStorageKey) {
       tasks.push(
         (async () => {
-          if (quotaExhausted || gen !== scopeLoadGeneration) return;
+          if (gen !== scopeLoadGeneration) return;
           try {
-            const snapshot = await getDocs(
+            const snapshot = await getDocsQuotaSafe(
               query(collection(db, 'teachers'), where('schoolId', '==', SCHOOL_ID), limit(60))
             );
             if (gen !== scopeLoadGeneration) return;
@@ -1519,9 +1648,9 @@ async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncS
   if (scope.role === 'teacher') {
     const tchCfg = cfgByKey.get('TEACHERS')!;
     const tchStorageKey = bridge.DB_KEYS.TEACHERS;
-    if (tchStorageKey && scope.teacherId && !quotaExhausted) {
+    if (tchStorageKey && scope.teacherId) {
       try {
-        const docSnap = await getDoc(doc(db, 'teachers', toSafeId(scope.teacherId)));
+        const docSnap = await getDocQuotaSafe(doc(db, 'teachers', toSafeId(scope.teacherId)));
         if (gen !== scopeLoadGeneration) return;
         const docs = docSnap.exists()
           ? [{ id: docSnap.id, data: { ...(docSnap.data() as Record<string, unknown>), password: '' } }]
@@ -1531,7 +1660,7 @@ async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncS
         handleCloudReadError(error, OperationType.GET, `teachers/${scope.teacherId}`);
       }
     }
-    if (quotaExhausted || gen !== scopeLoadGeneration) return;
+    if (gen !== scopeLoadGeneration) return;
 
     const classes = Array.isArray(scope.assignedClasses) ? scope.assignedClasses : [];
     const tasks: Promise<void>[] = [];
@@ -1556,9 +1685,9 @@ async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncS
     if (!storageKey) continue;
     mgmtTasks.push(
       (async () => {
-        if (quotaExhausted || gen !== scopeLoadGeneration) return;
+        if (gen !== scopeLoadGeneration) return;
         try {
-          const snapshot = await getDocs(schoolQuery(cfg.colName, cfg.mgmtLimit));
+          const snapshot = await getDocsQuotaSafe(schoolQuery(cfg.colName, cfg.mgmtLimit));
           if (gen !== scopeLoadGeneration) return;
           const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
           snapshot.forEach((docSnap) => {
@@ -1697,7 +1826,7 @@ async function forceRefreshFromCloud(force = false): Promise<void> {
   const bridge = window.__SVIS_BRIDGE;
   if (!bridge || !isBootstrapped) return;
   if (activeRefreshPromise) return activeRefreshPromise;
-  if (quotaExhausted && !force) return;
+  if (isQuotaPaused() && !force) return;
 
   const now = Date.now();
   if (!force && lastForceRefreshAt > 0 && now - lastForceRefreshAt < 300_000) {
@@ -1706,13 +1835,18 @@ async function forceRefreshFromCloud(force = false): Promise<void> {
   lastForceRefreshAt = now;
   if (force) {
     quotaExhausted = false;
+    quotaExhaustedUntil = 0;
     quotaExhaustedNotified = false;
+    invalidateAllScopeSyncTimestamps();
   }
 
   activeRefreshPromise = (async () => {
     try {
       await loadSchoolConfigOnce(bridge, force);
-      await attachListenersForScope(bridge, currentSyncScope);
+      await attachListenersForScope(bridge, currentSyncScope, force);
+      if (!isQuotaPaused()) {
+        bridge.onSyncStatusChange?.('synced');
+      }
     } catch (err) {
       console.warn('Cloud foreground refresh warning:', err);
     } finally {
@@ -1990,6 +2124,7 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
     }
   } finally {
     endPendingWrite(key);
+    invalidateAllScopeSyncTimestamps();
   }
 }
 
@@ -2508,7 +2643,19 @@ window.__svisCloudAuth = {
 
 async function testConnection(): Promise<void> {
   try {
+    if (sessionStorage.getItem('svis_conn_ok_v1') === '1') {
+      return;
+    }
+  } catch {
+    // Ignore restricted sessionStorage
+  }
+  try {
     await getDocFromServer(doc(db, 'test', 'connection'));
+    try {
+      sessionStorage.setItem('svis_conn_ok_v1', '1');
+    } catch {
+      // Ignore restricted sessionStorage
+    }
   } catch (error) {
     if (isQuotaExceededError(error)) {
       notifyQuotaExhaustedOnce();

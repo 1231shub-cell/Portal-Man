@@ -2974,35 +2974,8 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label">Systematic Instructions & Questions *</label>
-                <textarea id="hwTextInstructions" class="form-textarea" rows="4" placeholder="• Question 1 to 5: Solve in homework notebook&#10;• Draw diagram on plain side&#10;• Memorize formula table on Page 62" required></textarea>
-              </div>
-
-              <!-- PHOTO ATTACHMENT -->
-              <div style="background: white; padding: 14px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 14px;">
-                <label class="form-label">📸 Attach Homework Photo (Optional — Auto-Compressed for Fast Cloud Storage)</label>
-                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                  <input type="file" id="hwPhotoFile" accept="image/*" class="form-input" style="width: auto; padding: 6px 12px;" onchange="handlePhotoUploadPreview(event)">
-                  <span style="font-size: 0.8rem; color: #64748b;">OR Photo URL:</span>
-                  <input type="url" id="hwPhotoUrl" class="form-input" style="flex: 1; min-width: 180px;" placeholder="https://example.com/homework.jpg">
-                </div>
-                <div id="photoPreviewArea" style="margin-top: 10px; display: none;">
-                  <img id="photoPreviewImg" src="" style="max-height: 110px; border-radius: 6px; border: 1px solid #cbd5e1;" alt="Preview">
-                  <div id="photoCompressedInfo" style="margin-top: 4px; font-size: 0.78rem; color: #059669; font-weight: 700;"></div>
-                </div>
-              </div>
-
-              <!-- PDF ATTACHMENT -->
-              <div style="background: white; padding: 14px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 16px;">
-                <label class="form-label">📄 Attach PDF Document / Worksheet (Optional — Saved Directly to Cloud, up to 5 MB)</label>
-                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                  <input type="file" id="hwPdfFile" accept="application/pdf" class="form-input" style="width: auto; padding: 6px 12px;" onchange="handlePdfUploadPreview(event)">
-                  <span style="font-size: 0.8rem; color: #64748b;">OR PDF URL:</span>
-                  <input type="url" id="hwPdfUrl" class="form-input" style="flex: 1; min-width: 180px;" placeholder="https://example.com/worksheet.pdf">
-                </div>
-                <div id="pdfPreviewBadge" style="margin-top: 8px; display: none; font-size: 0.82rem; color: #3730a3; font-weight: 700;">
-                  📎 Selected PDF (Cloud Upload): <span id="pdfFileName"></span>
-                </div>
+                <label class="form-label">Systematic Instructions &amp; Questions *</label>
+                <textarea id="hwTextInstructions" class="form-textarea" rows="5" placeholder="• Question 1 to 5: Solve in homework notebook&#10;• Draw diagram on plain side&#10;• Memorize formula table on Page 62" required></textarea>
               </div>
 
               <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px;">
@@ -5664,23 +5637,9 @@
 
     window.__SVIS_GET_CLOUD_DATA = getStoredData;
 
-    // On-Demand Cloud Image & File Hydration Helpers (Loaded into RAM only; downloaded to phone ONLY when clicked)
-    function hydrateCloudImages(rootEl) {
-      if (!rootEl || typeof window.__svisLoadCloudFile !== 'function') return;
-      const imgs = rootEl.querySelectorAll('img[data-cloud-file-id]');
-      imgs.forEach((img) => {
-        const fileId = img.getAttribute('data-cloud-file-id');
-        if (!fileId || img.dataset.cloudLoaded === '1') return;
-        img.dataset.cloudLoaded = '1';
-        window.__svisLoadCloudFile(fileId).then((file) => {
-          if (file && file.dataUrl) {
-            img.src = file.dataUrl;
-            img.style.opacity = '1';
-          }
-        }).catch((err) => {
-          console.warn('Failed to load cloud photo preview:', fileId, err);
-        });
-      });
+    // On-Demand Cloud Image & File Hydration (Strict Zero-Auto-Download: photos load ONLY when clicked to save 90%+ Firestore read quota)
+    function hydrateCloudImages() {
+      return;
     }
 
     async function openCloudImageModal(fileId, fallbackUrl) {
@@ -6849,56 +6808,6 @@
         const colorClass = (subInfo.css || '').replace('sub-', '');
         card.className = `hw-card-premium ${colorClass}`;
 
-        // Photo Preview HTML (100% Cloud-Hosted, Loaded On-Demand in RAM)
-        let photoHtml = '';
-        if (hw.photoFileId || hw.photoUrl) {
-          const pFileId = hw.photoFileId || '';
-          const pFallbackUrl = hw.photoUrl || '';
-          const pName = hw.photoName || `${hw.subject || 'Homework'}_Photo.jpg`;
-          photoHtml = `
-            <div class="hw-img-preview-box">
-              <img ${pFileId ? `data-cloud-file-id="${escapeHtml(pFileId)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f9'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='22'%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E"` : `src="${escapeHtml(pFallbackUrl)}"`}
-                   class="hw-img-thumb"
-                   data-file-id="${escapeHtml(pFileId)}"
-                   data-fallback-url="${escapeHtml(pFallbackUrl)}"
-                   onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)"
-                   title="Click to enlarge photo">
-              <div style="display:flex; flex-direction:column; gap:4px;">
-                <strong style="font-size:0.82rem; color:#1e1b4b; display:block;">📸 Cloud Photo</strong>
-                <span style="font-size:0.75rem; color:#2563eb; cursor:pointer; font-weight:600;"
-                      data-file-id="${escapeHtml(pFileId)}"
-                      data-fallback-url="${escapeHtml(pFallbackUrl)}"
-                      onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)">View Full Photo 🔍</span>
-                <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.72rem;"
-                        data-file-id="${escapeHtml(pFileId)}"
-                        data-file-name="${escapeHtml(pName)}"
-                        data-fallback-url="${escapeHtml(pFallbackUrl)}"
-                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
-                  <span>⬇️</span> <span>Download</span>
-                </button>
-              </div>
-            </div>
-          `;
-        }
-
-        // PDF Worksheet HTML (Stored in Cloud — Downloads to Phone ONLY when clicked)
-        let pdfHtml = '';
-        if (hw.pdfFileId || hw.pdfUrl) {
-          const pdfFileId = hw.pdfFileId || '';
-          const pdfFallbackUrl = hw.pdfUrl || '';
-          const pdfDisplayName = hw.pdfName || 'Worksheet.pdf';
-          pdfHtml = `
-            <button type="button" class="hw-pdf-button" style="border:none; cursor:pointer;"
-                    data-file-id="${escapeHtml(pdfFileId)}"
-                    data-file-name="${escapeHtml(pdfDisplayName)}"
-                    data-fallback-url="${escapeHtml(pdfFallbackUrl)}"
-                    onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
-              <span>📄</span>
-              <span>Download PDF (${escapeHtml(pdfDisplayName)})</span>
-            </button>
-          `;
-        }
-
         card.innerHTML = `
           <!-- Header Ribbon -->
           <div class="hw-header-ribbon">
@@ -6927,7 +6836,7 @@
             <!-- Authentic Notebook Slate Container -->
             <div class="hw-notebook-slate">
               <div style="font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                <span>📝</span> Questions & Teacher Instructions:
+                <span>📝</span> Questions &amp; Teacher Instructions:
               </div>
               <div style="font-size: 0.96rem; line-height: 1.65; color: #1e293b; white-space: pre-line; font-weight: 500;">
                 ${escapeHtml(hw.textInstructions)}
@@ -6944,19 +6853,10 @@
                 🕒 Logged: ${escapeHtml(hw.timestamp || assignedLabel)}
               </div>
             </div>
-
-            ${(photoHtml || pdfHtml) ? `
-              <div class="hw-attachments-bar" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
-                <span style="font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Study Materials (Cloud):</span>
-                ${photoHtml}
-                ${pdfHtml}
-              </div>
-            ` : ''}
           </div>
         `;
         container.appendChild(card);
       });
-      hydrateCloudImages(container);
     }
 
     function toggleStudentHwDone(hwId, nextState) {
@@ -7966,44 +7866,15 @@
       const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '☁️ Uploading to Cloud...';
+        submitBtn.innerHTML = '☁️ Posting Homework...';
       }
 
       try {
-        await Promise.all([tempPhotoReadyPromise, tempPdfReadyPromise]);
         const subject = document.getElementById('hwSubjectSelect').value;
         const assignedDate = document.getElementById('hwAssignedDate') ? document.getElementById('hwAssignedDate').value : getFormattedDate(0);
         const dueDate = document.getElementById('hwDueDate').value;
         const title = document.getElementById('hwTitle').value.trim();
         const textInstructions = document.getElementById('hwTextInstructions').value.trim();
-        const photoUrlInput = document.getElementById('hwPhotoUrl').value.trim();
-        const pdfUrlInput = document.getElementById('hwPdfUrl').value.trim();
-
-        let uploadedPhotoFileId = '';
-        let uploadedPhotoName = '';
-        if (tempUploadedPhotoBase64 && typeof window.__svisUploadCloudFile === 'function') {
-          const photoRes = await window.__svisUploadCloudFile(
-            tempUploadedPhotoBase64,
-            tempUploadedPhotoFileName || 'homework_photo.jpg',
-            tempUploadedPhotoMime || 'image/jpeg',
-            teacherSession.name
-          );
-          uploadedPhotoFileId = photoRes.fileId;
-          uploadedPhotoName = photoRes.fileName;
-        }
-
-        let uploadedPdfFileId = '';
-        let finalPdfName = pdfUrlInput ? 'Worksheet_Document.pdf' : '';
-        if (tempUploadedPdfBase64 && typeof window.__svisUploadCloudFile === 'function') {
-          const pdfRes = await window.__svisUploadCloudFile(
-            tempUploadedPdfBase64,
-            tempUploadedPdfFileName || 'Worksheet.pdf',
-            tempUploadedPdfMime || 'application/pdf',
-            teacherSession.name
-          );
-          uploadedPdfFileId = pdfRes.fileId;
-          finalPdfName = pdfRes.fileName;
-        }
 
         const now = new Date();
         const formattedTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', ' +
@@ -8019,12 +7890,12 @@
           subject,
           title,
           textInstructions,
-          photoUrl: uploadedPhotoFileId ? '' : (photoUrlInput || ''),
-          photoFileId: uploadedPhotoFileId,
-          photoName: uploadedPhotoName,
-          pdfUrl: uploadedPdfFileId ? '' : (pdfUrlInput || ''),
-          pdfFileId: uploadedPdfFileId,
-          pdfName: finalPdfName,
+          photoUrl: '',
+          photoFileId: '',
+          photoName: '',
+          pdfUrl: '',
+          pdfFileId: '',
+          pdfName: '',
           assignedDate: assignedDate || getFormattedDate(0),
           dueDate,
           timestamp: formattedTime
@@ -8033,33 +7904,27 @@
         homeworkList.unshift(newEntry);
         setStoredData(DB_KEYS.HOMEWORK, homeworkList);
 
-        showToast(`Homework & attachments posted for ${formatClassSectionLabel(hwClass, section)}!`, 'success');
+        showToast(`Homework posted for ${formatClassSectionLabel(hwClass, section)}!`, 'success');
 
         document.getElementById('hwTitle').value = '';
         document.getElementById('hwTextInstructions').value = '';
-        document.getElementById('hwPhotoUrl').value = '';
-        document.getElementById('hwPdfUrl').value = '';
-        document.getElementById('hwPhotoFile').value = '';
-        document.getElementById('hwPdfFile').value = '';
-        document.getElementById('photoPreviewArea').style.display = 'none';
-        document.getElementById('pdfPreviewBadge').style.display = 'none';
-        tempUploadedPhotoBase64 = '';
-        tempUploadedPhotoFileName = '';
-        tempUploadedPdfBase64 = '';
-        tempUploadedPdfFileName = '';
 
         renderTeacherHomeworkList();
         renderStudentHomework();
         refreshManagementData();
       } catch (err) {
-        console.error('Homework cloud upload error:', err);
-        showToast('Cloud upload failed. Please check internet connection and try again.', 'error');
+        console.error('Homework publish error:', err);
+        showToast('Unable to post homework. Please check internet connection and try again.', 'error');
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.innerHTML = origBtnHtml;
         }
       }
+    }
+
+    function numericOrFullYear() {
+      return 'numeric';
     }
 
     function renderTeacherHomeworkList() {
@@ -8078,12 +7943,6 @@
       filtered.forEach(hw => {
         const subInfo = getSubjectClassAndIcon(hw.subject);
         const classLabel = formatClassSectionLabel(hw.hwClass, hw.section);
-        const pFileId = hw.photoFileId || '';
-        const pFallbackUrl = hw.photoUrl || '';
-        const pName = hw.photoName || `${hw.subject || 'Homework'}_Photo.jpg`;
-        const pdfFileId = hw.pdfFileId || '';
-        const pdfFallbackUrl = hw.pdfUrl || '';
-        const pdfName = hw.pdfName || 'Worksheet.pdf';
 
         const card = document.createElement('div');
         card.className = 'hw-systematic-card';
@@ -8122,38 +7981,10 @@
                 <span class="hw-meta-val">🕒 ${escapeHtml(hw.timestamp)}</span>
               </div>
             </div>
-            ${(pFileId || pFallbackUrl) ? `
-              <div style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <img ${pFileId ? `data-cloud-file-id="${escapeHtml(pFileId)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f9'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='22'%3E%F0%9F%93%B8%3C/text%3E%3C/svg%3E"` : `src="${escapeHtml(pFallbackUrl)}"`}
-                     class="hw-img-thumb"
-                     data-file-id="${escapeHtml(pFileId)}"
-                     data-fallback-url="${escapeHtml(pFallbackUrl)}"
-                     onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)">
-                <button type="button" class="btn btn-secondary btn-sm"
-                        data-file-id="${escapeHtml(pFileId)}"
-                        data-file-name="${escapeHtml(pName)}"
-                        data-fallback-url="${escapeHtml(pFallbackUrl)}"
-                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
-                  ⬇️ Download Photo
-                </button>
-              </div>
-            ` : ''}
-            ${(pdfFileId || pdfFallbackUrl) ? `
-              <div style="margin-top:10px;">
-                <button type="button" class="btn btn-secondary btn-sm"
-                        data-file-id="${escapeHtml(pdfFileId)}"
-                        data-file-name="${escapeHtml(pdfName)}"
-                        data-fallback-url="${escapeHtml(pdfFallbackUrl)}"
-                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
-                  📄 Download Cloud PDF: ${escapeHtml(pdfName)}
-                </button>
-              </div>
-            ` : ''}
           </div>
         `;
         container.appendChild(card);
       });
-      hydrateCloudImages(container);
     }
 
     function deleteHomework(id) {
@@ -11752,33 +11583,7 @@
           <div style="font-size:0.92rem; color:#475569; margin-bottom:8px;">
             ${escapeHtml(hw.textInstructions)}
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.8rem; color:#64748b;">
-              ${(hw.photoFileId || hw.photoUrl) ? `
-                <button type="button" class="btn btn-secondary btn-sm"
-                        data-file-id="${escapeHtml(hw.photoFileId || '')}"
-                        data-fallback-url="${escapeHtml(hw.photoUrl || '')}"
-                        onclick="openCloudImageModal(this.dataset.fileId, this.dataset.fallbackUrl)">
-                  📸 View Photo
-                </button>
-                <button type="button" class="btn btn-secondary btn-sm"
-                        data-file-id="${escapeHtml(hw.photoFileId || '')}"
-                        data-file-name="${escapeHtml(hw.photoName || 'Homework_Photo.jpg')}"
-                        data-fallback-url="${escapeHtml(hw.photoUrl || '')}"
-                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
-                  ⬇️ Download Photo
-                </button>
-              ` : ''}
-              ${(hw.pdfFileId || hw.pdfUrl) ? `
-                <button type="button" class="btn btn-secondary btn-sm"
-                        data-file-id="${escapeHtml(hw.pdfFileId || '')}"
-                        data-file-name="${escapeHtml(hw.pdfName || 'Worksheet.pdf')}"
-                        data-fallback-url="${escapeHtml(hw.pdfUrl || '')}"
-                        onclick="downloadCloudAttachment(this.dataset.fileId, this.dataset.fileName, this.dataset.fallbackUrl, this)">
-                  📄 Download PDF (${escapeHtml(hw.pdfName || 'File')})
-                </button>
-              ` : ''}
-            </div>
+          <div style="display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
             <div style="display:flex; gap:8px; align-items:center;">
               <button class="btn btn-danger btn-sm" onclick="deleteHomework('${hw.id}')" title="Delete this homework">
                 🗑️ Delete
@@ -13706,8 +13511,18 @@
         });
       },
       onSyncStatusChange(status) {
+        let banner = document.getElementById('svisQuotaNoticeBanner');
         if (status === 'quota_exceeded') {
-          showToast('Daily cloud database read limit reached — quota resets at midnight Pacific (1:30 PM IST).', 'error');
+          if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'svisQuotaNoticeBanner';
+            banner.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;max-width:680px;width:calc(100% - 24px);background:#fffbeb;border:2px solid #f59e0b;color:#78350f;border-radius:14px;padding:12px 16px;box-shadow:0 12px 32px rgba(120,53,15,0.22);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:0.84rem;line-height:1.45;';
+            banner.innerHTML = '<div><strong>⚠️ Aapke saare Teachers &amp; Students 100% safe hain!</strong><br>Firebase ki aaj ki free daily read limit poori ho gayi hai, isliye list abhi load nahi ho rahi. Limit <strong>1:30 PM IST</strong> par apne aap reset hogi ya Firebase Console se upgrade karein.</div><div style="display:flex;gap:8px;align-items:center;"><button type="button" onclick="window.__svisForceRefreshFromCloud && window.__svisForceRefreshFromCloud(true)" style="background:#d97706;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;">🔄 Retry</button><button type="button" onclick="this.closest(\'#svisQuotaNoticeBanner\').remove()" style="background:transparent;color:#78350f;border:1px solid #d97706;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button></div>';
+            document.body.appendChild(banner);
+          }
+          showToast('Firebase daily free read limit reached — aapka data safe hai, 1:30 PM IST par reset hoga.', 'error');
+        } else if (status === 'synced') {
+          if (banner) banner.remove();
         } else if (status === 'error') {
           showToast('Cloud sync error — please check your internet connection.', 'error');
         }
