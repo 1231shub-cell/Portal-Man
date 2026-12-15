@@ -622,6 +622,8 @@ declare global {
     __svisSyncToCloud?: (key: string, val: unknown) => Promise<void>;
     __svisForceRefreshFromCloud?: () => Promise<void>;
     __svisSetSyncScope?: (scope: SvisSyncScope) => void;
+    __svisMissingStudentId?: string;
+    __svisMissingTeacherId?: string;
     __svisVerifyStudentLogin?: (
       studentClass: string,
       section: string,
@@ -1674,6 +1676,9 @@ async function runScopedDataLoad(
       try {
         const docSnap = await getDocQuotaSafe(doc(db, 'students', toSafeId(scope.studentId)));
         if (gen !== scopeLoadGeneration) return { hadError, totalDocs };
+        if (!preferLocalCacheForActiveLoad && !isQuotaPaused()) {
+          window.__svisMissingStudentId = docSnap.exists() ? '' : scope.studentId;
+        }
         const docs = docSnap.exists()
           ? [{ id: docSnap.id, data: docSnap.data() as Record<string, unknown> }]
           : [];
@@ -1777,6 +1782,9 @@ async function runScopedDataLoad(
       try {
         const docSnap = await getDocQuotaSafe(doc(db, 'teachers', toSafeId(scope.teacherId)));
         if (gen !== scopeLoadGeneration) return { hadError, totalDocs };
+        if (!preferLocalCacheForActiveLoad && !isQuotaPaused()) {
+          window.__svisMissingTeacherId = docSnap.exists() ? '' : scope.teacherId;
+        }
         const docs = docSnap.exists()
           ? [{ id: docSnap.id, data: { ...(docSnap.data() as Record<string, unknown>), password: '' } }]
           : [];

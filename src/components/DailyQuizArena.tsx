@@ -374,9 +374,9 @@ const DailyQuizArenaInner: React.FC<DailyQuizArenaProps> = ({ isActive }) => {
     }
   }, [availableDates, selectedBoardDate, clock.dateKey]);
 
-  // If user switches board date to a date whose class attempts aren't fetched yet, fetch on demand
+  // If user switches board date to a date whose class attempts aren't fetched yet, fetch on demand (only when tab is active!)
   useEffect(() => {
-    if (!student || !selectedBoardDate || attemptsByDate[selectedBoardDate]) return;
+    if (!isActive || !student || !selectedBoardDate || attemptsByDate[selectedBoardDate]) return;
     void (async () => {
       const api = await waitForDailyQuizApi(3000);
       if (!api) return;
@@ -391,7 +391,7 @@ const DailyQuizArenaInner: React.FC<DailyQuizArenaProps> = ({ isActive }) => {
         // Ignore transient on-demand load failure
       }
     })();
-  }, [student, selectedBoardDate, attemptsByDate]);
+  }, [isActive, student, selectedBoardDate, attemptsByDate]);
 
   // Student's personal Date-wise Result History
   const myHistoryRows = useMemo<StudentDateHistoryRow[]>(() => {

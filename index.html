@@ -6237,8 +6237,8 @@
             parsed.studentClass = match.studentClass || parsed.studentClass;
             parsed.section = normalizeSection(match.section, match.studentClass || parsed.studentClass);
             parsed.dob = match.dob || parsed.dob;
-          } else {
-            // Student was removed by Management in Cloud
+          } else if (window.__svisMissingStudentId === parsed.id) {
+            // Confirmed deleted from Firestore server
             localStorage.removeItem(DB_KEYS.STUDENT_SESSION);
             clearActivePortalSession('student');
             return null;
@@ -6430,6 +6430,7 @@
         parentPhone: match.parentPhone || '',
         parentPhone2: match.parentPhone2 || ''
       };
+      window.__svisMissingStudentId = '';
       localStorage.setItem(DB_KEYS.STUDENT_SESSION, JSON.stringify(session));
       setActivePortalSession('student');
       if (typeof window.__svisSetSyncScope === 'function') {
@@ -7274,11 +7275,17 @@
             );
             s.name = match.name;
             s.subject = match.subject;
-          } else {
-            // Teacher was removed by Management in Cloud
+          } else if (window.__svisMissingTeacherId === s.id) {
+            // Confirmed removed by Management in Cloud
             localStorage.removeItem(DB_KEYS.TEACHER_SESSION);
             clearActivePortalSession('teacher');
             return null;
+          } else {
+            s.classTeacherOf = getNormalizedClassTeacherOf(s);
+            s.assignedClassSections = expandTeacherClassSections(s);
+            s.assignedClasses = ALL_CLASSES.filter(cls =>
+              s.assignedClassSections.some(cs => parseClassSectionKey(cs).targetClass === cls)
+            );
           }
         } else {
           s.classTeacherOf = getNormalizedClassTeacherOf(s);
@@ -7605,6 +7612,7 @@
         assignedClasses,
         assignedClassSections
       };
+      window.__svisMissingTeacherId = '';
       localStorage.setItem(DB_KEYS.TEACHER_SESSION, JSON.stringify(teacherSession));
       setActivePortalSession('teacher');
       if (typeof window.__svisSetSyncScope === 'function') {
@@ -7807,15 +7815,19 @@
             if (infoEl) {
               infoEl.innerText = `✅ Auto-compressed: ${origKb} KB → ${approxKb} KB (Storage Saved)`;
             }
-            document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
-            document.getElementById('photoPreviewArea').style.display = 'block';
+            const prevImg = document.getElementById('photoPreviewImg');
+            const prevArea = document.getElementById('photoPreviewArea');
+            if (prevImg) prevImg.src = tempUploadedPhotoBase64;
+            if (prevArea) prevArea.style.display = 'block';
             resolve();
           };
           img.onerror = () => {
             tempUploadedPhotoBase64 = rawDataUrl;
             tempUploadedPhotoMime = file.type || 'image/jpeg';
-            document.getElementById('photoPreviewImg').src = tempUploadedPhotoBase64;
-            document.getElementById('photoPreviewArea').style.display = 'block';
+            const prevImg = document.getElementById('photoPreviewImg');
+            const prevArea = document.getElementById('photoPreviewArea');
+            if (prevImg) prevImg.src = tempUploadedPhotoBase64;
+            if (prevArea) prevArea.style.display = 'block';
             resolve();
           };
           img.src = rawDataUrl;
@@ -7842,8 +7854,10 @@
         reader.onerror = () => resolve();
         reader.onload = (event) => {
           tempUploadedPdfBase64 = event.target.result;
-          document.getElementById('pdfFileName').innerText = `${file.name} (${sizeLabel})`;
-          document.getElementById('pdfPreviewBadge').style.display = 'block';
+          const pdfNameEl = document.getElementById('pdfFileName');
+          const pdfBadgeEl = document.getElementById('pdfPreviewBadge');
+          if (pdfNameEl) pdfNameEl.innerText = `${file.name} (${sizeLabel})`;
+          if (pdfBadgeEl) pdfBadgeEl.style.display = 'block';
           resolve();
         };
         reader.readAsDataURL(file);
@@ -10240,9 +10254,9 @@
         const img = new Image();
         img.onload = function() {
           try {
-            const maxDim = 400;
-            let width = img.naturalWidth || img.width || 300;
-            let height = img.naturalHeight || img.height || 300;
+            const maxDim = 240;
+            let width = img.naturalWidth || img.width || 200;
+            let height = img.naturalHeight || img.height || 200;
             if (width > maxDim || height > maxDim) {
               if (width >= height) {
                 height = Math.round((height * maxDim) / width);
@@ -10257,7 +10271,10 @@
             canvas.height = height || 200;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            tempPendingLogoDataUrl = canvas.toDataURL('image/png');
+            const webpUrl = canvas.toDataURL('image/webp', 0.85);
+            tempPendingLogoDataUrl = webpUrl.startsWith('data:image/webp')
+              ? webpUrl
+              : canvas.toDataURL('image/png');
           } catch (err) {
             if (isSvg) {
               tempPendingLogoDataUrl = '';
