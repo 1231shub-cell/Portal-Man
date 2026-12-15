@@ -62,8 +62,9 @@ const SCHOOL_ID = 'svis_main';
 const BOOTSTRAP_ADMIN_EMAIL = '1231shub@gmail.com';
 const CLOUD_FILE_CHUNK_SIZE = 400000; // 400KB per chunk (safely below Firestore 1MB doc limit)
 const MAX_CLOUD_FILE_CHUNKS = 25;     // Up to ~10MB base64 (~7MB raw binary file)
-const SCHOOL_CONFIG_CACHE_KEY = 'svis_school_config_cache_v1';
-const SCHOOL_CONFIG_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours local cache (cleared immediately when Management edits config)
+const SCHOOL_CONFIG_CACHE_KEY = 'svis_school_config_cache_v2';
+const LEGACY_SCHOOL_CONFIG_CACHE_KEY = 'svis_school_config_cache_v1';
+const SCHOOL_CONFIG_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours IndexedDB cache-first window (cleared immediately on Management edit)
 
 export enum OperationType {
   CREATE = 'create',
@@ -121,9 +122,9 @@ export function isQuotaExceededError(error: unknown): boolean {
   );
 }
 
-const SCOPE_SYNC_TS_KEY = 'svis_scope_sync_ts_v1';
-const STUDENT_TEACHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 min cache-first window (0 reads on reloads!)
-const MGMT_CACHE_TTL_MS = 2 * 60 * 1000;             // 2 min cache-first window for Management
+const SCOPE_SYNC_TS_KEY = 'svis_scope_sync_ts_v2';
+const LEGACY_SCOPE_SYNC_TS_KEY = 'svis_scope_sync_ts_v1';
+const STUDENT_TEACHER_CACHE_TTL_MS = 5 * 60 * 1000; // 5 min cache-first window for Student/Teacher reloads
 let preferLocalCacheForActiveLoad = false;
 
 function getScopeLastSyncTs(sig: string): number {
@@ -151,6 +152,7 @@ function markScopeSyncedNow(sig: string): void {
 function invalidateAllScopeSyncTimestamps(): void {
   try {
     localStorage.removeItem(SCOPE_SYNC_TS_KEY);
+    localStorage.removeItem(LEGACY_SCOPE_SYNC_TS_KEY);
   } catch {
     // Ignore storage errors
   }
@@ -169,7 +171,11 @@ function notifyQuotaExhaustedOnce(): void {
 
 async function getDocsQuotaSafe<T>(q: Query<T>) {
   if (isQuotaPaused()) {
-    return getDocsFromCache(q);
+    try {
+      return await getDocsFromCache(q);
+    } catch {
+      throw new Error('Quota limit exceeded (not in local cache)');
+    }
   }
   if (preferLocalCacheForActiveLoad) {
     try {
@@ -198,7 +204,11 @@ async function getDocsQuotaSafe<T>(q: Query<T>) {
 
 async function getDocQuotaSafe<T>(ref: DocumentReference<T>) {
   if (isQuotaPaused()) {
-    return getDocFromCache(ref);
+    try {
+      return await getDocFromCache(ref);
+    } catch {
+      throw new Error('Quota limit exceeded (not in local cache)');
+    }
   }
   if (preferLocalCacheForActiveLoad) {
     try {
@@ -259,7 +269,8 @@ function handleCloudReadError(
   operationType: OperationType,
   path: string | null
 ): void {
-  if (isQuotaExceededError(error)) {
+  const msg = (error instanceof Error ? error.message : String(error || '')).toLowerCase();
+  if (isQuotaExceededError(error) || (isQuotaPaused() && msg.includes('from cache'))) {
     notifyQuotaExhaustedOnce();
     return;
   }
@@ -734,9 +745,11 @@ let scopeLoadGeneration = 0;
 const dataUnsubscribers: Unsubscribe[] = [];
 let currentSyncScope: SvisSyncScope = { role: 'none' };
 let currentScopeSignature = 'none';
+let lastLoadedScopeSignature = '';
+let inFlightScopeSignature = '';
 
 function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
-  // Keep ONLY lightweight login sessions in localStorage; purge any legacy school data/files from phone storage.
+  // Keep ONLY lightweight login sessions & v2 metadata in localStorage; purge any legacy school data/files and poisoned v1 caches.
   const keepKeys = new Set([
     bridge.DB_KEYS.STUDENT_SESSION,
     bridge.DB_KEYS.TEACHER_SESSION,
@@ -746,6 +759,8 @@ function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
     SCOPE_SYNC_TS_KEY,
   ]);
   try {
+    localStorage.removeItem(LEGACY_SCHOOL_CONFIG_CACHE_KEY);
+    localStorage.removeItem(LEGACY_SCOPE_SYNC_TS_KEY);
     for (const key of Object.values(bridge.DB_KEYS)) {
       if (key && !keepKeys.has(key)) {
         localStorage.removeItem(key);
@@ -763,6 +778,7 @@ function schoolQuery(colName: string, maxDocs = 200) {
 function clearCachedSchoolConfig(): void {
   try {
     localStorage.removeItem(SCHOOL_CONFIG_CACHE_KEY);
+    localStorage.removeItem(LEGACY_SCHOOL_CONFIG_CACHE_KEY);
   } catch {
     // Ignore storage access errors
   }
@@ -1284,12 +1300,43 @@ function applyArraySnapshot(
 
 interface CachedSchoolConfigPayload {
   savedAt: number;
+  hasLogoDoc?: boolean;
   subjects?: unknown[];
   classSubjects?: Record<string, unknown>;
   waGroups?: Record<string, unknown>;
   logoUrl?: string;
   logoFileId?: string;
   mgmtPassHash?: string;
+}
+
+interface SchoolConfigCacheMeta {
+  savedAt: number;
+  hasLogo: boolean;
+  docCount: number;
+}
+
+function extractSchoolConfigPayload(
+  snapshot: { forEach: (cb: (docSnap: { id: string; data: () => unknown }) => void) => void }
+): CachedSchoolConfigPayload {
+  const payload: CachedSchoolConfigPayload = { savedAt: Date.now() };
+  snapshot.forEach((docSnap) => {
+    const data = docSnap.data() as Record<string, unknown>;
+    if (docSnap.id === 'subjects') {
+      if (Array.isArray(data.subjects)) payload.subjects = data.subjects;
+      if (data.classSubjects && typeof data.classSubjects === 'object' && !Array.isArray(data.classSubjects)) {
+        payload.classSubjects = data.classSubjects as Record<string, unknown>;
+      }
+    } else if (docSnap.id === 'wa_groups' && data.waGroups && typeof data.waGroups === 'object') {
+      payload.waGroups = data.waGroups as Record<string, unknown>;
+    } else if (docSnap.id === 'logo') {
+      payload.hasLogoDoc = true;
+      payload.logoUrl = String(data.logoUrl || '');
+      payload.logoFileId = String(data.logoFileId || '');
+    } else if (docSnap.id === 'mgmt_auth' && typeof data.mgmtPassHash === 'string') {
+      payload.mgmtPassHash = data.mgmtPassHash;
+    }
+  });
+  return payload;
 }
 
 function applySchoolConfigPayload(
@@ -1315,13 +1362,13 @@ function applySchoolConfigPayload(
     bridge.applyCloudSnapshot?.(bridge.DB_KEYS.WA_GROUPS, payload.waGroups);
     updatedKeys.push(bridge.DB_KEYS.WA_GROUPS);
   }
-  if (bridge.DB_KEYS.SCHOOL_LOGO && !hasPendingWrite(bridge.DB_KEYS.SCHOOL_LOGO)) {
+  if (payload.hasLogoDoc && bridge.DB_KEYS.SCHOOL_LOGO && !hasPendingWrite(bridge.DB_KEYS.SCHOOL_LOGO)) {
     const logoUrl = String(payload.logoUrl || '');
     const logoFileId = String(payload.logoFileId || '');
     if (logoUrl) {
       bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
       updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
-    } else if (logoFileId && !quotaExhausted) {
+    } else if (logoFileId && !isQuotaPaused()) {
       void loadCloudFile(logoFileId)
         .then((loaded) => {
           if (loaded?.dataUrl) {
@@ -1347,53 +1394,80 @@ function applySchoolConfigPayload(
 }
 
 async function loadSchoolConfigOnce(bridge: SvisCloudBridge, force = false): Promise<void> {
+  const cfgQuery = schoolQuery('school_config', 10);
+
+  // Use Firestore IndexedDB persistent cache during TTL window (stores large logos cleanly without localStorage truncation)
   if (!force) {
     try {
       const raw = localStorage.getItem(SCHOOL_CONFIG_CACHE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as CachedSchoolConfigPayload;
-        if (parsed && typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt < SCHOOL_CONFIG_TTL_MS) {
-          applySchoolConfigPayload(bridge, parsed);
-          return;
+        const meta = JSON.parse(raw) as SchoolConfigCacheMeta;
+        if (
+          meta &&
+          typeof meta.savedAt === 'number' &&
+          meta.docCount > 0 &&
+          Date.now() - meta.savedAt < SCHOOL_CONFIG_TTL_MS
+        ) {
+          const cachedSnap = await getDocsFromCache(cfgQuery);
+          if (!cachedSnap.empty) {
+            const cachedPayload = extractSchoolConfigPayload(cachedSnap);
+            const logoOk = !meta.hasLogo || Boolean(cachedPayload.logoUrl || cachedPayload.logoFileId);
+            if (logoOk && (cachedPayload.hasLogoDoc || Array.isArray(cachedPayload.subjects))) {
+              applySchoolConfigPayload(bridge, cachedPayload);
+              return;
+            }
+          }
         }
       }
     } catch {
-      // Ignore corrupt local cache
+      // Fall through to live server fetch
     }
   }
 
-  try {
-    const snapshot = await getDocsQuotaSafe(schoolQuery('school_config', 10));
-    const payload: CachedSchoolConfigPayload = { savedAt: Date.now() };
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data() as Record<string, unknown>;
-      if (docSnap.id === 'subjects') {
-        if (Array.isArray(data.subjects)) payload.subjects = data.subjects;
-        if (data.classSubjects && typeof data.classSubjects === 'object' && !Array.isArray(data.classSubjects)) {
-          payload.classSubjects = data.classSubjects as Record<string, unknown>;
-        }
-      } else if (docSnap.id === 'wa_groups' && data.waGroups && typeof data.waGroups === 'object') {
-        payload.waGroups = data.waGroups as Record<string, unknown>;
-      } else if (docSnap.id === 'logo') {
-        payload.logoUrl = String(data.logoUrl || '');
-        payload.logoFileId = String(data.logoFileId || '');
-      } else if (docSnap.id === 'mgmt_auth' && typeof data.mgmtPassHash === 'string') {
-        payload.mgmtPassHash = data.mgmtPassHash;
+  // If quota is currently paused, attempt read-only IndexedDB cache without stamping fresh TTL metadata
+  if (isQuotaPaused()) {
+    try {
+      const cachedSnap = await getDocsFromCache(cfgQuery);
+      if (!cachedSnap.empty) {
+        applySchoolConfigPayload(bridge, extractSchoolConfigPayload(cachedSnap));
       }
-    });
+    } catch {
+      // Ignore cache miss during quota pause
+    }
+    return;
+  }
 
+  try {
+    const snapshot = await getDocs(cfgQuery);
+    if (snapshot.empty) {
+      return;
+    }
+    const payload = extractSchoolConfigPayload(snapshot);
     applySchoolConfigPayload(bridge, payload);
 
     try {
-      localStorage.setItem(SCHOOL_CONFIG_CACHE_KEY, JSON.stringify(payload));
+      const meta: SchoolConfigCacheMeta = {
+        savedAt: Date.now(),
+        hasLogo: Boolean(payload.logoUrl || payload.logoFileId),
+        docCount: snapshot.size,
+      };
+      localStorage.setItem(SCHOOL_CONFIG_CACHE_KEY, JSON.stringify(meta));
     } catch {
-      try {
-        localStorage.setItem(SCHOOL_CONFIG_CACHE_KEY, JSON.stringify({ ...payload, logoUrl: '' }));
-      } catch {
-        // Ignore storage quota errors
-      }
+      // Ignore storage quota errors
     }
   } catch (error) {
+    if (isQuotaExceededError(error)) {
+      notifyQuotaExhaustedOnce();
+      try {
+        const cachedSnap = await getDocsFromCache(cfgQuery);
+        if (!cachedSnap.empty) {
+          applySchoolConfigPayload(bridge, extractSchoolConfigPayload(cachedSnap));
+        }
+      } catch {
+        // Ignore cache miss
+      }
+      return;
+    }
     handleCloudReadError(error, OperationType.LIST, 'school_config');
   }
 }
@@ -1412,28 +1486,30 @@ async function loadMultiClassArrayOnce(
   storageKey: string,
   classes: string[],
   gen: number
-): Promise<void> {
-  if (gen !== scopeLoadGeneration) return;
+): Promise<{ hadError: boolean; count: number }> {
+  if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
 
   const uniqueClasses = Array.from(new Set(classes.filter(Boolean)));
   if (!cfg.classField || uniqueClasses.length === 0 || uniqueClasses.length > 6) {
     try {
       const snapshot = await getDocsQuotaSafe(schoolQuery(cfg.colName, cfg.mgmtLimit));
-      if (gen !== scopeLoadGeneration) return;
+      if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
       const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
       snapshot.forEach((docSnap) => {
         docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
       });
       applyArraySnapshot(bridge, cfg, storageKey, docs);
+      return { hadError: false, count: docs.length };
     } catch (error) {
       handleCloudReadError(error, OperationType.LIST, cfg.colName);
+      return { hadError: true, count: 0 };
     }
-    return;
   }
 
+  let hadError = false;
   const mergedById = new Map<string, Record<string, unknown>>();
   for (const cls of uniqueClasses) {
-    if (gen !== scopeLoadGeneration) return;
+    if (gen !== scopeLoadGeneration) return { hadError, count: mergedById.size };
     try {
       const q = query(
         collection(db, cfg.colName),
@@ -1442,20 +1518,22 @@ async function loadMultiClassArrayOnce(
         limit(cfg.perClassLimit)
       );
       const snapshot = await getDocsQuotaSafe(q);
-      if (gen !== scopeLoadGeneration) return;
+      if (gen !== scopeLoadGeneration) return { hadError, count: mergedById.size };
       snapshot.forEach((docSnap) => {
         mergedById.set(docSnap.id, docSnap.data() as Record<string, unknown>);
       });
     } catch (error) {
+      hadError = true;
       handleCloudReadError(error, OperationType.LIST, cfg.colName);
     }
   }
 
-  if (gen !== scopeLoadGeneration) return;
+  if (gen !== scopeLoadGeneration) return { hadError, count: mergedById.size };
   const mergedDocs = Array.from(mergedById.entries()).map(([id, data]) => ({ id, data }));
   if (mergedDocs.length > 0 || !isQuotaPaused()) {
     applyArraySnapshot(bridge, cfg, storageKey, mergedDocs);
   }
+  return { hadError, count: mergedDocs.length };
 }
 
 async function loadMultiClassAttendanceOnce(
@@ -1463,17 +1541,20 @@ async function loadMultiClassAttendanceOnce(
   attStorageKey: string,
   classes: string[],
   gen: number
-): Promise<void> {
-  if (gen !== scopeLoadGeneration) return;
+): Promise<{ hadError: boolean; count: number }> {
+  if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
 
   const uniqueClasses = Array.from(new Set(classes.filter(Boolean)));
   const attMap: Record<string, Record<string, unknown>> = {};
   const nextAttJson = new Map<string, string>();
+  let hadError = false;
 
   if (uniqueClasses.length === 0 || uniqueClasses.length > 6) {
     try {
       const snapshot = await getDocsQuotaSafe(schoolQuery('attendance_days', 180));
-      if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) return;
+      if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) {
+        return { hadError: false, count: 0 };
+      }
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() as Record<string, unknown>;
         const originalKey = String(data.key || docSnap.id);
@@ -1483,11 +1564,11 @@ async function loadMultiClassAttendanceOnce(
       });
     } catch (error) {
       handleCloudReadError(error, OperationType.LIST, 'attendance_days');
-      return;
+      return { hadError: true, count: 0 };
     }
   } else {
     for (const cls of uniqueClasses) {
-      if (gen !== scopeLoadGeneration) return;
+      if (gen !== scopeLoadGeneration) return { hadError, count: nextAttJson.size };
       try {
         const q = query(
           collection(db, 'attendance_days'),
@@ -1496,7 +1577,7 @@ async function loadMultiClassAttendanceOnce(
           limit(60)
         );
         const snapshot = await getDocsQuotaSafe(q);
-        if (gen !== scopeLoadGeneration) return;
+        if (gen !== scopeLoadGeneration) return { hadError, count: nextAttJson.size };
         snapshot.forEach((docSnap) => {
           const data = docSnap.data() as Record<string, unknown>;
           const originalKey = String(data.key || docSnap.id);
@@ -1505,18 +1586,26 @@ async function loadMultiClassAttendanceOnce(
           nextAttJson.set(docSnap.id, canonicalJson(clean));
         });
       } catch (error) {
+        hadError = true;
         handleCloudReadError(error, OperationType.LIST, 'attendance_days');
       }
     }
   }
 
-  if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) return;
-  if (nextAttJson.size === 0 && isQuotaPaused()) return;
-  if (mapsEqual(lastSyncedAttDocs, nextAttJson)) return;
+  if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) {
+    return { hadError, count: nextAttJson.size };
+  }
+  if (nextAttJson.size === 0 && isQuotaPaused()) {
+    return { hadError: true, count: 0 };
+  }
+  if (mapsEqual(lastSyncedAttDocs, nextAttJson)) {
+    return { hadError, count: nextAttJson.size };
+  }
   lastSyncedAttDocs.clear();
   for (const [k, v] of nextAttJson.entries()) lastSyncedAttDocs.set(k, v);
   bridge.applyCloudSnapshot?.(attStorageKey, attMap);
   bridge.onCloudUpdate?.([attStorageKey]);
+  return { hadError, count: nextAttJson.size };
 }
 
 async function attachListenersForScope(
@@ -1525,21 +1614,45 @@ async function attachListenersForScope(
   forceServer = false
 ): Promise<void> {
   const scopeSig = scopeToSignature(scope);
-  const ttlMs = scope.role === 'management' ? MGMT_CACHE_TTL_MS : STUDENT_TEACHER_CACHE_TTL_MS;
-  const lastTs = getScopeLastSyncTs(scopeSig);
-  const useCacheFirst = !forceServer && lastTs > 0 && Date.now() - lastTs < ttlMs;
+  // Management ALWAYS fetches fresh complete collections from Firestore server so admin never sees partial IndexedDB cache!
+  const allowCacheFirst = scope.role === 'student' || scope.role === 'teacher';
+  const lastTs = allowCacheFirst ? getScopeLastSyncTs(scopeSig) : 0;
+  let useCacheFirst =
+    !forceServer && allowCacheFirst && lastTs > 0 && Date.now() - lastTs < STUDENT_TEACHER_CACHE_TTL_MS;
+
+  inFlightScopeSignature = scopeSig;
   preferLocalCacheForActiveLoad = useCacheFirst;
   try {
-    await runScopedDataLoad(bridge, scope);
-    if (scope.role !== 'none' && !isQuotaPaused() && !useCacheFirst) {
-      markScopeSyncedNow(scopeSig);
+    let result = await runScopedDataLoad(bridge, scope);
+
+    // If cache-first yielded empty or errored (e.g., partial/cleared cache), retry immediately against live server
+    if (useCacheFirst && !isQuotaPaused() && (result.hadError || result.totalDocs === 0)) {
+      useCacheFirst = false;
+      preferLocalCacheForActiveLoad = false;
+      result = await runScopedDataLoad(bridge, scope);
+    }
+
+    if (scope.role === 'none') {
+      lastLoadedScopeSignature = 'none';
+    } else if (!isQuotaPaused() && !result.hadError) {
+      lastLoadedScopeSignature = scopeSig;
+      if (!useCacheFirst && allowCacheFirst && result.totalDocs > 0) {
+        markScopeSyncedNow(scopeSig);
+      }
+      bridge.onSyncStatusChange?.('synced');
     }
   } finally {
     preferLocalCacheForActiveLoad = false;
+    if (inFlightScopeSignature === scopeSig) {
+      inFlightScopeSignature = '';
+    }
   }
 }
 
-async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope): Promise<void> {
+async function runScopedDataLoad(
+  bridge: SvisCloudBridge,
+  scope: SvisSyncScope
+): Promise<{ hadError: boolean; totalDocs: number }> {
   detachDataListeners();
   const gen = scopeLoadGeneration;
   lastSyncedArrayDocs.clear();
@@ -1547,9 +1660,11 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
   bridge.clearSensitiveSnapshots?.();
 
   if (scope.role === 'none') {
-    return;
+    return { hadError: false, totalDocs: 0 };
   }
 
+  let hadError = false;
+  let totalDocs = 0;
   const cfgByKey = new Map(ARRAY_COLLECTION_MAP.map((c) => [c.bridgeKey, c]));
 
   if (scope.role === 'student') {
@@ -1558,18 +1673,20 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
     if (studStorageKey && scope.studentId) {
       try {
         const docSnap = await getDocQuotaSafe(doc(db, 'students', toSafeId(scope.studentId)));
-        if (gen !== scopeLoadGeneration) return;
+        if (gen !== scopeLoadGeneration) return { hadError, totalDocs };
         const docs = docSnap.exists()
           ? [{ id: docSnap.id, data: docSnap.data() as Record<string, unknown> }]
           : [];
+        totalDocs += docs.length;
         applyArraySnapshot(bridge, studCfg, studStorageKey, docs);
       } catch (error) {
+        hadError = true;
         handleCloudReadError(error, OperationType.GET, `students/${scope.studentId}`);
       }
     }
-    if (gen !== scopeLoadGeneration) return;
+    if (gen !== scopeLoadGeneration) return { hadError, totalDocs };
 
-    const tasks: Promise<void>[] = [];
+    const tasks: Array<Promise<{ hadError: boolean; count: number }>> = [];
 
     for (const bk of ['HOMEWORK', 'LESSON_PLANS', 'SYLLABUS']) {
       const cfg = cfgByKey.get(bk);
@@ -1588,7 +1705,7 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
     if (ptStorageKey && scope.studentId) {
       tasks.push(
         (async () => {
-          if (gen !== scopeLoadGeneration) return;
+          if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
           try {
             const snapshot = await getDocsQuotaSafe(
               query(
@@ -1598,14 +1715,16 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
                 limit(30)
               )
             );
-            if (gen !== scopeLoadGeneration) return;
+            if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
             const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
             snapshot.forEach((docSnap) => {
               docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
             });
             applyArraySnapshot(bridge, ptCfg, ptStorageKey, docs);
+            return { hadError: false, count: docs.length };
           } catch (error) {
             handleCloudReadError(error, OperationType.LIST, 'parent_teacher_notes');
+            return { hadError: true, count: 0 };
           }
         })()
       );
@@ -1616,12 +1735,12 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
     if (tchStorageKey) {
       tasks.push(
         (async () => {
-          if (gen !== scopeLoadGeneration) return;
+          if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
           try {
             const snapshot = await getDocsQuotaSafe(
               query(collection(db, 'teachers'), where('schoolId', '==', SCHOOL_ID), limit(60))
             );
-            if (gen !== scopeLoadGeneration) return;
+            if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
             const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
             snapshot.forEach((docSnap) => {
               const d = docSnap.data() as Record<string, unknown>;
@@ -1630,8 +1749,10 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
               }
             });
             applyArraySnapshot(bridge, tchCfg, tchStorageKey, docs, true);
+            return { hadError: false, count: docs.length };
           } catch (error) {
             handleCloudReadError(error, OperationType.LIST, 'teachers');
+            return { hadError: true, count: 0 };
           }
         })()
       );
@@ -1641,8 +1762,12 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
       bridge.applyCloudSnapshot?.(bridge.DB_KEYS.CALL_LOGS, []);
     }
 
-    await Promise.all(tasks);
-    return;
+    const results = await Promise.all(tasks);
+    for (const r of results) {
+      if (r.hadError) hadError = true;
+      totalDocs += r.count;
+    }
+    return { hadError, totalDocs };
   }
 
   if (scope.role === 'teacher') {
@@ -1651,19 +1776,21 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
     if (tchStorageKey && scope.teacherId) {
       try {
         const docSnap = await getDocQuotaSafe(doc(db, 'teachers', toSafeId(scope.teacherId)));
-        if (gen !== scopeLoadGeneration) return;
+        if (gen !== scopeLoadGeneration) return { hadError, totalDocs };
         const docs = docSnap.exists()
           ? [{ id: docSnap.id, data: { ...(docSnap.data() as Record<string, unknown>), password: '' } }]
           : [];
+        totalDocs += docs.length;
         applyArraySnapshot(bridge, tchCfg, tchStorageKey, docs, true);
       } catch (error) {
+        hadError = true;
         handleCloudReadError(error, OperationType.GET, `teachers/${scope.teacherId}`);
       }
     }
-    if (gen !== scopeLoadGeneration) return;
+    if (gen !== scopeLoadGeneration) return { hadError, totalDocs };
 
     const classes = Array.isArray(scope.assignedClasses) ? scope.assignedClasses : [];
-    const tasks: Promise<void>[] = [];
+    const tasks: Array<Promise<{ hadError: boolean; count: number }>> = [];
     for (const bk of ['STUDENTS', 'HOMEWORK', 'LESSON_PLANS', 'SYLLABUS', 'CALL_LOGS', 'PT_NOTES']) {
       const cfg = cfgByKey.get(bk);
       const storageKey = bridge.DB_KEYS[bk];
@@ -1674,28 +1801,34 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
     if (bridge.DB_KEYS.ATTENDANCE) {
       tasks.push(loadMultiClassAttendanceOnce(bridge, bridge.DB_KEYS.ATTENDANCE, classes, gen));
     }
-    await Promise.all(tasks);
-    return;
+    const results = await Promise.all(tasks);
+    for (const r of results) {
+      if (r.hadError) hadError = true;
+      totalDocs += r.count;
+    }
+    return { hadError, totalDocs };
   }
 
-  // scope.role === 'management' (bounded one-time reads — zero unbounded collection scans)
-  const mgmtTasks: Promise<void>[] = [];
+  // scope.role === 'management' (fresh server reads — complete teachers, students, homework, etc.)
+  const mgmtTasks: Array<Promise<{ hadError: boolean; count: number }>> = [];
   for (const cfg of ARRAY_COLLECTION_MAP) {
     const storageKey = bridge.DB_KEYS[cfg.bridgeKey];
     if (!storageKey) continue;
     mgmtTasks.push(
       (async () => {
-        if (gen !== scopeLoadGeneration) return;
+        if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
         try {
           const snapshot = await getDocsQuotaSafe(schoolQuery(cfg.colName, cfg.mgmtLimit));
-          if (gen !== scopeLoadGeneration) return;
+          if (gen !== scopeLoadGeneration) return { hadError: false, count: 0 };
           const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
           snapshot.forEach((docSnap) => {
             docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
           });
           applyArraySnapshot(bridge, cfg, storageKey, docs, false);
+          return { hadError: false, count: docs.length };
         } catch (error) {
           handleCloudReadError(error, OperationType.LIST, cfg.colName);
+          return { hadError: true, count: 0 };
         }
       })()
     );
@@ -1706,12 +1839,23 @@ async function runScopedDataLoad(bridge: SvisCloudBridge, scope: SvisSyncScope):
     mgmtTasks.push(loadMultiClassAttendanceOnce(bridge, attStorageKey, [], gen));
   }
 
-  await Promise.all(mgmtTasks);
+  const results = await Promise.all(mgmtTasks);
+  for (const r of results) {
+    if (r.hadError) hadError = true;
+    totalDocs += r.count;
+  }
+  return { hadError, totalDocs };
 }
 
 function setSyncScope(scope: SvisSyncScope): void {
   const sig = scopeToSignature(scope);
-  if (sig === currentScopeSignature && isBootstrapped) return;
+  if (
+    sig === currentScopeSignature &&
+    isBootstrapped &&
+    (sig === lastLoadedScopeSignature || sig === inFlightScopeSignature)
+  ) {
+    return;
+  }
   currentSyncScope = scope;
   currentScopeSignature = sig;
   const bridge = window.__SVIS_BRIDGE;
@@ -1837,6 +1981,8 @@ async function forceRefreshFromCloud(force = false): Promise<void> {
     quotaExhausted = false;
     quotaExhaustedUntil = 0;
     quotaExhaustedNotified = false;
+    lastLoadedScopeSignature = '';
+    clearCachedSchoolConfig();
     invalidateAllScopeSyncTimestamps();
   }
 
@@ -2681,15 +2827,19 @@ async function initFirebaseSync(): Promise<void> {
     const initialScope = currentScopeSignature !== 'none'
       ? currentSyncScope
       : resolveInitialScopeFromStorage(bridge);
+    const initialSig = scopeToSignature(initialScope);
     currentSyncScope = initialScope;
-    currentScopeSignature = scopeToSignature(initialScope);
-    if (initialScope.role === 'management' && !quotaExhausted) {
+    currentScopeSignature = initialSig;
+    if (initialScope.role === 'management' && !isQuotaPaused()) {
       await seedDefaultsIfFresh(bridge);
     }
     await attachListenersForScope(bridge, initialScope);
     isBootstrapped = true;
     resolveBootstrapReady?.();
-    if (!quotaExhausted) {
+    if (currentScopeSignature !== initialSig) {
+      void attachListenersForScope(bridge, currentSyncScope);
+    }
+    if (!isQuotaPaused()) {
       bridge.onSyncStatusChange?.('synced');
     }
 
@@ -2698,12 +2848,13 @@ async function initFirebaseSync(): Promise<void> {
       if (document.visibilityState === 'hidden') {
         lastHiddenAt = Date.now();
       } else if (document.visibilityState === 'visible') {
-        if (!quotaExhausted && lastHiddenAt > 0 && Date.now() - lastHiddenAt > 1_800_000) {
+        if (!isQuotaPaused() && lastHiddenAt > 0 && Date.now() - lastHiddenAt > 1_800_000) {
           void forceRefreshFromCloud();
         }
       }
     });
   } catch (err) {
+    isBootstrapped = true;
     if (isQuotaExceededError(err)) {
       notifyQuotaExhaustedOnce();
     } else {
