@@ -9,6 +9,9 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   collection,
   doc,
   getDoc,
@@ -16,11 +19,11 @@ import {
   getDocs,
   setDoc,
   deleteDoc,
-  onSnapshot,
   writeBatch,
   query,
   where,
   limit,
+  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -31,13 +34,32 @@ import {
 } from './utils/dailyQuizBank';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function createCachedFirestore(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createCachedFirestore();
 export const auth = getAuth(app);
 
 const SCHOOL_ID = 'svis_main';
 const BOOTSTRAP_ADMIN_EMAIL = '1231shub@gmail.com';
 const CLOUD_FILE_CHUNK_SIZE = 400000; // 400KB per chunk (safely below Firestore 1MB doc limit)
 const MAX_CLOUD_FILE_CHUNKS = 25;     // Up to ~10MB base64 (~7MB raw binary file)
+const SCHOOL_CONFIG_CACHE_KEY = 'svis_school_config_cache_v1';
+const SCHOOL_CONFIG_TTL_MS = 30 * 60 * 1000; // 30 minutes local cache to save daily read units
 
 export enum OperationType {
   CREATE = 'create',
@@ -65,11 +87,43 @@ export interface FirestoreErrorInfo {
   };
 }
 
+let quotaExhausted = false;
+let quotaExhaustedNotified = false;
+
+export function isQuotaExceededError(error: unknown): boolean {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code || '').toLowerCase()
+      : '';
+  const msg = (error instanceof Error ? error.message : String(error || '')).toLowerCase();
+  return (
+    code.includes('resource-exhausted') ||
+    msg.includes('quota limit exceeded') ||
+    msg.includes('quota exceeded') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('free daily read units') ||
+    msg.includes('free daily write units')
+  );
+}
+
+function notifyQuotaExhaustedOnce(): void {
+  quotaExhausted = true;
+  if (quotaExhaustedNotified) return;
+  quotaExhaustedNotified = true;
+  console.warn(
+    'Firestore daily free-tier quota exceeded. Pausing further cloud reads until quota resets (midnight Pacific) or database is upgraded.'
+  );
+  window.__SVIS_BRIDGE?.onSyncStatusChange?.('quota_exceeded');
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  if (isQuotaExceededError(error)) {
+    notifyQuotaExhaustedOnce();
+  }
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -89,6 +143,22 @@ export function handleFirestoreError(
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
+}
+
+function handleCloudReadError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): void {
+  if (isQuotaExceededError(error)) {
+    notifyQuotaExhaustedOnce();
+    return;
+  }
+  try {
+    handleFirestoreError(error, operationType, path);
+  } catch {
+    window.__SVIS_BRIDGE?.onSyncStatusChange?.('error');
+  }
 }
 
 const VALID_SECTIONS = ['Section A', 'Section B', 'Section C', 'Section D'] as const;
@@ -258,22 +328,6 @@ function sanitizeSyllabus(raw: Record<string, unknown>, idx = 0) {
   };
 }
 
-function sanitizeBookIndex(raw: Record<string, unknown>, idx = 0) {
-  const id = toSafeId(raw.id || `bi_${idx}`, 'bi');
-  return {
-    id,
-    schoolId: SCHOOL_ID,
-    targetClass: clampReqStr(raw.targetClass, 1, 30, 'Class 5'),
-    section: normSection(raw.section),
-    subject: clampReqStr(raw.subject, 1, 100, 'General'),
-    chapterNo: clampReqStr(raw.chapterNo, 1, 30, '1'),
-    chapterName: clampReqStr(raw.chapterName, 1, 250, 'Chapter'),
-    createdBy: clampStr(raw.createdBy, 120),
-    teacherId: clampStr(raw.teacherId, 128),
-    createdAt: clampStr(raw.createdAt, 30),
-  };
-}
-
 function sanitizeCallLog(raw: Record<string, unknown>, idx = 0) {
   const id = toSafeId(raw.id || `call_${idx}`, 'call');
   const durRaw = Number(raw.durationSec);
@@ -438,7 +492,7 @@ interface SvisCloudBridge {
   applyCloudSnapshot?: (storageKey: string, value: unknown) => void;
   clearSensitiveSnapshots?: () => void;
   onCloudUpdate?: (updatedKeys: string[]) => void;
-  onSyncStatusChange?: (status: 'connecting' | 'synced' | 'error') => void;
+  onSyncStatusChange?: (status: 'connecting' | 'synced' | 'error' | 'quota_exceeded') => void;
 }
 
 declare global {
@@ -538,16 +592,17 @@ const ARRAY_COLLECTION_MAP: Array<{
   bridgeKey: string;
   colName: string;
   classField?: string;
+  perClassLimit: number;
+  mgmtLimit: number;
   sanitize: (item: Record<string, unknown>, idx: number) => Record<string, unknown>;
 }> = [
-  { bridgeKey: 'STUDENTS', colName: 'students', classField: 'studentClass', sanitize: sanitizeStudent },
-  { bridgeKey: 'TEACHERS', colName: 'teachers', sanitize: sanitizeTeacher },
-  { bridgeKey: 'HOMEWORK', colName: 'homework', classField: 'hwClass', sanitize: sanitizeHomework },
-  { bridgeKey: 'LESSON_PLANS', colName: 'lesson_plans', classField: 'planClass', sanitize: sanitizeLessonPlan },
-  { bridgeKey: 'SYLLABUS', colName: 'syllabus', classField: 'targetClass', sanitize: sanitizeSyllabus },
-  { bridgeKey: 'BOOK_INDEX', colName: 'book_index', classField: 'targetClass', sanitize: sanitizeBookIndex },
-  { bridgeKey: 'CALL_LOGS', colName: 'call_logs', classField: 'studentClass', sanitize: sanitizeCallLog },
-  { bridgeKey: 'PT_NOTES', colName: 'parent_teacher_notes', classField: 'studentClass', sanitize: sanitizeParentTeacherNote },
+  { bridgeKey: 'STUDENTS', colName: 'students', classField: 'studentClass', perClassLimit: 120, mgmtLimit: 600, sanitize: sanitizeStudent },
+  { bridgeKey: 'TEACHERS', colName: 'teachers', perClassLimit: 80, mgmtLimit: 120, sanitize: sanitizeTeacher },
+  { bridgeKey: 'HOMEWORK', colName: 'homework', classField: 'hwClass', perClassLimit: 45, mgmtLimit: 200, sanitize: sanitizeHomework },
+  { bridgeKey: 'LESSON_PLANS', colName: 'lesson_plans', classField: 'planClass', perClassLimit: 45, mgmtLimit: 180, sanitize: sanitizeLessonPlan },
+  { bridgeKey: 'SYLLABUS', colName: 'syllabus', classField: 'targetClass', perClassLimit: 60, mgmtLimit: 250, sanitize: sanitizeSyllabus },
+  { bridgeKey: 'CALL_LOGS', colName: 'call_logs', classField: 'studentClass', perClassLimit: 50, mgmtLimit: 180, sanitize: sanitizeCallLog },
+  { bridgeKey: 'PT_NOTES', colName: 'parent_teacher_notes', classField: 'studentClass', perClassLimit: 40, mgmtLimit: 150, sanitize: sanitizeParentTeacherNote },
 ];
 
 const lastSyncedArrayDocs = new Map<string, Map<string, string>>();
@@ -566,7 +621,7 @@ let resolveBootstrapReady: (() => void) | null = null;
 const bootstrapReadyPromise = new Promise<void>((resolve) => {
   resolveBootstrapReady = resolve;
 });
-let configUnsubscriber: Unsubscribe | null = null;
+let scopeLoadGeneration = 0;
 const dataUnsubscribers: Unsubscribe[] = [];
 let currentSyncScope: SvisSyncScope = { role: 'none' };
 let currentScopeSignature = 'none';
@@ -578,6 +633,7 @@ function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
     bridge.DB_KEYS.TEACHER_SESSION,
     bridge.DB_KEYS.MGMT_SESSION,
     bridge.DB_KEYS.ACTIVE_PORTAL,
+    SCHOOL_CONFIG_CACHE_KEY,
   ]);
   try {
     for (const key of Object.values(bridge.DB_KEYS)) {
@@ -590,8 +646,16 @@ function purgeLegacyLocalSchoolData(bridge: SvisCloudBridge): void {
   }
 }
 
-function schoolQuery(colName: string) {
-  return query(collection(db, colName), where('schoolId', '==', SCHOOL_ID));
+function schoolQuery(colName: string, maxDocs = 200) {
+  return query(collection(db, colName), where('schoolId', '==', SCHOOL_ID), limit(maxDocs));
+}
+
+function clearCachedSchoolConfig(): void {
+  try {
+    localStorage.removeItem(SCHOOL_CONFIG_CACHE_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
 }
 
 function beginPendingWrite(key: string): void {
@@ -1108,149 +1172,222 @@ function applyArraySnapshot(
   }
 }
 
-function attachConfigListener(bridge: SvisCloudBridge): void {
-  if (configUnsubscriber) return;
-  configUnsubscriber = onSnapshot(
-    schoolQuery('school_config'),
-    (snapshot) => {
-      const updatedKeys: string[] = [];
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data() as Record<string, unknown>;
-        if (docSnap.id === 'subjects') {
-          if (Array.isArray(data.subjects) && bridge.DB_KEYS.SUBJECTS && !hasPendingWrite(bridge.DB_KEYS.SUBJECTS)) {
-            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SUBJECTS, data.subjects);
-            updatedKeys.push(bridge.DB_KEYS.SUBJECTS);
+interface CachedSchoolConfigPayload {
+  savedAt: number;
+  subjects?: unknown[];
+  classSubjects?: Record<string, unknown>;
+  waGroups?: Record<string, unknown>;
+  logoUrl?: string;
+  logoFileId?: string;
+  mgmtPassHash?: string;
+}
+
+function applySchoolConfigPayload(
+  bridge: SvisCloudBridge,
+  payload: CachedSchoolConfigPayload
+): void {
+  const updatedKeys: string[] = [];
+  if (Array.isArray(payload.subjects) && bridge.DB_KEYS.SUBJECTS && !hasPendingWrite(bridge.DB_KEYS.SUBJECTS)) {
+    bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SUBJECTS, payload.subjects);
+    updatedKeys.push(bridge.DB_KEYS.SUBJECTS);
+  }
+  if (
+    payload.classSubjects &&
+    typeof payload.classSubjects === 'object' &&
+    !Array.isArray(payload.classSubjects) &&
+    bridge.DB_KEYS.CLASS_SUBJECTS &&
+    !hasPendingWrite(bridge.DB_KEYS.CLASS_SUBJECTS)
+  ) {
+    bridge.applyCloudSnapshot?.(bridge.DB_KEYS.CLASS_SUBJECTS, payload.classSubjects);
+    updatedKeys.push(bridge.DB_KEYS.CLASS_SUBJECTS);
+  }
+  if (payload.waGroups && bridge.DB_KEYS.WA_GROUPS && !hasPendingWrite(bridge.DB_KEYS.WA_GROUPS)) {
+    bridge.applyCloudSnapshot?.(bridge.DB_KEYS.WA_GROUPS, payload.waGroups);
+    updatedKeys.push(bridge.DB_KEYS.WA_GROUPS);
+  }
+  if (bridge.DB_KEYS.SCHOOL_LOGO && !hasPendingWrite(bridge.DB_KEYS.SCHOOL_LOGO)) {
+    const logoUrl = String(payload.logoUrl || '');
+    const logoFileId = String(payload.logoFileId || '');
+    if (logoUrl) {
+      bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
+      updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
+    } else if (logoFileId && !quotaExhausted) {
+      void loadCloudFile(logoFileId)
+        .then((loaded) => {
+          if (loaded?.dataUrl) {
+            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, loaded.dataUrl);
+            bridge.onCloudUpdate?.([bridge.DB_KEYS.SCHOOL_LOGO]);
           }
-          if (
-            data.classSubjects &&
-            typeof data.classSubjects === 'object' &&
-            !Array.isArray(data.classSubjects) &&
-            bridge.DB_KEYS.CLASS_SUBJECTS &&
-            !hasPendingWrite(bridge.DB_KEYS.CLASS_SUBJECTS)
-          ) {
-            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.CLASS_SUBJECTS, data.classSubjects);
-            updatedKeys.push(bridge.DB_KEYS.CLASS_SUBJECTS);
-          }
-        } else if (docSnap.id === 'wa_groups' && data.waGroups && bridge.DB_KEYS.WA_GROUPS) {
-          if (!hasPendingWrite(bridge.DB_KEYS.WA_GROUPS)) {
-            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.WA_GROUPS, data.waGroups);
-            updatedKeys.push(bridge.DB_KEYS.WA_GROUPS);
-          }
-        } else if (docSnap.id === 'logo' && bridge.DB_KEYS.SCHOOL_LOGO) {
-          if (!hasPendingWrite(bridge.DB_KEYS.SCHOOL_LOGO)) {
-            const logoUrl = String(data.logoUrl || '');
-            const logoFileId = String(data.logoFileId || '');
-            if (logoFileId) {
-              void loadCloudFile(logoFileId).then((loaded) => {
-                if (loaded?.dataUrl) {
-                  bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, loaded.dataUrl);
-                  bridge.onCloudUpdate?.([bridge.DB_KEYS.SCHOOL_LOGO]);
-                }
-              });
-            } else {
-              bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, logoUrl);
-              updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
-            }
-          }
-        } else if (docSnap.id === 'mgmt_auth' && typeof data.mgmtPassHash === 'string' && bridge.DB_KEYS.MGMT_PASS_HASH) {
-          if (!hasPendingWrite(bridge.DB_KEYS.MGMT_PASS_HASH)) {
-            bridge.applyCloudSnapshot?.(bridge.DB_KEYS.MGMT_PASS_HASH, data.mgmtPassHash);
-            updatedKeys.push(bridge.DB_KEYS.MGMT_PASS_HASH);
-          }
-        }
-      });
-      if (updatedKeys.length > 0) {
-        bridge.onCloudUpdate?.(updatedKeys);
-      }
-    },
-    (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'school_config');
+        })
+        .catch(() => undefined);
+    } else {
+      bridge.applyCloudSnapshot?.(bridge.DB_KEYS.SCHOOL_LOGO, '');
+      updatedKeys.push(bridge.DB_KEYS.SCHOOL_LOGO);
     }
-  );
+  }
+  if (typeof payload.mgmtPassHash === 'string' && payload.mgmtPassHash && bridge.DB_KEYS.MGMT_PASS_HASH) {
+    if (!hasPendingWrite(bridge.DB_KEYS.MGMT_PASS_HASH)) {
+      bridge.applyCloudSnapshot?.(bridge.DB_KEYS.MGMT_PASS_HASH, payload.mgmtPassHash);
+      updatedKeys.push(bridge.DB_KEYS.MGMT_PASS_HASH);
+    }
+  }
+  if (updatedKeys.length > 0) {
+    bridge.onCloudUpdate?.(updatedKeys);
+  }
+}
+
+async function loadSchoolConfigOnce(bridge: SvisCloudBridge, force = false): Promise<void> {
+  if (!force) {
+    try {
+      const raw = localStorage.getItem(SCHOOL_CONFIG_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as CachedSchoolConfigPayload;
+        if (parsed && typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt < SCHOOL_CONFIG_TTL_MS) {
+          applySchoolConfigPayload(bridge, parsed);
+          return;
+        }
+      }
+    } catch {
+      // Ignore corrupt local cache
+    }
+  }
+
+  if (quotaExhausted) return;
+
+  try {
+    const snapshot = await getDocs(schoolQuery('school_config', 10));
+    const payload: CachedSchoolConfigPayload = { savedAt: Date.now() };
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data() as Record<string, unknown>;
+      if (docSnap.id === 'subjects') {
+        if (Array.isArray(data.subjects)) payload.subjects = data.subjects;
+        if (data.classSubjects && typeof data.classSubjects === 'object' && !Array.isArray(data.classSubjects)) {
+          payload.classSubjects = data.classSubjects as Record<string, unknown>;
+        }
+      } else if (docSnap.id === 'wa_groups' && data.waGroups && typeof data.waGroups === 'object') {
+        payload.waGroups = data.waGroups as Record<string, unknown>;
+      } else if (docSnap.id === 'logo') {
+        payload.logoUrl = String(data.logoUrl || '');
+        payload.logoFileId = String(data.logoFileId || '');
+      } else if (docSnap.id === 'mgmt_auth' && typeof data.mgmtPassHash === 'string') {
+        payload.mgmtPassHash = data.mgmtPassHash;
+      }
+    });
+
+    applySchoolConfigPayload(bridge, payload);
+
+    try {
+      localStorage.setItem(SCHOOL_CONFIG_CACHE_KEY, JSON.stringify(payload));
+    } catch {
+      try {
+        localStorage.setItem(SCHOOL_CONFIG_CACHE_KEY, JSON.stringify({ ...payload, logoUrl: '' }));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  } catch (error) {
+    handleCloudReadError(error, OperationType.LIST, 'school_config');
+  }
 }
 
 function detachDataListeners(): void {
+  scopeLoadGeneration++;
   while (dataUnsubscribers.length > 0) {
     const unsub = dataUnsubscribers.pop();
     if (unsub) unsub();
   }
 }
 
-function attachMultiClassArrayListener(
+async function loadMultiClassArrayOnce(
   bridge: SvisCloudBridge,
   cfg: (typeof ARRAY_COLLECTION_MAP)[number],
   storageKey: string,
-  classes: string[]
-): void {
+  classes: string[],
+  gen: number
+): Promise<void> {
+  if (quotaExhausted || gen !== scopeLoadGeneration) return;
+
   const uniqueClasses = Array.from(new Set(classes.filter(Boolean)));
-  if (!cfg.classField || uniqueClasses.length === 0 || uniqueClasses.length > 8) {
-    const unsub = onSnapshot(
-      schoolQuery(cfg.colName),
-      (snapshot) => {
-        const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
-        snapshot.forEach((docSnap) => {
-          docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
-        });
-        applyArraySnapshot(bridge, cfg, storageKey, docs);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, cfg.colName);
-      }
-    );
-    dataUnsubscribers.push(unsub);
+  if (!cfg.classField || uniqueClasses.length === 0 || uniqueClasses.length > 6) {
+    try {
+      const snapshot = await getDocs(schoolQuery(cfg.colName, cfg.mgmtLimit));
+      if (gen !== scopeLoadGeneration) return;
+      const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
+      snapshot.forEach((docSnap) => {
+        docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
+      });
+      applyArraySnapshot(bridge, cfg, storageKey, docs);
+    } catch (error) {
+      handleCloudReadError(error, OperationType.LIST, cfg.colName);
+    }
     return;
   }
 
-  const perClassDocs = new Map<string, Array<{ id: string; data: Record<string, unknown> }>>();
-  const emitMerged = () => {
-    const mergedById = new Map<string, Record<string, unknown>>();
-    for (const list of perClassDocs.values()) {
-      for (const entry of list) {
-        mergedById.set(entry.id, entry.data);
-      }
-    }
-    const mergedDocs = Array.from(mergedById.entries()).map(([id, data]) => ({ id, data }));
-    applyArraySnapshot(bridge, cfg, storageKey, mergedDocs);
-  };
-
+  const mergedById = new Map<string, Record<string, unknown>>();
   for (const cls of uniqueClasses) {
-    const q = query(
-      collection(db, cfg.colName),
-      where('schoolId', '==', SCHOOL_ID),
-      where(cfg.classField, '==', cls),
-      limit(200)
-    );
-    const unsub = onSnapshot(
-      q,
-      (snapshot) => {
-        const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
-        snapshot.forEach((docSnap) => {
-          docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
-        });
-        perClassDocs.set(cls, docs);
-        emitMerged();
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, cfg.colName);
-      }
-    );
-    dataUnsubscribers.push(unsub);
+    if (quotaExhausted || gen !== scopeLoadGeneration) return;
+    try {
+      const q = query(
+        collection(db, cfg.colName),
+        where('schoolId', '==', SCHOOL_ID),
+        where(cfg.classField, '==', cls),
+        limit(cfg.perClassLimit)
+      );
+      const snapshot = await getDocs(q);
+      if (gen !== scopeLoadGeneration) return;
+      snapshot.forEach((docSnap) => {
+        mergedById.set(docSnap.id, docSnap.data() as Record<string, unknown>);
+      });
+    } catch (error) {
+      handleCloudReadError(error, OperationType.LIST, cfg.colName);
+      if (quotaExhausted) return;
+    }
   }
+
+  if (gen !== scopeLoadGeneration) return;
+  const mergedDocs = Array.from(mergedById.entries()).map(([id, data]) => ({ id, data }));
+  applyArraySnapshot(bridge, cfg, storageKey, mergedDocs);
 }
 
-function attachMultiClassAttendanceListener(
+async function loadMultiClassAttendanceOnce(
   bridge: SvisCloudBridge,
   attStorageKey: string,
-  classes: string[]
-): void {
+  classes: string[],
+  gen: number
+): Promise<void> {
+  if (quotaExhausted || gen !== scopeLoadGeneration) return;
+
   const uniqueClasses = Array.from(new Set(classes.filter(Boolean)));
-  if (uniqueClasses.length === 0 || uniqueClasses.length > 8) {
-    const unsubAtt = onSnapshot(
-      schoolQuery('attendance_days'),
-      (snapshot) => {
-        if (hasPendingWrite(attStorageKey)) return;
-        const attMap: Record<string, Record<string, unknown>> = {};
-        const nextAttJson = new Map<string, string>();
+  const attMap: Record<string, Record<string, unknown>> = {};
+  const nextAttJson = new Map<string, string>();
+
+  if (uniqueClasses.length === 0 || uniqueClasses.length > 6) {
+    try {
+      const snapshot = await getDocs(schoolQuery('attendance_days', 180));
+      if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) return;
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data() as Record<string, unknown>;
+        const originalKey = String(data.key || docSnap.id);
+        const clean = sanitizeAttendanceDay(originalKey, data);
+        attMap[originalKey] = clean;
+        nextAttJson.set(docSnap.id, canonicalJson(clean));
+      });
+    } catch (error) {
+      handleCloudReadError(error, OperationType.LIST, 'attendance_days');
+      return;
+    }
+  } else {
+    for (const cls of uniqueClasses) {
+      if (quotaExhausted || gen !== scopeLoadGeneration) return;
+      try {
+        const q = query(
+          collection(db, 'attendance_days'),
+          where('schoolId', '==', SCHOOL_ID),
+          where('targetClass', '==', cls),
+          limit(60)
+        );
+        const snapshot = await getDocs(q);
+        if (gen !== scopeLoadGeneration) return;
         snapshot.forEach((docSnap) => {
           const data = docSnap.data() as Record<string, unknown>;
           const originalKey = String(data.key || docSnap.id);
@@ -1258,228 +1395,189 @@ function attachMultiClassAttendanceListener(
           attMap[originalKey] = clean;
           nextAttJson.set(docSnap.id, canonicalJson(clean));
         });
-        if (mapsEqual(lastSyncedAttDocs, nextAttJson)) return;
-        lastSyncedAttDocs.clear();
-        for (const [k, v] of nextAttJson.entries()) lastSyncedAttDocs.set(k, v);
-        bridge.applyCloudSnapshot?.(attStorageKey, attMap);
-        bridge.onCloudUpdate?.([attStorageKey]);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'attendance_days');
-      }
-    );
-    dataUnsubscribers.push(unsubAtt);
-    return;
-  }
-
-  const perClassDocs = new Map<string, Array<{ id: string; data: Record<string, unknown> }>>();
-  const emitMergedAtt = () => {
-    if (hasPendingWrite(attStorageKey)) return;
-    const attMap: Record<string, Record<string, unknown>> = {};
-    const nextAttJson = new Map<string, string>();
-    for (const list of perClassDocs.values()) {
-      for (const entry of list) {
-        const originalKey = String(entry.data.key || entry.id);
-        const clean = sanitizeAttendanceDay(originalKey, entry.data);
-        attMap[originalKey] = clean;
-        nextAttJson.set(entry.id, canonicalJson(clean));
+      } catch (error) {
+        handleCloudReadError(error, OperationType.LIST, 'attendance_days');
+        if (quotaExhausted) return;
       }
     }
-    if (mapsEqual(lastSyncedAttDocs, nextAttJson)) return;
-    lastSyncedAttDocs.clear();
-    for (const [k, v] of nextAttJson.entries()) lastSyncedAttDocs.set(k, v);
-    bridge.applyCloudSnapshot?.(attStorageKey, attMap);
-    bridge.onCloudUpdate?.([attStorageKey]);
-  };
-
-  for (const cls of uniqueClasses) {
-    const q = query(
-      collection(db, 'attendance_days'),
-      where('schoolId', '==', SCHOOL_ID),
-      where('targetClass', '==', cls),
-      limit(180)
-    );
-    const unsub = onSnapshot(
-      q,
-      (snapshot) => {
-        const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
-        snapshot.forEach((docSnap) => {
-          docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
-        });
-        perClassDocs.set(cls, docs);
-        emitMergedAtt();
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'attendance_days');
-      }
-    );
-    dataUnsubscribers.push(unsub);
   }
+
+  if (gen !== scopeLoadGeneration || hasPendingWrite(attStorageKey)) return;
+  if (mapsEqual(lastSyncedAttDocs, nextAttJson)) return;
+  lastSyncedAttDocs.clear();
+  for (const [k, v] of nextAttJson.entries()) lastSyncedAttDocs.set(k, v);
+  bridge.applyCloudSnapshot?.(attStorageKey, attMap);
+  bridge.onCloudUpdate?.([attStorageKey]);
 }
 
-function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncScope): void {
+async function attachListenersForScope(bridge: SvisCloudBridge, scope: SvisSyncScope): Promise<void> {
   detachDataListeners();
+  const gen = scopeLoadGeneration;
   lastSyncedArrayDocs.clear();
   lastSyncedAttDocs.clear();
   bridge.clearSensitiveSnapshots?.();
 
-  if (scope.role === 'none') {
-    // Unauthenticated / Login screen: ZERO student PII, ZERO parent phones, ZERO teacher passwords loaded!
+  if (scope.role === 'none' || quotaExhausted) {
     return;
   }
 
   const cfgByKey = new Map(ARRAY_COLLECTION_MAP.map((c) => [c.bridgeKey, c]));
 
   if (scope.role === 'student') {
-    // 1. ONLY this student's own single document (zero other students' phone numbers or DOBs!)
     const studCfg = cfgByKey.get('STUDENTS')!;
     const studStorageKey = bridge.DB_KEYS.STUDENTS;
-    if (studStorageKey && scope.studentId) {
-      const unsubStud = onSnapshot(
-        doc(db, 'students', toSafeId(scope.studentId)),
-        (docSnap) => {
-          const docs = docSnap.exists()
-            ? [{ id: docSnap.id, data: docSnap.data() as Record<string, unknown> }]
-            : [];
-          applyArraySnapshot(bridge, studCfg, studStorageKey, docs);
-        },
-        (error) => {
-          handleFirestoreError(error, OperationType.GET, `students/${scope.studentId}`);
-        }
-      );
-      dataUnsubscribers.push(unsubStud);
+    if (studStorageKey && scope.studentId && !quotaExhausted) {
+      try {
+        const docSnap = await getDoc(doc(db, 'students', toSafeId(scope.studentId)));
+        if (gen !== scopeLoadGeneration) return;
+        const docs = docSnap.exists()
+          ? [{ id: docSnap.id, data: docSnap.data() as Record<string, unknown> }]
+          : [];
+        applyArraySnapshot(bridge, studCfg, studStorageKey, docs);
+      } catch (error) {
+        handleCloudReadError(error, OperationType.GET, `students/${scope.studentId}`);
+      }
     }
+    if (quotaExhausted || gen !== scopeLoadGeneration) return;
 
-    // 2. ONLY this student's own Parent-Teacher notes (bounded for quota efficiency)
-    const ptCfg = cfgByKey.get('PT_NOTES')!;
-    const ptStorageKey = bridge.DB_KEYS.PT_NOTES;
-    if (ptStorageKey && scope.studentId) {
-      const unsubPt = onSnapshot(
-        query(
-          collection(db, 'parent_teacher_notes'),
-          where('schoolId', '==', SCHOOL_ID),
-          where('studentId', '==', scope.studentId),
-          limit(60)
-        ),
-        (snapshot) => {
-          const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
-          snapshot.forEach((docSnap) => {
-            docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
-          });
-          applyArraySnapshot(bridge, ptCfg, ptStorageKey, docs);
-        },
-        (error) => {
-          handleFirestoreError(error, OperationType.LIST, 'parent_teacher_notes');
-        }
-      );
-      dataUnsubscribers.push(unsubPt);
-    }
+    const tasks: Promise<void>[] = [];
 
-    // 3. Class-scoped academic content ONLY (Homework, Lesson Plans, Syllabus, Book Index, Attendance)
-    for (const bk of ['HOMEWORK', 'LESSON_PLANS', 'SYLLABUS', 'BOOK_INDEX']) {
+    for (const bk of ['HOMEWORK', 'LESSON_PLANS', 'SYLLABUS']) {
       const cfg = cfgByKey.get(bk);
       const storageKey = bridge.DB_KEYS[bk];
       if (cfg && storageKey) {
-        attachMultiClassArrayListener(bridge, cfg, storageKey, [scope.studentClass]);
+        tasks.push(loadMultiClassArrayOnce(bridge, cfg, storageKey, [scope.studentClass], gen));
       }
     }
+
     if (bridge.DB_KEYS.ATTENDANCE) {
-      attachMultiClassAttendanceListener(bridge, bridge.DB_KEYS.ATTENDANCE, [scope.studentClass]);
+      tasks.push(loadMultiClassAttendanceOnce(bridge, bridge.DB_KEYS.ATTENDANCE, [scope.studentClass], gen));
     }
 
-    // 4. Teacher names ONLY (passwords STRICTLY stripped, one-time bounded read instead of 800 live listeners)
+    const ptCfg = cfgByKey.get('PT_NOTES')!;
+    const ptStorageKey = bridge.DB_KEYS.PT_NOTES;
+    if (ptStorageKey && scope.studentId) {
+      tasks.push(
+        (async () => {
+          if (quotaExhausted || gen !== scopeLoadGeneration) return;
+          try {
+            const snapshot = await getDocs(
+              query(
+                collection(db, 'parent_teacher_notes'),
+                where('schoolId', '==', SCHOOL_ID),
+                where('studentId', '==', scope.studentId),
+                limit(30)
+              )
+            );
+            if (gen !== scopeLoadGeneration) return;
+            const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
+            snapshot.forEach((docSnap) => {
+              docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
+            });
+            applyArraySnapshot(bridge, ptCfg, ptStorageKey, docs);
+          } catch (error) {
+            handleCloudReadError(error, OperationType.LIST, 'parent_teacher_notes');
+          }
+        })()
+      );
+    }
+
     const tchCfg = cfgByKey.get('TEACHERS')!;
     const tchStorageKey = bridge.DB_KEYS.TEACHERS;
     if (tchStorageKey) {
-      let cancelled = false;
-      dataUnsubscribers.push(() => {
-        cancelled = true;
-      });
-      void getDocs(
-        query(collection(db, 'teachers'), where('schoolId', '==', SCHOOL_ID), limit(80))
-      )
-        .then((snapshot) => {
-          if (cancelled) return;
-          const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
-          snapshot.forEach((docSnap) => {
-            const d = docSnap.data() as Record<string, unknown>;
-            if (d.status !== 'deleted') {
-              docs.push({ id: docSnap.id, data: { ...d, password: '' } });
-            }
-          });
-          applyArraySnapshot(bridge, tchCfg, tchStorageKey, docs, true);
-        })
-        .catch((error) => {
-          handleFirestoreError(error, OperationType.LIST, 'teachers');
-        });
+      tasks.push(
+        (async () => {
+          if (quotaExhausted || gen !== scopeLoadGeneration) return;
+          try {
+            const snapshot = await getDocs(
+              query(collection(db, 'teachers'), where('schoolId', '==', SCHOOL_ID), limit(60))
+            );
+            if (gen !== scopeLoadGeneration) return;
+            const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
+            snapshot.forEach((docSnap) => {
+              const d = docSnap.data() as Record<string, unknown>;
+              if (d.status !== 'deleted') {
+                docs.push({ id: docSnap.id, data: { ...d, password: '' } });
+              }
+            });
+            applyArraySnapshot(bridge, tchCfg, tchStorageKey, docs, true);
+          } catch (error) {
+            handleCloudReadError(error, OperationType.LIST, 'teachers');
+          }
+        })()
+      );
     }
 
-    // 5. Call logs are NEVER sent to student devices
     if (bridge.DB_KEYS.CALL_LOGS) {
       bridge.applyCloudSnapshot?.(bridge.DB_KEYS.CALL_LOGS, []);
     }
+
+    await Promise.all(tasks);
     return;
   }
 
   if (scope.role === 'teacher') {
-    // 1. ONLY this teacher's own profile document (password stripped — zero other teachers' passwords ever loaded!)
     const tchCfg = cfgByKey.get('TEACHERS')!;
     const tchStorageKey = bridge.DB_KEYS.TEACHERS;
-    if (tchStorageKey && scope.teacherId) {
-      const unsubSelf = onSnapshot(
-        doc(db, 'teachers', toSafeId(scope.teacherId)),
-        (docSnap) => {
-          const docs = docSnap.exists()
-            ? [{ id: docSnap.id, data: { ...(docSnap.data() as Record<string, unknown>), password: '' } }]
-            : [];
-          applyArraySnapshot(bridge, tchCfg, tchStorageKey, docs, true);
-        },
-        (error) => {
-          handleFirestoreError(error, OperationType.GET, `teachers/${scope.teacherId}`);
-        }
-      );
-      dataUnsubscribers.push(unsubSelf);
+    if (tchStorageKey && scope.teacherId && !quotaExhausted) {
+      try {
+        const docSnap = await getDoc(doc(db, 'teachers', toSafeId(scope.teacherId)));
+        if (gen !== scopeLoadGeneration) return;
+        const docs = docSnap.exists()
+          ? [{ id: docSnap.id, data: { ...(docSnap.data() as Record<string, unknown>), password: '' } }]
+          : [];
+        applyArraySnapshot(bridge, tchCfg, tchStorageKey, docs, true);
+      } catch (error) {
+        handleCloudReadError(error, OperationType.GET, `teachers/${scope.teacherId}`);
+      }
     }
+    if (quotaExhausted || gen !== scopeLoadGeneration) return;
 
-    // 2. Strictly allotted-class data ONLY (Students, Homework, Lesson Plans, Syllabus, Book Index, Call Logs, PT Notes, Attendance)
     const classes = Array.isArray(scope.assignedClasses) ? scope.assignedClasses : [];
-    for (const bk of ['STUDENTS', 'HOMEWORK', 'LESSON_PLANS', 'SYLLABUS', 'BOOK_INDEX', 'CALL_LOGS', 'PT_NOTES']) {
+    const tasks: Promise<void>[] = [];
+    for (const bk of ['STUDENTS', 'HOMEWORK', 'LESSON_PLANS', 'SYLLABUS', 'CALL_LOGS', 'PT_NOTES']) {
       const cfg = cfgByKey.get(bk);
       const storageKey = bridge.DB_KEYS[bk];
       if (cfg && storageKey) {
-        attachMultiClassArrayListener(bridge, cfg, storageKey, classes);
+        tasks.push(loadMultiClassArrayOnce(bridge, cfg, storageKey, classes, gen));
       }
     }
     if (bridge.DB_KEYS.ATTENDANCE) {
-      attachMultiClassAttendanceListener(bridge, bridge.DB_KEYS.ATTENDANCE, classes);
+      tasks.push(loadMultiClassAttendanceOnce(bridge, bridge.DB_KEYS.ATTENDANCE, classes, gen));
     }
+    await Promise.all(tasks);
     return;
   }
 
-  // scope.role === 'management' (unlocked via Management Password)
+  // scope.role === 'management' (bounded one-time reads — zero unbounded collection scans)
+  const mgmtTasks: Promise<void>[] = [];
   for (const cfg of ARRAY_COLLECTION_MAP) {
     const storageKey = bridge.DB_KEYS[cfg.bridgeKey];
     if (!storageKey) continue;
-    const unsub = onSnapshot(
-      schoolQuery(cfg.colName),
-      (snapshot) => {
-        const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
-        snapshot.forEach((docSnap) => {
-          docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
-        });
-        applyArraySnapshot(bridge, cfg, storageKey, docs, false);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, cfg.colName);
-      }
+    mgmtTasks.push(
+      (async () => {
+        if (quotaExhausted || gen !== scopeLoadGeneration) return;
+        try {
+          const snapshot = await getDocs(schoolQuery(cfg.colName, cfg.mgmtLimit));
+          if (gen !== scopeLoadGeneration) return;
+          const docs: Array<{ id: string; data: Record<string, unknown> }> = [];
+          snapshot.forEach((docSnap) => {
+            docs.push({ id: docSnap.id, data: docSnap.data() as Record<string, unknown> });
+          });
+          applyArraySnapshot(bridge, cfg, storageKey, docs, false);
+        } catch (error) {
+          handleCloudReadError(error, OperationType.LIST, cfg.colName);
+        }
+      })()
     );
-    dataUnsubscribers.push(unsub);
   }
 
   const attStorageKey = bridge.DB_KEYS.ATTENDANCE;
   if (attStorageKey) {
-    attachMultiClassAttendanceListener(bridge, attStorageKey, []);
+    mgmtTasks.push(loadMultiClassAttendanceOnce(bridge, attStorageKey, [], gen));
   }
+
+  await Promise.all(mgmtTasks);
 }
 
 function setSyncScope(scope: SvisSyncScope): void {
@@ -1489,7 +1587,7 @@ function setSyncScope(scope: SvisSyncScope): void {
   currentScopeSignature = sig;
   const bridge = window.__SVIS_BRIDGE;
   if (!bridge || !isBootstrapped) return;
-  attachListenersForScope(bridge, scope);
+  void attachListenersForScope(bridge, scope);
 }
 
 // Targeted Server-Side Login Verifiers (Never download bulk student/teacher lists before sign-in!)
@@ -1594,21 +1692,27 @@ function resolveInitialScopeFromStorage(bridge: SvisCloudBridge): SvisSyncScope 
   }
 }
 
-// Re-attach scoped listeners cleanly on network reconnect / long sleep
+// Refresh scoped data cleanly on explicit user refresh or long sleep (quota-safe)
 async function forceRefreshFromCloud(force = false): Promise<void> {
   const bridge = window.__SVIS_BRIDGE;
   if (!bridge || !isBootstrapped) return;
   if (activeRefreshPromise) return activeRefreshPromise;
+  if (quotaExhausted && !force) return;
 
   const now = Date.now();
-  if (!force && lastForceRefreshAt > 0 && now - lastForceRefreshAt < 180_000) {
+  if (!force && lastForceRefreshAt > 0 && now - lastForceRefreshAt < 300_000) {
     return;
   }
   lastForceRefreshAt = now;
+  if (force) {
+    quotaExhausted = false;
+    quotaExhaustedNotified = false;
+  }
 
   activeRefreshPromise = (async () => {
     try {
-      attachListenersForScope(bridge, currentSyncScope);
+      await loadSchoolConfigOnce(bridge, force);
+      await attachListenersForScope(bridge, currentSyncScope);
     } catch (err) {
       console.warn('Cloud foreground refresh warning:', err);
     } finally {
@@ -1786,6 +1890,7 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
           classSubjects: cleanMap,
           updatedAt: new Date().toISOString(),
         });
+        clearCachedSchoolConfig();
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'school_config/subjects');
       }
@@ -1805,6 +1910,7 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
           },
           { merge: true }
         );
+        clearCachedSchoolConfig();
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'school_config/subjects');
       }
@@ -1824,6 +1930,7 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
           waGroups: cleanMap,
           updatedAt: new Date().toISOString(),
         });
+        clearCachedSchoolConfig();
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'school_config/wa_groups');
       }
@@ -1859,6 +1966,7 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
             updatedAt: new Date().toISOString(),
           });
         }
+        clearCachedSchoolConfig();
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'school_config/logo');
       }
@@ -1875,6 +1983,7 @@ async function performSyncKeyToCloud(key: string, val: unknown): Promise<void> {
           mgmtPassHash,
           updatedAt: new Date().toISOString(),
         });
+        clearCachedSchoolConfig();
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'school_config/mgmt_auth');
       }
@@ -2202,6 +2311,7 @@ async function fetchClassQuizAttemptsForDate(
   section: string
 ): Promise<DailyQuizAttemptDoc[]> {
   await bootstrapReadyPromise;
+  if (quotaExhausted) return [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || '').trim())) return [];
   const canonicalClass = getClassSyllabusProfile(studentClass).classLabel;
   const isSectioned = SECTIONED_CLASSES.has(canonicalClass);
@@ -2213,7 +2323,7 @@ async function fetchClassQuizAttemptsForDate(
       where('schoolId', '==', SCHOOL_ID),
       where('studentClass', '==', canonicalClass),
       where('dateKey', '==', dateKey),
-      limit(250)
+      limit(120)
     );
     const snap = await getDocs(q);
     const items: DailyQuizAttemptDoc[] = [];
@@ -2226,20 +2336,24 @@ async function fetchClassQuizAttemptsForDate(
     });
     return items;
   } catch (err) {
+    if (isQuotaExceededError(err)) {
+      notifyQuotaExhaustedOnce();
+      return [];
+    }
     handleFirestoreError(err, OperationType.LIST, 'daily_quiz_attempts');
   }
 }
 
 async function fetchStudentOwnQuizAttempts(studentId: string): Promise<DailyQuizAttemptDoc[]> {
   await bootstrapReadyPromise;
-  if (!studentId) return [];
+  if (quotaExhausted || !studentId) return [];
   const safeStudentId = toSafeId(studentId, 'stud');
   try {
     const q = query(
       collection(db, 'daily_quiz_attempts'),
       where('schoolId', '==', SCHOOL_ID),
       where('studentId', '==', safeStudentId),
-      limit(365)
+      limit(90)
     );
     const snap = await getDocs(q);
     const items: DailyQuizAttemptDoc[] = [];
@@ -2248,12 +2362,17 @@ async function fetchStudentOwnQuizAttempts(studentId: string): Promise<DailyQuiz
     });
     return items;
   } catch (err) {
+    if (isQuotaExceededError(err)) {
+      notifyQuotaExhaustedOnce();
+      return [];
+    }
     handleFirestoreError(err, OperationType.LIST, 'daily_quiz_attempts');
   }
 }
 
 async function fetchClassQuizAttempts(studentClass: string, section: string): Promise<DailyQuizAttemptDoc[]> {
   await bootstrapReadyPromise;
+  if (quotaExhausted) return [];
   const canonicalClass = getClassSyllabusProfile(studentClass).classLabel;
   const isSectioned = SECTIONED_CLASSES.has(canonicalClass);
   const targetSection = normSection(section);
@@ -2263,7 +2382,7 @@ async function fetchClassQuizAttempts(studentClass: string, section: string): Pr
       collection(db, 'daily_quiz_attempts'),
       where('schoolId', '==', SCHOOL_ID),
       where('studentClass', '==', canonicalClass),
-      limit(400)
+      limit(150)
     );
     const snap = await getDocs(q);
     const items: DailyQuizAttemptDoc[] = [];
@@ -2276,6 +2395,10 @@ async function fetchClassQuizAttempts(studentClass: string, section: string): Pr
     });
     return items;
   } catch (err) {
+    if (isQuotaExceededError(err)) {
+      notifyQuotaExhaustedOnce();
+      return [];
+    }
     handleFirestoreError(err, OperationType.LIST, 'daily_quiz_attempts');
   }
 }
@@ -2387,6 +2510,10 @@ async function testConnection(): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
+    if (isQuotaExceededError(error)) {
+      notifyQuotaExhaustedOnce();
+      return;
+    }
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
     }
@@ -2402,38 +2529,41 @@ async function initFirebaseSync(): Promise<void> {
   purgeLegacyLocalSchoolData(bridge);
   bridge.onSyncStatusChange?.('connecting');
   try {
-    void testConnection();
-    attachConfigListener(bridge);
+    await testConnection();
+    await loadSchoolConfigOnce(bridge);
     const initialScope = currentScopeSignature !== 'none'
       ? currentSyncScope
       : resolveInitialScopeFromStorage(bridge);
     currentSyncScope = initialScope;
     currentScopeSignature = scopeToSignature(initialScope);
-    if (initialScope.role === 'management') {
+    if (initialScope.role === 'management' && !quotaExhausted) {
       await seedDefaultsIfFresh(bridge);
     }
-    attachListenersForScope(bridge, initialScope);
+    await attachListenersForScope(bridge, initialScope);
     isBootstrapped = true;
     resolveBootstrapReady?.();
-    bridge.onSyncStatusChange?.('synced');
+    if (!quotaExhausted) {
+      bridge.onSyncStatusChange?.('synced');
+    }
 
-    // Only pull on visibility resume if app slept >10 minutes (onSnapshot already handles live updates!)
+    // Refresh only after a long 30-minute background sleep (saves daily Firestore read units on mobile)
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         lastHiddenAt = Date.now();
       } else if (document.visibilityState === 'visible') {
-        if (lastHiddenAt > 0 && Date.now() - lastHiddenAt > 600_000) {
+        if (!quotaExhausted && lastHiddenAt > 0 && Date.now() - lastHiddenAt > 1_800_000) {
           void forceRefreshFromCloud();
         }
       }
     });
-    window.addEventListener('online', () => {
-      void forceRefreshFromCloud();
-    });
   } catch (err) {
-    console.error('Firebase initialization failed:', err);
+    if (isQuotaExceededError(err)) {
+      notifyQuotaExhaustedOnce();
+    } else {
+      console.error('Firebase initialization failed:', err);
+      bridge.onSyncStatusChange?.('error');
+    }
     resolveBootstrapReady?.();
-    bridge.onSyncStatusChange?.('error');
   }
 }
 

@@ -3263,88 +3263,100 @@
               <span class="badge badge-primary">Permanent Roster</span>
             </div>
 
-            <form onsubmit="handleGenerateStudent(event)" class="mobile-spaced-form">
-              <h4 style="font-size: 1.05rem; font-family: var(--font-heading); color: #1e1b4b; margin-bottom: 14px;">
-                📝 New Student Registration Form
+            <!-- LOCKED NOTICE WHEN TEACHER IS NOT ASSIGNED AS CLASS TEACHER -->
+            <div id="teacherStudLockedNotice" style="display:none; background:#fef2f2; border:1.5px solid #fecaca; border-radius:14px; padding:22px 18px; text-align:center; margin-bottom:14px;">
+              <div style="font-size:2rem; margin-bottom:6px;">🔒</div>
+              <h4 style="color:#991b1b; font-family:var(--font-heading); font-size:1.05rem; margin-bottom:6px;">
+                Student IDs Roster Locked (केवल क्लास टीचर के लिए)
               </h4>
-
-              <div class="form-grid-spaced">
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Class *</label>
-                  <select id="genStudClass" class="form-select" onchange="syncTeacherSectionSelect('genStudClass', 'genStudSection')" required></select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Section *</label>
-                  <select id="genStudSection" class="form-select" required></select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Scholar No. / Roll No.</label>
-                  <input type="text" id="genStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Student Full Name *</label>
-                  <input type="text" id="genStudName" class="form-input" placeholder="e.g. Aarav Sharma" maxlength="120" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Date of Birth (DDMMYYYY) *</label>
-                  <input type="text" id="genStudDob" class="form-input" placeholder="e.g. 15082012" maxlength="8" pattern="\d{8}" required>
-                  <span style="font-size: 0.72rem; color: #64748b; margin-top: 3px; display: block;">This acts as the student's secure login passcode.</span>
-                </div>
-              </div>
-
-              <div class="form-grid-spaced">
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Father's / Guardian Name</label>
-                  <input type="text" id="genStudParentName" class="form-input" placeholder="e.g. Mr. Mukesh Sharma" maxlength="120">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Mother's Name (Optional)</label>
-                  <input type="text" id="genStudMother" class="form-input" placeholder="e.g. Mrs. Sunita Sharma" maxlength="120">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Primary Phone No. 1 *</label>
-                  <input type="tel" id="genStudPhone" class="form-input" placeholder="e.g. 9876543210" maxlength="20" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Secondary Phone No. 2 (Optional)</label>
-                  <input type="tel" id="genStudPhone2" class="form-input" placeholder="e.g. 9800000002" maxlength="20">
-                </div>
-              </div>
-
-              <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: flex-end;">
-                <button type="submit" class="btn btn-primary" style="padding: 12px 28px; font-weight: 700;">
-                  ➕ Generate Student ID &amp; Register
-                </button>
-              </div>
-            </form>
-
-            <div class="portal-action-bar">
-              <h4 style="font-size: 1.05rem; font-family: var(--font-heading); color: #1e1b4b; margin: 0;">Enrolled Students Roster:</h4>
-              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                <label style="font-size:0.84rem; font-weight:700; color:#475569;">Filter:</label>
-                <select id="rosterClassFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="syncSectionControlForClass('rosterClassFilter', 'rosterSectionFilter', true); renderTeacherStudentRoster()">
-                  <option value="all">All Classes</option>
-                </select>
-                <select id="rosterSectionFilter" class="form-select" style="width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="renderTeacherStudentRoster()">
-                  <option value="all">All Sections</option>
-                </select>
-              </div>
+              <p style="color:#7f1d1d; font-size:0.86rem; max-width:520px; margin:0 auto;">
+                Aapko abhi kisi class ka <strong>Class Teacher</strong> assign nahi kiya gaya hai. Student IDs sirf assigned Class Teacher ko unhi ke class/section ke bachchon ke liye dikhti hain. Kripya School Management se sampark karein.
+              </p>
             </div>
 
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Scholar No.</th>
-                    <th>Student Name</th>
-                    <th>Class</th>
-                    <th>DOB (Passcode)</th>
-                    <th>Parents &amp; Contact</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="teacherRosterBody"></tbody>
-              </table>
+            <!-- CLASS TEACHER AUTHORITY BANNER -->
+            <div id="teacherStudClassTeacherBanner" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border:1.5px solid #fcd34d; border-radius:12px; padding:10px 14px; margin-bottom:16px;"></div>
+
+            <div id="teacherStudAuthorizedContent">
+              <form onsubmit="handleGenerateStudent(event)" class="mobile-spaced-form">
+                <h4 style="font-size: 1.05rem; font-family: var(--font-heading); color: #1e1b4b; margin-bottom: 14px;">
+                  📝 New Student Registration Form
+                </h4>
+
+                <div class="form-grid-spaced">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Class *</label>
+                    <select id="genStudClass" class="form-select" required disabled></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Section *</label>
+                    <select id="genStudSection" class="form-select" required disabled></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Scholar No. / Roll No.</label>
+                    <input type="text" id="genStudRoll" class="form-input" placeholder="e.g. SVIS-2026-27-885" maxlength="40">
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Student Full Name *</label>
+                    <input type="text" id="genStudName" class="form-input" placeholder="e.g. Aarav Sharma" maxlength="120" required>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Date of Birth (DDMMYYYY) *</label>
+                    <input type="text" id="genStudDob" class="form-input" placeholder="e.g. 15082012" maxlength="8" pattern="\d{8}" required>
+                    <span style="font-size: 0.72rem; color: #64748b; margin-top: 3px; display: block;">This acts as the student's secure login passcode.</span>
+                  </div>
+                </div>
+
+                <div class="form-grid-spaced">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Father's / Guardian Name</label>
+                    <input type="text" id="genStudParentName" class="form-input" placeholder="e.g. Mr. Mukesh Sharma" maxlength="120">
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Mother's Name (Optional)</label>
+                    <input type="text" id="genStudMother" class="form-input" placeholder="e.g. Mrs. Sunita Sharma" maxlength="120">
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Primary Phone No. 1 *</label>
+                    <input type="tel" id="genStudPhone" class="form-input" placeholder="e.g. 9876543210" maxlength="20" required>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Secondary Phone No. 2 (Optional)</label>
+                    <input type="tel" id="genStudPhone2" class="form-input" placeholder="e.g. 9800000002" maxlength="20">
+                  </div>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: flex-end;">
+                  <button type="submit" class="btn btn-primary" style="padding: 12px 28px; font-weight: 700;">
+                    ➕ Generate Student ID &amp; Register
+                  </button>
+                </div>
+              </form>
+
+              <div class="portal-action-bar">
+                <h4 style="font-size: 1.05rem; font-family: var(--font-heading); color: #1e1b4b; margin: 0;">Enrolled Students Roster:</h4>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                  <span id="teacherRosterScopeBadge" class="badge badge-purple" style="font-weight:800; font-size:0.8rem;"></span>
+                  <select id="rosterClassFilter" class="form-select" style="display:none; width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="renderTeacherStudentRoster()"></select>
+                  <select id="rosterSectionFilter" class="form-select" style="display:none; width: auto; padding: 6px 14px; font-size: 0.85rem;" onchange="renderTeacherStudentRoster()"></select>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Scholar No.</th>
+                      <th>Student Name</th>
+                      <th>Class</th>
+                      <th>DOB (Passcode)</th>
+                      <th>Parents &amp; Contact</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="teacherRosterBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -7419,6 +7431,94 @@
       return allowed.includes(makeClassSectionKey(cls, normalizeSection(sec, cls)));
     }
 
+    // Strict Student ID Authority: ONLY the assigned Class Teacher sees & manages Student IDs of their ONE assigned class/section!
+    function teacherCanManageStudentIds(cls, sec) {
+      return teacherCanManageAttendance(cls, sec);
+    }
+
+    function syncTeacherStudentIdAuthorityUI() {
+      const allowedKeys = getTeacherAttendanceClassSections();
+      const lockedNotice = document.getElementById('teacherStudLockedNotice');
+      const ctBanner = document.getElementById('teacherStudClassTeacherBanner');
+      const authWrap = document.getElementById('teacherStudAuthorizedContent');
+      const scopeBadge = document.getElementById('teacherRosterScopeBadge');
+      const genCls = document.getElementById('genStudClass');
+      const genSec = document.getElementById('genStudSection');
+      const filterCls = document.getElementById('rosterClassFilter');
+      const filterSec = document.getElementById('rosterSectionFilter');
+
+      if (allowedKeys.length === 0) {
+        if (lockedNotice) lockedNotice.style.display = 'block';
+        if (ctBanner) ctBanner.style.display = 'none';
+        if (authWrap) authWrap.style.display = 'none';
+        if (genCls) genCls.innerHTML = '';
+        if (genSec) genSec.innerHTML = '';
+        if (filterCls) filterCls.innerHTML = '';
+        if (filterSec) filterSec.innerHTML = '';
+        return false;
+      }
+
+      const parsed = parseClassSectionKey(allowedKeys[0]);
+      const primaryClass = parsed.targetClass;
+      const primarySection = normalizeSection(parsed.section, primaryClass);
+      const primaryLabel = formatClassSectionLabel(primaryClass, primarySection);
+
+      if (lockedNotice) lockedNotice.style.display = 'none';
+      if (authWrap) authWrap.style.display = 'block';
+      if (ctBanner) {
+        ctBanner.style.display = 'flex';
+        ctBanner.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-gold" style="background:#f59e0b; color:#ffffff; border:none; font-weight:800; font-size:0.82rem; padding:5px 12px;">👑 Class Teacher: ${escapeHtml(primaryLabel)}</span>
+            <span style="font-size:0.84rem; font-weight:700; color:#78350f;">Aap sirf <strong>${escapeHtml(primaryLabel)}</strong> ke bachchon ki Student IDs dekh sakte hain. Section A/B transfer sirf Management Portal se hoga.</span>
+          </div>
+          <span class="badge badge-success" style="font-size:0.74rem;">🔒 Class-Locked</span>
+        `;
+      }
+      if (scopeBadge) {
+        scopeBadge.textContent = `📌 Showing Only: ${primaryLabel}`;
+      }
+
+      if (genCls) {
+        genCls.innerHTML = '';
+        const opt = document.createElement('option');
+        opt.value = primaryClass;
+        opt.textContent = primaryClass;
+        genCls.appendChild(opt);
+        genCls.value = primaryClass;
+        genCls.disabled = true;
+      }
+      if (genSec) {
+        const secWrap = genSec.closest('.form-group');
+        if (secWrap) secWrap.style.display = classHasSections(primaryClass) ? '' : 'none';
+        genSec.innerHTML = '';
+        const sOpt = document.createElement('option');
+        sOpt.value = primarySection;
+        sOpt.textContent = primarySection;
+        genSec.appendChild(sOpt);
+        genSec.value = primarySection;
+        genSec.disabled = true;
+      }
+
+      if (filterCls) {
+        filterCls.innerHTML = '';
+        const fOpt = document.createElement('option');
+        fOpt.value = primaryClass;
+        fOpt.textContent = primaryClass;
+        filterCls.appendChild(fOpt);
+        filterCls.value = primaryClass;
+      }
+      if (filterSec) {
+        filterSec.innerHTML = '';
+        const fsOpt = document.createElement('option');
+        fsOpt.value = primarySection;
+        fsOpt.textContent = primarySection;
+        filterSec.appendChild(fsOpt);
+        filterSec.value = primarySection;
+      }
+      return true;
+    }
+
     const CLASS_TO_SUBJECT_SELECT_MAP = {
       hwClassSelect: 'hwSubjectSelect',
       planClassSelect: 'planSubjectSelect',
@@ -8314,9 +8414,15 @@
 
     function handleGenerateStudent(e) {
       e.preventDefault();
-      const studentClass = document.getElementById('genStudClass').value;
-      const section = normalizeSection(document.getElementById('genStudSection') ? document.getElementById('genStudSection').value : 'Section A', studentClass);
-      if (!teacherCanAccess(studentClass, section)) {
+      const allowedKeys = getTeacherAttendanceClassSections();
+      if (allowedKeys.length === 0) {
+        showToast('Only an assigned Class Teacher can register Student IDs.', 'error');
+        return;
+      }
+      const parsedCt = parseClassSectionKey(allowedKeys[0]);
+      const studentClass = parsedCt.targetClass;
+      const section = normalizeSection(parsedCt.section, studentClass);
+      if (!teacherCanManageStudentIds(studentClass, section)) {
         showToast(`Access denied for ${formatClassSectionLabel(studentClass, section)}!`, 'error');
         return;
       }
@@ -8367,21 +8473,22 @@
     }
 
     function renderTeacherStudentRoster() {
-      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
-      const classFilter = document.getElementById('rosterClassFilter') ? document.getElementById('rosterClassFilter').value : 'all';
-      const secFilter = document.getElementById('rosterSectionFilter') ? document.getElementById('rosterSectionFilter').value : 'all';
       const tbody = document.getElementById('teacherRosterBody');
       if (!tbody) return;
       tbody.innerHTML = '';
 
-      let teacherStudents = students.filter(s => teacherCanAccess(s.studentClass, normalizeSection(s.section, s.studentClass)));
-      if (classFilter !== 'all') teacherStudents = teacherStudents.filter(s => s.studentClass === classFilter);
-      if (secFilter !== 'all' && (classFilter === 'all' || classHasSections(classFilter))) {
-        teacherStudents = teacherStudents.filter(s => classHasSections(s.studentClass) && normalizeSection(s.section, s.studentClass) === secFilter);
+      const isAuthorized = syncTeacherStudentIdAuthorityUI();
+      if (!isAuthorized) {
+        return;
       }
 
+      const students = getStoredData(DB_KEYS.STUDENTS, DEFAULT_STUDENTS);
+      const teacherStudents = students.filter(s =>
+        teacherCanManageStudentIds(s.studentClass, normalizeSection(s.section, s.studentClass))
+      );
+
       if (teacherStudents.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">No students registered for the selected class.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">No students registered in your assigned Class Teacher roster yet.</td></tr>`;
         return;
       }
 
@@ -8391,25 +8498,11 @@
         const father = s.parentName || 'Parent / Guardian';
         const mother = String(s.motherName || '').trim();
         const classLabel = formatClassSectionLabel(s.studentClass, s.section);
-        const curSec = normalizeSection(s.section, s.studentClass);
-        const showQuickAB = classHasSections(s.studentClass) && canTeacherTransferSectionForClass(s.studentClass);
-        const quickABHtml = showQuickAB ? `
-          <div style="display:inline-flex; gap:4px; margin-left:6px; vertical-align:middle;">
-            <button type="button" onclick="quickSwitchStudentSection('${s.id}', 'Section A', 'teacher')" title="Shift to Section A"
-              style="padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800; cursor:pointer; border:1.5px solid ${curSec === 'Section A' ? '#2563eb' : '#cbd5e1'}; background:${curSec === 'Section A' ? '#2563eb' : '#ffffff'}; color:${curSec === 'Section A' ? '#ffffff' : '#475569'};">
-              A
-            </button>
-            <button type="button" onclick="quickSwitchStudentSection('${s.id}', 'Section B', 'teacher')" title="Shift to Section B"
-              style="padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800; cursor:pointer; border:1.5px solid ${curSec === 'Section B' ? '#7c3aed' : '#cbd5e1'}; background:${curSec === 'Section B' ? '#7c3aed' : '#ffffff'}; color:${curSec === 'Section B' ? '#ffffff' : '#475569'};">
-              B
-            </button>
-          </div>
-        ` : '';
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><strong style="font-family:monospace;">${escapeHtml(s.roll || '—')}</strong></td>
           <td style="font-weight:700; color:#0f172a;">${escapeHtml(s.name)}</td>
-          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span>${quickABHtml}</td>
+          <td><span class="badge badge-purple">${escapeHtml(classLabel)}</span></td>
           <td><code>${escapeHtml(s.dob)}</code></td>
           <td>
             <div style="font-weight:600; color:#1e1b4b; font-size:0.84rem;">👨 ${escapeHtml(father)}</div>
@@ -8524,11 +8617,10 @@
 
     // ==========================================================================
     // SHARED EDIT STUDENT MODAL (TEACHER & MANAGEMENT PORTALS)
+    // Section & Class Transfers are STRICTLY Management-Only!
     // ==========================================================================
-    const TEACHER_SECTION_TRANSFER_CLASSES = ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2'];
-
-    function canTeacherTransferSectionForClass(cls) {
-      return TEACHER_SECTION_TRANSFER_CLASSES.includes(cls) && getTeacherAssignedClasses().includes(cls);
+    function canTeacherTransferSectionForClass() {
+      return false;
     }
 
     function populateEditStudSectionSelect(mode, selectedClass, preferredSection) {
@@ -8537,11 +8629,10 @@
       const hasSecs = classHasSections(selectedClass);
       const wrapper = secSel.closest('.form-group');
       if (wrapper) wrapper.style.display = hasSecs ? '' : 'none';
+      const normPref = normalizeSection(preferredSection, selectedClass);
       const secs = !hasSecs
         ? ['Section A']
-        : ((mode === 'teacher' && !canTeacherTransferSectionForClass(selectedClass))
-            ? getTeacherSectionsForClass(selectedClass)
-            : ALL_SECTIONS);
+        : (mode === 'teacher' ? [normPref] : ALL_SECTIONS);
       const finalSecs = secs.length > 0 ? secs : ['Section A'];
       secSel.innerHTML = '';
       finalSecs.forEach(sec => {
@@ -8550,16 +8641,13 @@
         opt.textContent = sec;
         secSel.appendChild(opt);
       });
-      const normPref = normalizeSection(preferredSection, selectedClass);
-      if (finalSecs.includes(normPref)) {
-        secSel.value = normPref;
-      } else {
-        secSel.value = finalSecs[0];
-      }
+      secSel.value = finalSecs.includes(normPref) ? normPref : finalSecs[0];
+      secSel.disabled = mode === 'teacher';
     }
 
     function handleEditStudClassChange() {
       const mode = document.getElementById('editStudMode')?.value || 'management';
+      if (mode === 'teacher') return;
       const cls = document.getElementById('editStudClass')?.value || 'Nursery';
       const curSec = document.getElementById('editStudSection')?.value || 'Section A';
       populateEditStudSectionSelect(mode, cls, curSec);
@@ -8576,16 +8664,13 @@
         showToast('Student record not found!', 'error');
         return;
       }
-      if (mode === 'teacher' && !teacherCanAccess(student.studentClass, normalizeSection(student.section))) {
+      if (mode === 'teacher' && !teacherCanAccess(student.studentClass, normalizeSection(student.section, student.studentClass))) {
         showToast('You can only edit students in your allotted Class & Section.', 'error');
         return;
       }
 
       const clsSel = document.getElementById('editStudClass');
-      const allowedClasses = mode === 'teacher' ? getTeacherAssignedClasses() : ALL_CLASSES;
-      const classList = allowedClasses.includes(student.studentClass)
-        ? allowedClasses
-        : [student.studentClass, ...allowedClasses];
+      const classList = mode === 'teacher' ? [student.studentClass] : ALL_CLASSES;
       clsSel.innerHTML = '';
       classList.forEach(c => {
         const opt = document.createElement('option');
@@ -8594,6 +8679,7 @@
         clsSel.appendChild(opt);
       });
       clsSel.value = student.studentClass;
+      clsSel.disabled = mode === 'teacher';
       populateEditStudSectionSelect(mode, student.studentClass, student.section);
 
       document.getElementById('editStudId').value = student.id;
@@ -8609,9 +8695,7 @@
       const subtitle = document.getElementById('editStudModalSubtitle');
       if (subtitle) {
         subtitle.textContent = mode === 'teacher'
-          ? (canTeacherTransferSectionForClass(student.studentClass)
-            ? 'Teacher Edit • You can also shift Section (A / B) for Nursery–Class 2'
-            : 'Teacher Edit • Updates live across Student, Teacher & Management Portals')
+          ? 'Teacher Edit • Class & Section transfer sirf School Management kar sakta hai'
           : 'Management Edit • Updates live across Student, Teacher & Management Portals';
       }
 
@@ -8639,8 +8723,6 @@
         return;
       }
 
-      const studentClass = document.getElementById('editStudClass').value;
-      const section = normalizeSection(document.getElementById('editStudSection').value, studentClass);
       const roll = document.getElementById('editStudRoll').value.trim().slice(0, 40);
       const name = document.getElementById('editStudName').value.trim().slice(0, 120);
       const dob = document.getElementById('editStudDob').value.trim();
@@ -8668,17 +8750,17 @@
 
       const prevClass = students[idx].studentClass;
       const prevSection = normalizeSection(students[idx].section, prevClass);
+      let studentClass = document.getElementById('editStudClass').value;
+      let section = normalizeSection(document.getElementById('editStudSection').value, studentClass);
 
       if (mode === 'teacher') {
         if (!teacherCanAccess(prevClass, prevSection)) {
           showToast('Access denied for this student.', 'error');
           return;
         }
-        const canTransferSection = canTeacherTransferSectionForClass(studentClass);
-        if (!teacherCanAccess(studentClass, section) && !canTransferSection) {
-          showToast(`You do not have access to ${formatClassSectionLabel(studentClass, section)}.`, 'error');
-          return;
-        }
+        // Strictly prevent teachers from changing Class or Section (Management-only authority)
+        studentClass = prevClass;
+        section = prevSection;
       }
 
       students[idx] = {
@@ -10995,7 +11077,11 @@
     }
 
     function quickSwitchStudentSection(studentId, targetSection, mode = 'management') {
-      if (mode === 'management' && !isMgmtAdminVerified()) {
+      if (mode !== 'management') {
+        showToast('Section A / B transfer sirf School Management Portal se kiya ja sakta hai.', 'error');
+        return;
+      }
+      if (!isMgmtAdminVerified()) {
         showToast('Please unlock Management Portal first.', 'error');
         return;
       }
@@ -11009,11 +11095,6 @@
       const cleanTarget = normalizeSection(targetSection, s.studentClass);
       const prevSec = normalizeSection(s.section, s.studentClass);
       if (prevSec === cleanTarget) return;
-
-      if (mode === 'teacher' && !canTeacherTransferSectionForClass(s.studentClass)) {
-        showToast('Only Nursery–Class 2 teachers or Management can switch sections.', 'error');
-        return;
-      }
 
       students[idx] = { ...s, section: cleanTarget };
       setStoredData(DB_KEYS.STUDENTS, students);
@@ -12607,7 +12688,6 @@
         ['hwClassSelect', 'hwSectionSelect'],
         ['planClassSelect', 'planSectionSelect'],
         ['sylClassSelect', 'sylSectionSelect'],
-        ['genStudClass', 'genStudSection'],
         ['ptClassSelect', 'ptSectionSelect']
       ];
 
@@ -12630,8 +12710,9 @@
         syncTeacherSectionSelect(clsId, secId);
       });
 
-      // Strict Class Teacher Attendance Authority sync (ONLY their 1 assigned Class Teacher class, or locked!)
+      // Strict Class Teacher Authority sync (ONLY their 1 assigned Class Teacher class, or locked!)
       syncTeacherAttendanceAuthorityUI();
+      syncTeacherStudentIdAuthorityUI();
 
       // Populate Class-wise Subject Manager selector with teacher's allotted classes
       const subMgrClsSel = document.getElementById('subManageClassSelect');
@@ -12651,9 +12732,8 @@
         }
       }
 
-      // 3. Teacher Filter Dropdowns (Roster, Calling, Syllabus)
+      // 3. Teacher Filter Dropdowns (Calling, Syllabus — Student IDs Roster is strictly Class Teacher locked above!)
       const teacherFilterPairs = [
-        ['rosterClassFilter', 'rosterSectionFilter'],
         ['callingClassFilter', 'callingSectionFilter'],
         ['teacherSylClassFilter', 'teacherSylSectionFilter']
       ];
@@ -13626,7 +13706,9 @@
         });
       },
       onSyncStatusChange(status) {
-        if (status === 'error') {
+        if (status === 'quota_exceeded') {
+          showToast('Daily cloud database read limit reached — quota resets at midnight Pacific (1:30 PM IST).', 'error');
+        } else if (status === 'error') {
           showToast('Cloud sync error — please check your internet connection.', 'error');
         }
       },
